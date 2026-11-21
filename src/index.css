@@ -86,9 +86,10 @@
   --radius-full: 999px;
 
   /* ── Type ── */
-  --font-sans:
-    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable",
-    "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Handwritten UI face, loaded from Google Fonts in index.html. It has a
+     single 400 weight; with font-synthesis: none below, the 500–700 weights
+     render at 400 rather than as faux bold. */
+  --font-sans: "Patrick Hand", "Segoe Print", "Bradley Hand", cursive;
   --font-mono:
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --text-xs: 12px;

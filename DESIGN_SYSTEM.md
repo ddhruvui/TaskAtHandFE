@@ -20,7 +20,7 @@ How the TaskAtHandFE UI is put together, so new views look like they belong. The
 - Status, each as solid / `-soft` bg / `-text`: `--success*`, `--danger*` (+ `--danger-hover`), `--warning*`, `--info*`.
 - View hues (icon tiles, small identity accents only): `--hue-tasks`, `--hue-bydate`, `--hue-insights`, `--hue-projects`, `--hue-goals`, `--hue-events`, `--hue-lifeevents`, `--hue-calls`, `--hue-affirmations`, `--hue-vacation`, `--hue-oncall`.
 - Elevation: `--shadow-xs|sm|md|lg`. Radius: `--radius-xs(4) sm(6) md(8) lg(12) xl(16) full`.
-- Type: `--text-xs(12) sm(13) base(14) md(15) lg(17) xl(20) 2xl(26)`; weights 400/500/600/650/700.
+- Type: `--font-sans` is the handwritten face **Patrick Hand** (loaded from Google Fonts by a `<link>` in `index.html`; falls back to Segoe Print / Bradley Hand / `cursive` offline), `--font-mono` for times. Sizes `--text-xs(12) sm(13) base(14) md(15) lg(17) xl(20) 2xl(26)`; weights 400/500/600/650/700 are still declared, but Patrick Hand ships only 400 and `:root` sets `font-synthesis: none`, so heavier weights render at 400 and hierarchy comes from size and colour. Change the face in both places together.
 - Motion: `--duration-fast` (120ms), `--duration` (180ms), `--ease`.
 
 Theme: `:root` follows the OS (`color-scheme: light dark`); the sidebar theme button pins `html[data-theme="light|dark"]` (`src/hooks/useTheme.ts`, persisted in `localStorage["tah-theme"]`, applied pre-paint by the inline script in `index.html`). Because every token is a `light-dark()` pair, components never need their own dark-mode rules.
