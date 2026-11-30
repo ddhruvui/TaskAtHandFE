@@ -15,7 +15,10 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   system theme** from the button next to the brand (remembered per browser).
   Task rows show a round checkbox, the name, and a meta line with a date chip
   — green **Today** and red **Overdue** flags (in words, not just colour),
-  blue for recurring — plus streak and notes; row and section actions appear
+  a blue **↻** marker for recurring tasks (on the Tasks page the chip only
+  says the task repeats; the days it repeats on are in its tooltip and the
+  edit dialog), the **Goals** / **Projects** sidebar icon on tasks owned by a
+  goal or project — plus streak and notes; row and section actions appear
   on hover (always visible on touch). Dialogs share one shell: Escape closes
   from anywhere, focus returns to the button that opened them
 - **Headers & Tasks** — create, rename, reorder, and delete headers; add tasks
@@ -116,12 +119,13 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   the task name), just like a todo task. Giving a task a **date** mirrors it
   into the todo as a one-time date task under the project's own header
   (created on demand and kept in the projects' order by the backend), and
-  the task's notes are mirrored onto that todo task (an empty note falls back to a
-  "Step towards …" default); the badge (e.g. "1/3 done") tracks completion.
+  the task's notes are mirrored onto that todo task (no placeholder note: the
+  todo marks it with the Projects icon instead); the badge (e.g. "1/3 done") tracks completion.
   The two views stay in sync both ways: toggling done on
   either side flips the other, editing the todo task's name, date or notes
   updates the project task (clearing the date sets it to none there, and the
-  "Step towards …" placeholder note mirrors back as empty), reordering on
+  legacy "Step towards …" placeholder note older tasks carry mirrors back as
+  empty), reordering on
   either side mirrors the relative order of linked tasks on the other,
   deleting the todo task (or its header) unlinks the project task (clearing
   its date), removing a task's date removes its todo entry, and renaming

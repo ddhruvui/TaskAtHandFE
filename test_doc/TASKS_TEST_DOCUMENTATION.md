@@ -55,7 +55,7 @@ These tests verify that users can create new tasks with various configurations.
   1. Enter name "Team meeting"
   2. Select "Weekly" mode
   3. Choose Mon and Fri
-- **Expected Output**: Task displays "↻ Fri Mon" showing recurring days
+- **Expected Output**: Task shows the `↻` chip (no days on it) with tooltip "Repeats Fri, Mon"
 
 #### Test: "should create task with monthly ECD"
 
@@ -64,7 +64,7 @@ These tests verify that users can create new tasks with various configurations.
   1. Enter name "Monthly review"
   2. Select "Monthly" mode
   3. Choose 1st and 15th
-- **Expected Output**: Task displays "↻ 1st 15th" showing recurring monthly days
+- **Expected Output**: Task shows the `↻` chip with tooltip "Repeats 1st, 15th"
 
 #### Test: "should create task with yearly ECD"
 
@@ -73,7 +73,7 @@ These tests verify that users can create new tasks with various configurations.
   1. Enter name "Birthday"
   2. Select "Yearly" mode
   3. Enter date 25/12/2026
-- **Expected Output**: Task displays "↻ 25/12/2026" showing annual recurrence
+- **Expected Output**: Task shows the `↻` chip with tooltip "Repeats 25/12/2026"
 
 #### Test: "should focus task name input when modal opens"
 
@@ -145,7 +145,7 @@ These tests verify that tasks display correctly with their information.
 
 - **Description**: Recurring dates show with rotation symbol
 - **Steps**: Create task with weekly ECD (Mon, Wed)
-- **Expected Output**: Task shows "↻ Mon Wed"
+- **Expected Output**: Task shows the `↻` chip with tooltip "Repeats Mon, Wed"
 
 ---
 
@@ -206,7 +206,7 @@ These tests verify editing task details.
   1. Edit task with date ECD
   2. Switch to "Weekly" mode
   3. Select Mon
-- **Expected Output**: Task now shows "↻ Mon" instead of date
+- **Expected Output**: Task now shows the `↻` chip (tooltip "Repeats Mon") instead of a date
 
 #### Test: "should capture a reason when postponing a dated task"
 
@@ -269,7 +269,7 @@ These tests verify editing task details.
   3. Select 1st
   4. Save
 - **Expected Output**:
-  - Task shows "↻ 1st" instead of date
+  - Task shows the `↻` chip (tooltip "Repeats 1st") instead of a date
   - Task remains marked as done
 
 ---
@@ -557,7 +557,7 @@ These tests verify that habit tasks under the "One Step At A Time" header — li
 - **Steps**:
   1. Create the "One Step At A Time" header with an every-day weekly task with notes
   2. Open edit, change the notes, save
-- **Expected Output**: The new notes show on the card; the name and the "↻ Sun, Mon, Tue, Wed, Thu, Fri, Sat" schedule are unchanged
+- **Expected Output**: The new notes show on the card; the name and the schedule (chip tooltip "Repeats Sun, Mon, Tue, Wed, Thu, Fri, Sat") are unchanged
 
 #### Test: "should not lock tasks under other headers"
 
@@ -566,6 +566,28 @@ These tests verify that habit tasks under the "One Step At A Time" header — li
   1. Create a "Work" header with an every-day weekly task
   2. Open the task's edit modal
 - **Expected Output**: The name input is editable (no `readonly`) and all 5 ECD mode buttons render
+
+### 11. Tasks - Goal/Project Origin (3 tests)
+
+These tests verify that tasks owned by a goal or project carry that view's sidebar icon in place of the old "Step towards …" note.
+
+#### Test: "should mark goal habits with the Goals icon and hide the old Step towards note"
+
+- **Description**: A habit under "One Step At A Time" shows the Goals icon; a legacy `Step towards "<goal>"` note is hidden
+- **Steps**: Create the "One Step At A Time" header with a weekly task whose notes are `Step towards "Improve Health"` via API; reload
+- **Expected Output**: The card shows the "Part of a goal" icon and no "Step towards" text
+
+#### Test: "should mark project tasks with the Projects icon and hide the old Step towards note"
+
+- **Description**: A task under a project's header shows the Projects icon; a legacy placeholder note is hidden
+- **Steps**: Create a project and its header (`projectId` set), plus a dated task with notes `Step towards "Automated Stock Market"`, via API; reload
+- **Expected Output**: The card shows the "Part of a project" icon and no "Step towards" text
+
+#### Test: "should show no origin icon, and keep the notes, under other headers"
+
+- **Description**: Ordinary tasks get no origin icon and their notes are never hidden, even if they read like the placeholder
+- **Steps**: Create a "Work" header with a task whose notes are `Step towards "something"`; reload
+- **Expected Output**: No `.task-card__origin` on the card; the notes text is visible
 
 ---
 
@@ -602,7 +624,7 @@ These tests verify that habit tasks under the "One Step At A Time" header — li
 
 ## Summary
 
-These 61 tests comprehensively verify that:
+These 64 tests comprehensively verify that:
 
 1. ✅ Tasks can be created with various ECD types (date, weekly, monthly, yearly, none)
 2. ✅ Tasks display correctly with all their information
@@ -618,6 +640,7 @@ These 61 tests comprehensively verify that:
 12. ✅ Done tasks display with appropriate styling and visual indicators
 13. ✅ Done status is preserved through edit and reload operations
 14. ✅ Complex scenarios with multiple done/undone toggles work correctly
+15. ✅ Recurring tasks show only the ↻ marker on the card (days in the tooltip), and goal/project tasks carry the Goals/Projects icon instead of a "Step towards …" note
 15. ✅ Edge cases like all tasks being done are handled properly
 16. ✅ Goal-managed daily habit tasks ("One Step At A Time") lock name and schedule edits while keeping notes editable, protecting the goal↔todo name link
 

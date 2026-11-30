@@ -16,7 +16,10 @@ import { OnCallPanel } from "./components/OnCallPanel";
 import { Icon } from "./components/Icon";
 import type { IconName } from "./components/Icon";
 import type { Header, OnCallShift, Task, VacationStatus } from "./types";
-import type { EditPayload } from "./components/TaskCard/TaskCard.types";
+import type {
+  EditPayload,
+  TaskOrigin,
+} from "./components/TaskCard/TaskCard.types";
 import * as headersApi from "./api/headers";
 import * as tasksApi from "./api/tasks";
 import * as vacationsApi from "./api/vacations";
@@ -547,6 +550,17 @@ function App() {
   const oneStepHeaderIds = new Set(
     headers.filter((h) => isOneStepHeaderName(h.name)).map((h) => h._id),
   );
+  // Project headers hold their project's dated tasks; with the goal header
+  // above they decide which view icon a TaskCard carries.
+  const projectHeaderIds = new Set(
+    headers.filter((h) => h.projectId != null).map((h) => h._id),
+  );
+  const originOf = (headerId: string): TaskOrigin | undefined =>
+    oneStepHeaderIds.has(headerId)
+      ? "goal"
+      : projectHeaderIds.has(headerId)
+        ? "project"
+        : undefined;
 
   // Sidebar counts: open tasks, and how many of them are due today or late.
   const today = todayDateKey();
@@ -717,6 +731,7 @@ function App() {
                       : undefined
                   }
                   goalManaged={oneStepHeaderIds.has(header._id)}
+                  origin={originOf(header._id)}
                   streak={
                     oneStepHeaderIds.has(header._id)
                       ? streakFor(streaks, task.name)
@@ -786,6 +801,7 @@ function App() {
                     isLast
                     headerName={headerNameById.get(task.headerId)}
                     goalManaged={oneStepHeaderIds.has(task.headerId)}
+                    origin={originOf(task.headerId)}
                     streak={
                       oneStepHeaderIds.has(task.headerId)
                         ? streakFor(streaks, task.name)

@@ -16,7 +16,11 @@ import {
   getArchiveEvents,
   calendarMonthLabel,
   dateEcdLabel,
-  yearlyEcdLabel,
+  yearlyEcdSchedule,
+  expectRepeats,
+  createProject,
+  cleanProjects,
+  dateKey,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -101,7 +105,7 @@ test.describe("Tasks - Create", () => {
     await page.getByRole("button", { name: "Add task", exact: true }).click();
 
     const task = getTask(page, "Team meeting");
-    await expect(task.getByText(/↻.*Fri.*Mon/)).toBeVisible();
+    await expectRepeats(task, /Fri.*Mon/);
   });
 
   test("should create task with monthly ECD", async ({ page }) => {
@@ -124,7 +128,7 @@ test.describe("Tasks - Create", () => {
     await page.getByRole("button", { name: "Add task", exact: true }).click();
 
     const task = getTask(page, "Monthly review");
-    await expect(task.getByText(/↻.*1st.*15th/)).toBeVisible();
+    await expectRepeats(task, /1st.*15th/);
   });
 
   test("should create task with yearly ECD", async ({ page }) => {
@@ -154,7 +158,7 @@ test.describe("Tasks - Create", () => {
     await page.getByRole("button", { name: "Add task", exact: true }).click();
 
     const task = getTask(page, "Birthday");
-    await expect(task.getByText(yearlyEcdLabel(2, 25))).toBeVisible();
+    await expectRepeats(task, yearlyEcdSchedule(2, 25));
   });
 
   test("should focus task name input when modal opens", async ({ page }) => {
@@ -295,7 +299,7 @@ test.describe("Tasks - Read", () => {
     await waitForPageLoad(page);
 
     const task = getTask(page, "Team meeting");
-    await expect(task.getByText(/↻.*Mon.*Wed/)).toBeVisible();
+    await expectRepeats(task, /Mon.*Wed/);
   });
 });
 
@@ -420,7 +424,7 @@ test.describe("Tasks - Update Edit", () => {
     await page.locator(".edit-modal__dow-btn", { hasText: "Mon" }).click();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(task.getByText("↻ Mon")).toBeVisible();
+    await expectRepeats(task, "Mon");
   });
 
   test("should capture a reason when postponing a dated task", async ({
@@ -593,7 +597,7 @@ test.describe("Tasks - Update Edit", () => {
     await page.getByRole("button", { name: "1", exact: true }).click();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(task.getByText(/↻.*1st/)).toBeVisible();
+    await expectRepeats(task, /1st/);
     // Should still be marked as done
     await expect(task).toHaveClass(/task-card--done/);
   });
@@ -1229,9 +1233,7 @@ test.describe("Tasks - Goal-Managed Tasks", () => {
     // Notes saved; name and daily schedule untouched
     await expect(task.getByText("New notes")).toBeVisible();
     await expect(getTask(page, "Morning run")).toBeVisible();
-    await expect(
-      task.getByText("↻ Sun, Mon, Tue, Wed, Thu, Fri, Sat"),
-    ).toBeVisible();
+    await expectRepeats(task, "Sun, Mon, Tue, Wed, Thu, Fri, Sat");
   });
 
   test("should not lock tasks under other headers", async ({ page }) => {
@@ -1252,5 +1254,73 @@ test.describe("Tasks - Goal-Managed Tasks", () => {
       "readonly",
     );
     await expect(page.locator(".edit-modal__mode-btn")).toHaveCount(5);
+  });
+});
+
+test.describe("Tasks - Goal/Project Origin", () => {
+  test.beforeEach(async () => {
+    await cleanProjects();
+  });
+
+  test("should mark goal habits with the Goals icon and hide the old Step towards note", async ({
+    page,
+  }) => {
+    const header = await createHeader("One Step At A Time");
+    await createTask({
+      name: "Morning run",
+      headerId: header._id,
+      notes: 'Step towards "Improve Health"',
+      ecd: { type: "day_of_week", value: ["Mon"] },
+    });
+
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const task = getTask(page, "Morning run");
+    await expect(
+      task.getByRole("img", { name: "Part of a goal" }),
+    ).toBeVisible();
+    await expect(task.getByText("Step towards")).toHaveCount(0);
+  });
+
+  test("should mark project tasks with the Projects icon and hide the old Step towards note", async ({
+    page,
+  }) => {
+    const project = await createProject("Automated Stock Market");
+    const header = await createHeader("Automated Stock Market", project._id);
+    await createTask({
+      name: "get data from EODHD",
+      headerId: header._id,
+      notes: 'Step towards "Automated Stock Market"',
+      ecd: { type: "date", value: dateKey(5) },
+    });
+
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const task = getTask(page, "get data from EODHD");
+    await expect(
+      task.getByRole("img", { name: "Part of a project" }),
+    ).toBeVisible();
+    await expect(task.getByText("Step towards")).toHaveCount(0);
+  });
+
+  test("should show no origin icon, and keep the notes, under other headers", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await createTask({
+      name: "Normal task",
+      headerId: header._id,
+      notes: 'Step towards "something"',
+      ecd: null,
+    });
+
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const task = getTask(page, "Normal task");
+    await expect(task.locator(".task-card__origin")).toHaveCount(0);
+    await expect(task.getByText('Step towards "something"')).toBeVisible();
   });
 });

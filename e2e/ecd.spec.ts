@@ -11,7 +11,8 @@ import {
   getTask,
   calendarMonthLabel,
   dateEcdLabel,
-  yearlyEcdLabel,
+  yearlyEcdSchedule,
+  expectRepeats,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -146,7 +147,7 @@ test.describe("ECD - Day of Week Type", () => {
     await waitForPageLoad(page);
 
     const task = getTask(page, "Team standup");
-    await expect(task.getByText(/↻.*Mon.*Wed.*Fri/)).toBeVisible();
+    await expectRepeats(task, /Mon.*Wed.*Fri/);
   });
 
   test("should create day_of_week ECD via UI", async ({ page }) => {
@@ -168,7 +169,7 @@ test.describe("ECD - Day of Week Type", () => {
     await page.getByRole("button", { name: "Add task", exact: true }).click();
 
     const task = getTask(page, "Gym");
-    await expect(task.getByText(/↻.*Fri.*Mon.*Wed/)).toBeVisible();
+    await expectRepeats(task, /Fri.*Mon.*Wed/);
   });
 
   test("should allow selecting single day of week", async ({ page }) => {
@@ -186,7 +187,7 @@ test.describe("ECD - Day of Week Type", () => {
     await page.getByRole("button", { name: "Add task", exact: true }).click();
 
     const task = getTask(page, "Monday meeting");
-    await expect(task.getByText("↻ Mon")).toBeVisible();
+    await expectRepeats(task, "Mon");
   });
 
   test("should toggle days on and off", async ({ page }) => {
@@ -261,7 +262,7 @@ test.describe("ECD - Day of Week Type", () => {
     await page.locator(".edit-modal__dow-btn", { hasText: "Wed" }).click();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(task.getByText(/↻.*Mon.*Wed/)).toBeVisible();
+    await expectRepeats(task, /Mon.*Wed/);
   });
 
   test("should display all days of week", async ({ page }) => {
@@ -278,16 +279,11 @@ test.describe("ECD - Day of Week Type", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    const task = getTask(page, "Daily task");
-    const ecdText = await task.locator(".task-card__ecd").textContent();
-
-    expect(ecdText).toContain("Mon");
-    expect(ecdText).toContain("Tue");
-    expect(ecdText).toContain("Wed");
-    expect(ecdText).toContain("Thu");
-    expect(ecdText).toContain("Fri");
-    expect(ecdText).toContain("Sat");
-    expect(ecdText).toContain("Sun");
+    // The chip only marks the task as repeating; every day is in its tooltip
+    await expectRepeats(
+      getTask(page, "Daily task"),
+      "Mon, Tue, Wed, Thu, Fri, Sat, Sun",
+    );
   });
 });
 
@@ -306,7 +302,7 @@ test.describe("ECD - Day of Month Type", () => {
     await waitForPageLoad(page);
 
     const task = getTask(page, "Monthly report");
-    await expect(task.getByText(/↻.*1st.*15th/)).toBeVisible();
+    await expectRepeats(task, /1st.*15th/);
   });
 
   test("should create day_of_month ECD via UI", async ({ page }) => {
@@ -327,7 +323,7 @@ test.describe("ECD - Day of Month Type", () => {
     await page.getByRole("button", { name: "Add task", exact: true }).click();
 
     const task = getTask(page, "Rent payment");
-    await expect(task.getByText(/↻.*1st.*15th/)).toBeVisible();
+    await expectRepeats(task, /1st.*15th/);
   });
 
   test("should show correct ordinal suffixes", async ({ page }) => {
@@ -341,16 +337,10 @@ test.describe("ECD - Day of Month Type", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    const task = getTask(page, "Task 1");
-    const ecdText = await task.locator(".task-card__ecd").textContent();
-
-    expect(ecdText).toContain("1st");
-    expect(ecdText).toContain("2nd");
-    expect(ecdText).toContain("3rd");
-    expect(ecdText).toContain("21st");
-    expect(ecdText).toContain("22nd");
-    expect(ecdText).toContain("23rd");
-    expect(ecdText).toContain("31st");
+    await expectRepeats(
+      getTask(page, "Task 1"),
+      "1st, 2nd, 3rd, 21st, 22nd, 23rd, 31st",
+    );
   });
 
   test("should sort day_of_month values ascending", async ({ page }) => {
@@ -365,7 +355,7 @@ test.describe("ECD - Day of Month Type", () => {
     await waitForPageLoad(page);
 
     const task = getTask(page, "Task 1");
-    await expect(task.getByText(/↻.*1st.*15th.*30th/)).toBeVisible();
+    await expectRepeats(task, /1st.*15th.*30th/);
   });
 
   test("should toggle day_of_month values", async ({ page }) => {
@@ -440,7 +430,7 @@ test.describe("ECD - Day of Month Type", () => {
     await page.locator(".edit-modal__dom-btn", { hasText: "15" }).click();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(task.getByText(/↻.*1st.*15th/)).toBeVisible();
+    await expectRepeats(task, /1st.*15th/);
   });
 });
 
@@ -459,7 +449,7 @@ test.describe("ECD - Day of Year Type", () => {
     await waitForPageLoad(page);
 
     const task = getTask(page, "Birthday");
-    await expect(task.getByText("↻ 25/12/2026")).toBeVisible();
+    await expectRepeats(task, "25/12/2026");
   });
 
   test("should create day_of_year ECD via UI", async ({ page }) => {
@@ -487,7 +477,7 @@ test.describe("ECD - Day of Year Type", () => {
     await page.getByRole("button", { name: "Add task", exact: true }).click();
 
     const task = getTask(page, "Anniversary");
-    await expect(task.getByText(yearlyEcdLabel(2, 14))).toBeVisible();
+    await expectRepeats(task, yearlyEcdSchedule(2, 14));
   });
 
   test("should edit day_of_year ECD", async ({ page }) => {
@@ -513,7 +503,7 @@ test.describe("ECD - Day of Year Type", () => {
 
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(task.getByText("↻ 1/1/2027")).toBeVisible();
+    await expectRepeats(task, "1/1/2027");
   });
 
   test("should default to today's month for new yearly ECD", async ({
@@ -614,7 +604,7 @@ test.describe("ECD - Type Conversion", () => {
     await page.locator(".edit-modal__dow-btn", { hasText: "Mon" }).click();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(task.getByText("↻ Mon")).toBeVisible();
+    await expectRepeats(task, "Mon");
   });
 
   test("should convert from weekly to monthly ECD", async ({ page }) => {
@@ -636,7 +626,7 @@ test.describe("ECD - Type Conversion", () => {
     await page.locator(".edit-modal__dom-btn", { hasText: /^1$/ }).click();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(task.getByText("↻ 1st")).toBeVisible();
+    await expectRepeats(task, "1st");
   });
 
   test("should convert from monthly to yearly ECD", async ({ page }) => {
@@ -667,7 +657,7 @@ test.describe("ECD - Type Conversion", () => {
 
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(task.getByText(yearlyEcdLabel(2, 1))).toBeVisible();
+    await expectRepeats(task, yearlyEcdSchedule(2, 1));
   });
 
   test("should convert from any type to none", async ({ page }) => {

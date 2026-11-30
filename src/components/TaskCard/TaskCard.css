@@ -192,6 +192,29 @@
 }
 
 /* Header tag (By Date view) */
+/* Goal / project origin: the view's sidebar icon, same hue as the nav */
+.task-card__origin {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  color: var(--text-on-accent);
+  flex-shrink: 0;
+}
+
+.task-card__origin--goal {
+  background: var(--hue-goals);
+}
+
+.task-card__origin--project {
+  background: var(--hue-projects);
+}
+
+.task-card--done .task-card__origin {
+  opacity: 0.6;
+}
+
 .task-card__header-tag {
   display: inline-flex;
   align-items: center;

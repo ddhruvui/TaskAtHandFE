@@ -78,7 +78,7 @@ Tests for weekly recurring tasks.
 
 - **Description**: Weekly tasks show with rotation symbol
 - **Steps**: Create task with days Mon, Wed, Fri
-- **Expected Output**: Displays "↻ Mon Wed Fri" (alphabetically sorted)
+- **Expected Output**: Displays the `↻` chip with tooltip "Repeats Mon Wed Fri" (alphabetically sorted)
 
 #### Test: "should create day_of_week ECD via UI"
 
@@ -88,7 +88,7 @@ Tests for weekly recurring tasks.
   2. Select "Weekly" mode
   3. Click Mon, Wed, Fri buttons
   4. Click "Add task" button
-- **Expected Output**: Task shows "↻ Mon Wed Fri"
+- **Expected Output**: Task shows the `↻` chip with tooltip "Repeats Mon Wed Fri"
 
 #### Test: "should allow selecting single day of week"
 
@@ -97,7 +97,7 @@ Tests for weekly recurring tasks.
   1. Select "Weekly" mode
   2. Mon is selected by default
   3. Click "Add task" button
-- **Expected Output**: Task shows "↻ Mon"
+- **Expected Output**: Task shows the `↻` chip with tooltip "Repeats Mon"
 
 #### Test: "should toggle days on and off"
 
@@ -124,7 +124,7 @@ Tests for weekly recurring tasks.
 - **Steps**:
   1. Edit task currently set to Mon
   2. Add Wed
-- **Expected Output**: Task now shows "↻ Mon Wed"
+- **Expected Output**: Task now shows the `↻` chip with tooltip "Repeats Mon Wed"
 
 #### Test: "should display all days of week"
 
@@ -142,7 +142,7 @@ Tests for monthly recurring tasks.
 
 - **Description**: Monthly dates show with proper suffixes
 - **Steps**: Create task for 1st and 15th of month
-- **Expected Output**: Displays "↻ 1st 15th" (with ordinal suffixes)
+- **Expected Output**: Displays the `↻` chip with tooltip "Repeats 1st 15th" (with ordinal suffixes)
 
 #### Test: "should create day_of_month ECD via UI"
 
@@ -151,7 +151,7 @@ Tests for monthly recurring tasks.
   1. Select "Monthly" mode
   2. Click 1st and 15th
   3. Click "Add task" button
-- **Expected Output**: Task shows "↻ 1st 15th"
+- **Expected Output**: Task shows the `↻` chip with tooltip "Repeats 1st 15th"
 
 #### Test: "should show correct ordinal suffixes"
 
@@ -163,7 +163,7 @@ Tests for monthly recurring tasks.
 
 - **Description**: Days are displayed in order regardless of selection order
 - **Steps**: Create task selecting days 15, 1, 30 (out of order)
-- **Expected Output**: Displays "↻ 1st 15th 30th" (sorted)
+- **Expected Output**: Displays the `↻` chip with tooltip "Repeats 1st 15th 30th" (sorted)
 
 #### Test: "should toggle day_of_month values"
 
@@ -188,7 +188,7 @@ Tests for monthly recurring tasks.
 - **Steps**:
   1. Edit task set to 1st
   2. Add 15th
-- **Expected Output**: Task now shows "↻ 1st 15th"
+- **Expected Output**: Task now shows the `↻` chip with tooltip "Repeats 1st 15th"
 
 ---
 
@@ -200,7 +200,7 @@ Tests for yearly recurring tasks.
 
 - **Description**: Annual dates show in day/month/year format
 - **Steps**: Create task for 25/12/2026 (Christmas)
-- **Expected Output**: Displays "↻ 25/12/2026"
+- **Expected Output**: Displays the `↻` chip with tooltip "Repeats 25/12/2026"
 
 #### Test: "should create day_of_year ECD via UI"
 
@@ -209,7 +209,7 @@ Tests for yearly recurring tasks.
   1. Select "Yearly" mode
   2. Enter 14/2/2027 in the date input field (placeholder: "D/M/YYYY (e.g., 25/12/2026)")
   3. Click "Add task" button
-- **Expected Output**: Task shows "↻ 14/2/2027"
+- **Expected Output**: Task shows the `↻` chip with tooltip "Repeats 14/2/2027"
 
 #### Test: "should edit day_of_year ECD"
 
@@ -218,7 +218,7 @@ Tests for yearly recurring tasks.
   1. Edit task with 25/12/2026
   2. Change to 1/1/2027 in the date input field (placeholder: "D/M/YYYY (e.g., 25/12/2026)")
   3. Click "Save" button
-- **Expected Output**: Task now shows "↻ 1/1/2027"
+- **Expected Output**: Task now shows the `↻` chip with tooltip "Repeats 1/1/2027"
 
 #### Test: "should default to today's date for new yearly ECD"
 
@@ -269,7 +269,7 @@ Tests for changing ECD types on existing tasks.
   1. Edit task with date ECD (2026-06-15)
   2. Switch to "Weekly" mode
   3. Select Mon
-- **Expected Output**: Task changes from "06/15" to "↻ Mon"
+- **Expected Output**: Task changes from "06/15" to the `↻` chip with tooltip "Repeats Mon"
 
 #### Test: "should convert from weekly to monthly ECD"
 
@@ -278,7 +278,7 @@ Tests for changing ECD types on existing tasks.
   1. Edit task with weekly ECD (Mon)
   2. Switch to "Monthly" mode
   3. Select 1st
-- **Expected Output**: Task changes from "↻ Mon" to "↻ 1st"
+- **Expected Output**: Task changes from the `↻` chip with tooltip "Repeats Mon" to the `↻` chip with tooltip "Repeats 1st"
 
 #### Test: "should convert from monthly to yearly ECD"
 
@@ -287,7 +287,7 @@ Tests for changing ECD types on existing tasks.
   1. Edit task with monthly ECD (1st)
   2. Switch to "Yearly" mode
   3. Enter 1/1/2027
-- **Expected Output**: Task changes from "↻ 1st" to "↻ 1/1/2027"
+- **Expected Output**: Task changes from the `↻` chip with tooltip "Repeats 1st" to the `↻` chip with tooltip "Repeats 1/1/2027"
 
 #### Test: "should convert from any type to none"
 
@@ -304,16 +304,16 @@ Tests for changing ECD types on existing tasks.
 ### Visual Indicators
 
 - **One-time dates**: A date chip `06/15` (green "Today" / red "Overdue" flag when due today / late and not done)
-- **Recurring dates**: Prefixed with rotation symbol `↻ Mon Wed`
+- **Recurring dates**: The chip shows only the rotation symbol `↻` (plus the "Today" flag when due) — the days are not on the chip; its tooltip reads `Repeats Mon, Wed`
 - **No date**: Shown as `No date`
 
 ### Format Examples
 
 - **Date (current year)**: `06/15`
 - **Date (other year)**: `06/15/27`
-- **Weekly**: `↻ Fri Mon Wed` (days displayed in order)
-- **Monthly**: `↻ 1st 15th 30th` (numerically sorted with ordinals)
-- **Yearly**: `↻ 25/12/2026` (D/M/YYYY format)
+- **Weekly**: chip `↻`, tooltip `Repeats Mon, Wed, Fri` (days displayed in order)
+- **Monthly**: chip `↻`, tooltip `Repeats 1st, 15th, 30th` (numerically sorted with ordinals)
+- **Yearly**: chip `↻`, tooltip `Repeats 25/12/2026` (D/M/YYYY format)
 - **None**: `No date`
 
 ---
@@ -356,7 +356,7 @@ These 30 tests comprehensively verify that:
 6. ✅ Users cannot create invalid configurations (e.g., zero days selected)
 7. ✅ ECD types can be converted between each other
 8. ✅ Ordinal numbers display correctly (1st, 2nd, 3rd, etc.)
-9. ✅ Recurring dates use the ↻ symbol for clarity
+9. ✅ Recurring dates show only the ↻ symbol on the card, with the days in its tooltip
 10. ✅ Default values are sensible (None for new tasks, today for yearly)
 
 The tests ensure that the ECD system provides flexible and reliable date tracking for tasks, supporting both one-time and various recurring patterns.

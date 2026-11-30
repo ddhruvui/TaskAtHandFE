@@ -18,6 +18,7 @@ import {
   getTaskNamesInHeader,
   toggleTaskDone,
   runCron,
+  expectRepeats,
 } from "./helpers";
 
 const ONE_STEP_HEADER = "One Step At A Time";
@@ -649,6 +650,15 @@ test.describe("Goals - One Step At A Time", () => {
       const names = await getTaskNamesInHeader(page, ONE_STEP_HEADER);
       expect(names).toEqual(["Wake up at 6"]);
     }).toPass({ timeout: 5000 });
+    // The habit carries the Goals icon, not a "Step towards …" note
+    const todoTask = getTask(page, "Wake up at 6");
+    await expect(
+      todoTask.getByRole("img", { name: "Part of a goal" }),
+    ).toBeVisible();
+    await expect(todoTask.locator(".task-card__notes-text")).toHaveCount(0);
+    const headers = await getHeaders();
+    const tasks = await getTasks(headers[0]._id);
+    expect(tasks[0].notes).toBe("");
   });
 
   test("should reuse the One Step At A Time header when starting a second step", async ({
@@ -846,9 +856,7 @@ test.describe("Goals - Habit days", () => {
 
     await page.locator(".goals-toggle-btn").click();
     // Week order is Sunday-first, matching what the backend stores
-    await expect(getTask(page, "Gym").locator(".task-card__ecd")).toHaveText(
-      "↻ Sun, Sat",
-    );
+    await expectRepeats(getTask(page, "Gym"), "Sun, Sat");
   });
 
   test("should default the picker to every day", async ({ page }) => {

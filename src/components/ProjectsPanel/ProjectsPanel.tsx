@@ -100,13 +100,6 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
   };
 
   /**
-   * The note the linked todo task carries: the project task's own notes when
-   * it has any, else the "Step towards …" default that flags the origin.
-   */
-  const todoNoteFor = (projectName: string, notes: string): string =>
-    notes.trim() ? notes : `Step towards "${projectName}"`;
-
-  /**
    * Create the linked todo task for a dated project task; returns its _id.
    *
    * The header comes straight from `POST /headers { name, projectId }`: that
@@ -128,7 +121,7 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
     const created = await tasksApi.create({
       name: taskName,
       headerId: header._id,
-      notes: todoNoteFor(project.name, notes),
+      notes,
       ecd: { type: "date", value: date },
     });
     return created._id;
@@ -243,7 +236,7 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
             ) {
               await tasksApi.update(todoTaskId, {
                 name: draft.name,
-                notes: todoNoteFor(project.name, draft.notes),
+                notes: draft.notes,
                 ecd: { type: "date", value: draft.date },
               });
               todoTouched = true;

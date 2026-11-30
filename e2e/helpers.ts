@@ -2,7 +2,7 @@
  * Test helpers and utilities for Playwright tests
  */
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import type { ECD } from "../src/types";
 
 // Override with E2E_API_BASE_URL to run against a backend on another port
@@ -394,12 +394,32 @@ export function dateEcdLabel(offsetMonths: number, day: number): string {
 }
 
 /**
- * TaskCard label for a day_of_year ECD ("↻ D/M/YYYY") on the given day of
- * the month `offsetMonths` from now
+ * Schedule of a day_of_year ECD ("D/M/YYYY") on the given day of the month
+ * `offsetMonths` from now — what `expectRepeats` matches in the chip tooltip
  */
-export function yearlyEcdLabel(offsetMonths: number, day: number): string {
+export function yearlyEcdSchedule(offsetMonths: number, day: number): string {
   const d = monthAt(offsetMonths);
-  return `↻ ${day}/${d.getMonth() + 1}/${d.getFullYear()}`;
+  return `${day}/${d.getMonth() + 1}/${d.getFullYear()}`;
+}
+
+/**
+ * Assert a todo TaskCard shows a recurring ECD: the chip is just the "↻"
+ * marker (plus the "Today" flag when due) — the days it repeats on are NOT
+ * on the chip — and its tooltip ends "Repeats <schedule>". A string schedule
+ * matches exactly ("Mon", "1st, 15th"); a RegExp is matched as-is after
+ * "Repeats " and must reach the end of the tooltip.
+ */
+export async function expectRepeats(
+  task: Locator,
+  schedule: string | RegExp,
+): Promise<void> {
+  const chip = task.locator(".task-card__ecd");
+  const pattern =
+    typeof schedule === "string"
+      ? schedule.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      : schedule.source;
+  await expect(chip).toHaveText(/^(Today\s*)?↻$/);
+  await expect(chip).toHaveAttribute("title", new RegExp(`Repeats ${pattern}$`));
 }
 
 /**

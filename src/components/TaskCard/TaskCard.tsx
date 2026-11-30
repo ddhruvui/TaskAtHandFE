@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Task } from "../../types";
-import type { TaskCardProps } from "./TaskCard.types";
+import type { TaskCardProps, TaskOrigin } from "./TaskCard.types";
 import { EditNotesModal } from "../EditNotesModal";
 import { Icon } from "../Icon";
 import { daysLabel } from "../../utils/goalSync";
@@ -16,10 +16,14 @@ function getOrdinal(n: number): string {
 interface EcdDisplay {
   label: string;
   recurring: boolean;
+  /** Recurring only: the days it repeats on ("Mon, Wed", "1st, 15th",
+      "25/12/2026"). Kept off the chip — the todo only marks a task as
+      repeating — and shown as the chip's tooltip instead. */
+  schedule?: string;
 }
 
-/* The ECD label text is a contract: e2e's dateEcdLabel/yearlyEcdLabel
-   helpers compute these exact strings. */
+/* The ECD label text is a contract: e2e's dateEcdLabel helper computes the
+   date strings, and recurringEcdTitle/yearlyEcdTitle the recurring tooltip. */
 function resolveEcd(task: Task): EcdDisplay {
   if (!task.ecd) {
     return { label: "No date", recurring: false };
@@ -40,20 +44,20 @@ function resolveEcd(task: Task): EcdDisplay {
     }
 
     case "day_of_week": {
-      const label = task.ecd.value.join(", ");
-      return { label: `↻ ${label}`, recurring: true };
+      const schedule = task.ecd.value.join(", ");
+      return { label: "↻", recurring: true, schedule };
     }
 
     case "day_of_month": {
-      const label = [...task.ecd.value]
+      const schedule = [...task.ecd.value]
         .sort((a, b) => a - b)
         .map((d) => getOrdinal(d))
         .join(", ");
-      return { label: `↻ ${label}`, recurring: true };
+      return { label: "↻", recurring: true, schedule };
     }
 
     case "day_of_year": {
-      return { label: `↻ ${task.ecd.value}`, recurring: true };
+      return { label: "↻", recurring: true, schedule: task.ecd.value };
     }
 
     default:
@@ -77,6 +81,17 @@ function dueState(task: Task): "today" | "overdue" | null {
   return null;
 }
 
+const ORIGIN_TITLE: Record<TaskOrigin, string> = {
+  goal: "Part of a goal",
+  project: "Part of a project",
+};
+
+/**
+ * The note goal/project tasks used to be created with before the origin icon
+ * replaced it. Older tasks still carry it, so the card hides it for them.
+ */
+const LEGACY_ORIGIN_NOTE = /^Step towards ".*"$/;
+
 export default function TaskCard({
   task,
   isFirst,
@@ -86,6 +101,7 @@ export default function TaskCard({
   goalManaged,
   streak,
   headerName,
+  origin,
   onToggleDone,
   onEdit,
   onMoveUp,
@@ -93,12 +109,19 @@ export default function TaskCard({
   onDelete,
 }: TaskCardProps) {
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const { label: ecdLabel, recurring: ecdRecurring } = resolveEcd(task);
+  const {
+    label: ecdLabel,
+    recurring: ecdRecurring,
+    schedule: ecdSchedule,
+  } = resolveEcd(task);
   const due = dueState(task);
   // The days the streak is measured over, worded as the Goals view words them
   // (a seven-day habit reads "Daily"). Habits always carry a day_of_week ECD.
   const streakDays =
     task.ecd?.type === "day_of_week" ? daysLabel(task.ecd.value) : null;
+
+  const notes =
+    origin && LEGACY_ORIGIN_NOTE.test(task.notes.trim()) ? "" : task.notes;
 
   // Not-done tasks must stay above done tasks
   const canMoveUp = !isFirst && !(task.done && prevTaskDone === false);
@@ -136,14 +159,26 @@ export default function TaskCard({
               {task.name}
             </span>
             <span className="task-card__meta">
+              {origin && (
+                <span
+                  className={`task-card__origin task-card__origin--${origin}`}
+                  role="img"
+                  aria-label={ORIGIN_TITLE[origin]}
+                  title={ORIGIN_TITLE[origin]}
+                >
+                  <Icon name={origin === "goal" ? "goals" : "projects"} size={12} />
+                </span>
+              )}
               <span
                 className={ecdClass}
                 title={
-                  due === "overdue"
-                    ? "Overdue"
-                    : due === "today"
-                      ? "Due today"
-                      : undefined
+                  [
+                    due === "overdue" && "Overdue",
+                    due === "today" && "Due today",
+                    ecdSchedule && `Repeats ${ecdSchedule}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || undefined
                 }
               >
                 {due && (
@@ -169,8 +204,8 @@ export default function TaskCard({
               {headerName && (
                 <span className="task-card__header-tag">{headerName}</span>
               )}
-              {task.notes && (
-                <span className="task-card__notes-text">{task.notes}</span>
+              {notes && (
+                <span className="task-card__notes-text">{notes}</span>
               )}
             </span>
           </div>

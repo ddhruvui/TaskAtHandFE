@@ -8,6 +8,8 @@ export interface EditPayload {
   reason?: string;
 }
 
+export type TaskOrigin = "goal" | "project";
+
 export interface TaskCardProps {
   task: Task;
   isFirst: boolean;
@@ -33,6 +35,12 @@ export interface TaskCardProps {
    * tag is the only hint of where each one belongs.
    */
   headerName?: string;
+  /**
+   * Where the task comes from when another view owns it: "goal" for habits
+   * under "One Step At A Time", "project" for tasks under a project's header.
+   * Shown as that view's sidebar icon instead of a "Step towards …" note.
+   */
+  origin?: TaskOrigin;
   onToggleDone: (id: string) => void;
   onEdit: (id: string, payload: EditPayload) => void;
   onMoveUp: (id: string) => void;

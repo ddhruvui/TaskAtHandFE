@@ -15,6 +15,7 @@ import {
   createTask,
   deleteTaskViaUI,
   getHeaders,
+  getTask,
   getTasks,
   getProjects,
   runCron,
@@ -306,7 +307,7 @@ test.describe("Projects - Tasks", () => {
     expect(tasks[0].notes).toBe("use the v2 API key");
   });
 
-  test('should give the linked todo task a "Step towards" note when the project task has none', async ({
+  test("should mark the linked todo task with the Projects icon instead of a note when the project task has none", async ({
     page,
   }) => {
     await createProject("Automated Stock Market");
@@ -323,7 +324,15 @@ test.describe("Projects - Tasks", () => {
 
     const headers = await getHeaders();
     const tasks = await getTasks(headers[0]._id);
-    expect(tasks[0].notes).toBe('Step towards "Automated Stock Market"');
+    expect(tasks[0].notes).toBe("");
+
+    // Back on the todo the task shows the Projects icon and no note
+    await page.locator(".projects-toggle-btn").click();
+    const todoTask = getTask(page, "get data from EODHD");
+    await expect(
+      todoTask.getByRole("img", { name: "Part of a project" }),
+    ).toBeVisible();
+    await expect(todoTask.locator(".task-card__notes-text")).toHaveCount(0);
   });
 
   test("should edit a task's notes and keep the linked todo task in step", async ({

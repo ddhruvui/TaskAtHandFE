@@ -94,11 +94,13 @@ These tests verify project task CRUD, the done/undone and dated/undated barriers
 - **Steps**: Add a dated task "get data from EODHD" with notes "use the v2 API key"
 - **Expected Output**: The linked todo task's `notes` equals "use the v2 API key"
 
-#### Test: 'should give the linked todo task a "Step towards" note when the project task has none'
+#### Test: "should mark the linked todo task with the Projects icon instead of a note when the project task has none"
 
-- **Description**: An empty note falls back to the origin-flagging default on the todo side
-- **Steps**: Add a dated task "get data from EODHD" with no notes
-- **Expected Output**: The linked todo task's `notes` is `Step towards "Automated Stock Market"`
+- **Description**: A no-notes project task gets no placeholder note on the todo side — the Projects icon flags its origin instead
+- **Steps**: Add a dated task "get data from EODHD" with no notes; switch back to the todo
+- **Expected Output**:
+  - The linked todo task's `notes` is `""`
+  - Its card shows the "Part of a project" icon and no notes text
 
 #### Test: "should edit a task's notes and keep the linked todo task in step"
 
@@ -196,7 +198,7 @@ These tests verify that todo-side edits and reorders flow back into the project,
 
 #### Test: "should not copy the todo's placeholder note into the project"
 
-- **Description**: The `Step towards "<project>"` default note a no-notes project task carries in the todo must not become real project notes on a todo-side edit
+- **Description**: The legacy `Step towards "<project>"` note older linked todo tasks still carry must not become real project notes on a todo-side edit
 - **Steps**: Create a linked project task with empty notes whose todo task carries the placeholder note; in the todo view rename the task, leaving the note untouched; save
 - **Expected Output**: The project task's name updates but its `notes` stay empty
 
@@ -265,4 +267,4 @@ _The ordering itself is enforced by the backend (`POST /headers { projectId }` a
 
 ## Summary
 
-Total: **35 tests** across 6 categories, covering the Projects panel toggle, project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel and mirrored both ways onto/from the linked todo task, with the "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.
+Total: **35 tests** across 6 categories, covering the Projects panel toggle, project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.

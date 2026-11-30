@@ -20,6 +20,7 @@ import {
   getHeaderNames,
   calendarMonthLabel,
   dateEcdLabel,
+  expectRepeats,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -382,13 +383,9 @@ test.describe("Integration - Edge Cases", () => {
 
     // Verify all tasks display correctly
     await expect(getTask(page, "Date task").getByText("12/31")).toBeVisible();
-    await expect(getTask(page, "Weekly task").getByText("↻ Mon")).toBeVisible();
-    await expect(
-      getTask(page, "Monthly task").getByText("↻ 1st"),
-    ).toBeVisible();
-    await expect(
-      getTask(page, "Yearly task").getByText("↻ 1/1/2027"),
-    ).toBeVisible();
+    await expectRepeats(getTask(page, "Weekly task"), "Mon");
+    await expectRepeats(getTask(page, "Monthly task"), "1st");
+    await expectRepeats(getTask(page, "Yearly task"), "1/1/2027");
     await expect(
       getTask(page, "No date task").getByText("No date", { exact: true }),
     ).toBeVisible();
