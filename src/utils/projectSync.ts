@@ -52,6 +52,13 @@ export async function syncProjectTasksForTodoDone(
  * date; any other ECD (cleared to none, or switched to a recurring type) sets
  * the project task's date to null — the link itself is kept either way.
  */
+/**
+ * The note goal/project todo tasks used to be created with, before the edit
+ * dialog's origin line replaced it. Older tasks still carry it, so TaskCard
+ * and EditNotesModal hide it on goal/project tasks (ordinary tasks keep it).
+ */
+export const LEGACY_ORIGIN_NOTE = /^Step towards ".*"$/;
+
 export async function syncProjectTasksForTodoEdit(
   taskId: string,
   name: string,

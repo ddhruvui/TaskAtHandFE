@@ -13,12 +13,14 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   description. Below 900px the sidebar turns into a sticky top bar with a
   sideways-scrolling nav, and dialogs open as bottom sheets. **Light / dark /
   system theme** from the button next to the brand (remembered per browser).
-  Task rows show a round checkbox, the name, and a meta line with a date chip
-  — green **Today** and red **Overdue** flags (in words, not just colour),
-  a blue **↻** marker for recurring tasks (on the Tasks page the chip only
-  says the task repeats; the days it repeats on are in its tooltip and the
-  edit dialog), the **Goals** / **Projects** sidebar icon on tasks owned by a
-  goal or project — plus streak and notes; row and section actions appear
+  Task rows are one line — a round checkbox, the date chip **left of the
+  name** (chips share a width so names line up), then the streak — with a
+  second line only when the task has notes. The chip shows green **Today**
+  and red **Overdue** flags (in words, not just colour) and a blue **↻**
+  marker for recurring tasks (only that it repeats; the days are in its
+  tooltip and the edit dialog). The edit dialog of a task owned by a goal or
+  project says so at the top ("From a goal" / "From project <name>", with
+  that view's sidebar icon); row and section actions appear
   on hover (always visible on touch). Dialogs share one shell: Escape closes
   from anywhere, focus returns to the button that opened them
 - **Headers & Tasks** — create, rename, reorder, and delete headers; add tasks
@@ -120,7 +122,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   into the todo as a one-time date task under the project's own header
   (created on demand and kept in the projects' order by the backend), and
   the task's notes are mirrored onto that todo task (no placeholder note: the
-  todo marks it with the Projects icon instead); the badge (e.g. "1/3 done") tracks completion.
+  todo task's edit dialog names the project instead); the badge (e.g. "1/3 done") tracks completion.
   The two views stay in sync both ways: toggling done on
   either side flips the other, editing the todo task's name, date or notes
   updates the project task (clearing the date sets it to none there, and the

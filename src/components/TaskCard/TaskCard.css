@@ -3,8 +3,9 @@
    and render their step/task rows with the same .task-card* markup, so the
    three lists read as one product. Restyle them together.
 
-   Row:   [○ checkbox] [name                         ] [↑ ↓ ✎ 🗑]
-                       [date chip · 🔥 streak · notes]
+   Row:   [○ checkbox] [date chip  name  🔥 streak ] [↑ ↓ ✎ 🗑]
+                       [notes — only when there are any]
+   (Goals/Projects rows keep their own name-over-meta markup.)
    ═══════════════════════════════════════════════════════════════════════ */
 
 .task-card {
@@ -89,6 +90,38 @@
   align-items: center;
   gap: 4px 8px;
   min-width: 0;
+}
+
+/* The todo card's single line: due chip left of the name, then the streak
+   (and By Date's header tag). Long names wrap beside the chip. */
+.task-card__title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.task-card__title-row .task-card__name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.task-card__title-row > .task-card__ecd,
+.task-card__title-row > .task-card__streak {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* A common chip width so the names line up in a column; wider chips
+   ("Overdue 06/15/25") simply grow */
+.task-card__title-row > .task-card__ecd {
+  min-width: 52px;
+  justify-content: center;
+}
+
+.task-card__title-row > .task-card__header-tag {
+  flex-shrink: 0;
+  margin-top: 4px;
 }
 
 .task-card__name {
@@ -192,29 +225,6 @@
 }
 
 /* Header tag (By Date view) */
-/* Goal / project origin: the view's sidebar icon, same hue as the nav */
-.task-card__origin {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-sm);
-  color: var(--text-on-accent);
-  flex-shrink: 0;
-}
-
-.task-card__origin--goal {
-  background: var(--hue-goals);
-}
-
-.task-card__origin--project {
-  background: var(--hue-projects);
-}
-
-.task-card--done .task-card__origin {
-  opacity: 0.6;
-}
-
 .task-card__header-tag {
   display: inline-flex;
   align-items: center;

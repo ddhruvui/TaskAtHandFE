@@ -94,13 +94,13 @@ These tests verify project task CRUD, the done/undone and dated/undated barriers
 - **Steps**: Add a dated task "get data from EODHD" with notes "use the v2 API key"
 - **Expected Output**: The linked todo task's `notes` equals "use the v2 API key"
 
-#### Test: "should mark the linked todo task with the Projects icon instead of a note when the project task has none"
+#### Test: "should name the project in the linked todo task's edit dialog instead of a note when the project task has none"
 
-- **Description**: A no-notes project task gets no placeholder note on the todo side — the Projects icon flags its origin instead
-- **Steps**: Add a dated task "get data from EODHD" with no notes; switch back to the todo
+- **Description**: A no-notes project task gets no placeholder note on the todo side — the edit dialog names the project instead
+- **Steps**: Add a dated task "get data from EODHD" with no notes; switch back to the todo; open the task's edit dialog
 - **Expected Output**:
-  - The linked todo task's `notes` is `""`
-  - Its card shows the "Part of a project" icon and no notes text
+  - The linked todo task's `notes` is `""` and its card shows no notes text
+  - The dialog's origin line reads "From project Automated Stock Market"
 
 #### Test: "should edit a task's notes and keep the linked todo task in step"
 

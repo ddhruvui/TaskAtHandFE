@@ -8,7 +8,11 @@ export interface EditPayload {
   reason?: string;
 }
 
-export type TaskOrigin = "goal" | "project";
+/** Which other view owns a todo task, and (for a project) its name. */
+export interface TaskOrigin {
+  kind: "goal" | "project";
+  name?: string;
+}
 
 export interface TaskCardProps {
   task: Task;
@@ -36,9 +40,10 @@ export interface TaskCardProps {
    */
   headerName?: string;
   /**
-   * Where the task comes from when another view owns it: "goal" for habits
-   * under "One Step At A Time", "project" for tasks under a project's header.
-   * Shown as that view's sidebar icon instead of a "Step towards …" note.
+   * Where the task comes from when another view owns it: a goal for habits
+   * under "One Step At A Time", a project for tasks under a project's header.
+   * The card itself stays plain; the edit dialog names the origin (this
+   * replaced the old "Step towards …" note).
    */
   origin?: TaskOrigin;
   onToggleDone: (id: string) => void;

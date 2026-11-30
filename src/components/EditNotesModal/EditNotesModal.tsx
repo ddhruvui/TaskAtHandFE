@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import type { EditPayload } from "../TaskCard/TaskCard.types";
+import type { EditPayload, TaskOrigin } from "../TaskCard/TaskCard.types";
 import type { ECD } from "../../types";
 import {
   buildEcdFromInputs,
@@ -8,6 +8,8 @@ import {
 } from "../../utils/ecd";
 import { EcdCalendar } from "../DatePicker";
 import { Modal } from "../Modal";
+import { Icon } from "../Icon";
+import { LEGACY_ORIGIN_NOTE } from "../../utils/projectSync";
 import "./EditNotesModal.css";
 
 type EcdMode = "date" | "week" | "month" | "year" | "none";
@@ -26,6 +28,8 @@ interface EditNotesModalProps {
    * locked here — only notes stay editable.
    */
   goalManaged?: boolean;
+  /** The goal or project that owns this task, named at the top of the dialog. */
+  origin?: TaskOrigin;
   onConfirm: (payload: EditPayload) => void;
   onCancel: () => void;
 }
@@ -124,11 +128,16 @@ export default function EditNotesModal({
   updatedAt,
   ecd,
   goalManaged,
+  origin,
   onConfirm,
   onCancel,
 }: EditNotesModalProps) {
   const [nameDraft, setNameDraft] = useState(taskName);
-  const [draft, setDraft] = useState(notes);
+  // A goal/project task created before the origin line replaced it may still
+  // carry the old `Step towards "…"` note — start it empty instead.
+  const [draft, setDraft] = useState(
+    origin && LEGACY_ORIGIN_NOTE.test(notes.trim()) ? "" : notes,
+  );
   const initial = detectInitialState(ecd);
   const [mode, setMode] = useState<EcdMode>(initial.mode);
   const [dateVal, setDateVal] = useState(initial.dateVal);
@@ -224,6 +233,28 @@ export default function EditNotesModal({
       <h3 id="edit-modal-title" className="ui-modal__title edit-modal__title">
         Edit task
       </h3>
+
+      {origin && (
+        <p
+          className={`edit-modal__origin edit-modal__origin--${origin.kind}`}
+        >
+          <span className="edit-modal__origin-icon" aria-hidden="true">
+            <Icon
+              name={origin.kind === "goal" ? "goals" : "projects"}
+              size={12}
+            />
+          </span>
+          {origin.kind === "goal" ? (
+            "From a goal"
+          ) : origin.name ? (
+            <>
+              From project <strong>{origin.name}</strong>
+            </>
+          ) : (
+            "From a project"
+          )}
+        </p>
+      )}
 
       <label className="field">
         <span className="field__label">Name</span>

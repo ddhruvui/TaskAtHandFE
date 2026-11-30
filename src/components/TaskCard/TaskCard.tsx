@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { Task } from "../../types";
-import type { TaskCardProps, TaskOrigin } from "./TaskCard.types";
+import type { TaskCardProps } from "./TaskCard.types";
 import { EditNotesModal } from "../EditNotesModal";
 import { Icon } from "../Icon";
 import { daysLabel } from "../../utils/goalSync";
 import { getEcdDateKey, todayDateKey } from "../../utils/ecd";
+import { LEGACY_ORIGIN_NOTE } from "../../utils/projectSync";
 import "./TaskCard.css";
 
 function getOrdinal(n: number): string {
@@ -81,16 +82,6 @@ function dueState(task: Task): "today" | "overdue" | null {
   return null;
 }
 
-const ORIGIN_TITLE: Record<TaskOrigin, string> = {
-  goal: "Part of a goal",
-  project: "Part of a project",
-};
-
-/**
- * The note goal/project tasks used to be created with before the origin icon
- * replaced it. Older tasks still carry it, so the card hides it for them.
- */
-const LEGACY_ORIGIN_NOTE = /^Step towards ".*"$/;
 
 export default function TaskCard({
   task,
@@ -153,22 +144,9 @@ export default function TaskCard({
           </button>
 
           <div className="task-card__body">
-            <span
-              className={`task-card__name${task.done ? " task-card__name--done" : ""}`}
-            >
-              {task.name}
-            </span>
-            <span className="task-card__meta">
-              {origin && (
-                <span
-                  className={`task-card__origin task-card__origin--${origin}`}
-                  role="img"
-                  aria-label={ORIGIN_TITLE[origin]}
-                  title={ORIGIN_TITLE[origin]}
-                >
-                  <Icon name={origin === "goal" ? "goals" : "projects"} size={12} />
-                </span>
-              )}
+            {/* One line — due chip, name, streak (and the header tag in By
+                Date) — with a second line only when there are notes. */}
+            <span className="task-card__title-row">
               <span
                 className={ecdClass}
                 title={
@@ -190,6 +168,11 @@ export default function TaskCard({
                 )}
                 {ecdLabel}
               </span>
+              <span
+                className={`task-card__name${task.done ? " task-card__name--done" : ""}`}
+              >
+                {task.name}
+              </span>
               {/* Habit streak, same badge the Goals view shows on the step
                   this task belongs to — counted over the days the task is
                   due, so an untouched off-day never breaks it. */}
@@ -204,10 +187,12 @@ export default function TaskCard({
               {headerName && (
                 <span className="task-card__header-tag">{headerName}</span>
               )}
-              {notes && (
-                <span className="task-card__notes-text">{notes}</span>
-              )}
             </span>
+            {notes && (
+              <span className="task-card__meta">
+                <span className="task-card__notes-text">{notes}</span>
+              </span>
+            )}
           </div>
 
           <div className="task-card__actions">
@@ -257,6 +242,7 @@ export default function TaskCard({
           updatedAt={task.updatedAt}
           ecd={task.ecd}
           goalManaged={goalManaged}
+          origin={origin}
           onConfirm={(payload) => {
             onEdit(task._id, payload);
             setEditModalOpen(false);

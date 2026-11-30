@@ -82,6 +82,40 @@
 }
 
 /* ── Hints ── */
+/* Which goal / project owns the task — the view's sidebar icon and name */
+.edit-modal__origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  margin: -6px 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.edit-modal__origin strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.edit-modal__origin-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  color: var(--text-on-accent);
+  flex-shrink: 0;
+}
+
+.edit-modal__origin--goal .edit-modal__origin-icon {
+  background: var(--hue-goals);
+}
+
+.edit-modal__origin--project .edit-modal__origin-icon {
+  background: var(--hue-projects);
+}
+
 .edit-modal__ecd-hint {
   margin: 0;
   font-size: var(--text-xs);

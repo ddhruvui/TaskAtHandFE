@@ -550,16 +550,17 @@ function App() {
   const oneStepHeaderIds = new Set(
     headers.filter((h) => isOneStepHeaderName(h.name)).map((h) => h._id),
   );
-  // Project headers hold their project's dated tasks; with the goal header
-  // above they decide which view icon a TaskCard carries.
+  // Project headers hold their project's dated tasks (the header carries the
+  // project's name); with the goal header above they decide which origin the
+  // edit dialog names for a task.
   const projectHeaderIds = new Set(
     headers.filter((h) => h.projectId != null).map((h) => h._id),
   );
   const originOf = (headerId: string): TaskOrigin | undefined =>
     oneStepHeaderIds.has(headerId)
-      ? "goal"
+      ? { kind: "goal" }
       : projectHeaderIds.has(headerId)
-        ? "project"
+        ? { kind: "project", name: headerNameById.get(headerId) }
         : undefined;
 
   // Sidebar counts: open tasks, and how many of them are due today or late.

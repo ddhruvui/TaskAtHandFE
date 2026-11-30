@@ -307,7 +307,7 @@ test.describe("Projects - Tasks", () => {
     expect(tasks[0].notes).toBe("use the v2 API key");
   });
 
-  test("should mark the linked todo task with the Projects icon instead of a note when the project task has none", async ({
+  test("should name the project in the linked todo task's edit dialog instead of a note when the project task has none", async ({
     page,
   }) => {
     await createProject("Automated Stock Market");
@@ -326,13 +326,14 @@ test.describe("Projects - Tasks", () => {
     const tasks = await getTasks(headers[0]._id);
     expect(tasks[0].notes).toBe("");
 
-    // Back on the todo the task shows the Projects icon and no note
+    // Back on the todo the task has no note; its edit dialog names the project
     await page.locator(".projects-toggle-btn").click();
     const todoTask = getTask(page, "get data from EODHD");
-    await expect(
-      todoTask.getByRole("img", { name: "Part of a project" }),
-    ).toBeVisible();
     await expect(todoTask.locator(".task-card__notes-text")).toHaveCount(0);
+    await todoTask.getByTitle("Edit notes").click();
+    await expect(page.locator(".edit-modal__origin")).toHaveText(
+      "From project Automated Stock Market",
+    );
   });
 
   test("should edit a task's notes and keep the linked todo task in step", async ({

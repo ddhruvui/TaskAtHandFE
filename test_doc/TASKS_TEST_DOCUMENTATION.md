@@ -569,25 +569,39 @@ These tests verify that habit tasks under the "One Step At A Time" header — li
 
 ### 11. Tasks - Goal/Project Origin (3 tests)
 
-These tests verify that tasks owned by a goal or project carry that view's sidebar icon in place of the old "Step towards …" note.
+These tests verify that a task owned by a goal or project is named as such at the top of its edit dialog (in place of the old "Step towards …" note), while the card itself stays plain.
 
-#### Test: "should mark goal habits with the Goals icon and hide the old Step towards note"
+#### Test: "should name the goal in the edit dialog and hide the old Step towards note"
 
-- **Description**: A habit under "One Step At A Time" shows the Goals icon; a legacy `Step towards "<goal>"` note is hidden
-- **Steps**: Create the "One Step At A Time" header with a weekly task whose notes are `Step towards "Improve Health"` via API; reload
-- **Expected Output**: The card shows the "Part of a goal" icon and no "Step towards" text
+- **Description**: A habit under "One Step At A Time" shows no origin mark or legacy note on the card; the edit dialog says "From a goal"
+- **Steps**: Create the "One Step At A Time" header with a weekly task whose notes are `Step towards "Improve Health"` via API; reload; open its edit dialog
+- **Expected Output**:
+  - The card has no "Step towards" text and no notes line (`.task-card__meta`)
+  - `.edit-modal__origin` reads "From a goal"; the notes field is empty
 
-#### Test: "should mark project tasks with the Projects icon and hide the old Step towards note"
+#### Test: "should name the project in the edit dialog and hide the old Step towards note"
 
-- **Description**: A task under a project's header shows the Projects icon; a legacy placeholder note is hidden
-- **Steps**: Create a project and its header (`projectId` set), plus a dated task with notes `Step towards "Automated Stock Market"`, via API; reload
-- **Expected Output**: The card shows the "Part of a project" icon and no "Step towards" text
+- **Description**: A task under a project's header hides the legacy placeholder; the edit dialog names the project
+- **Steps**: Create a project and its header (`projectId` set), plus a dated task with notes `Step towards "Automated Stock Market"`, via API; reload; open its edit dialog
+- **Expected Output**:
+  - The card has no "Step towards" text
+  - `.edit-modal__origin` reads "From project Automated Stock Market"; the notes field is empty
 
-#### Test: "should show no origin icon, and keep the notes, under other headers"
+#### Test: "should show no origin, and keep the notes, under other headers"
 
-- **Description**: Ordinary tasks get no origin icon and their notes are never hidden, even if they read like the placeholder
-- **Steps**: Create a "Work" header with a task whose notes are `Step towards "something"`; reload
-- **Expected Output**: No `.task-card__origin` on the card; the notes text is visible
+- **Description**: Ordinary tasks get no origin line and their notes are never hidden, even if they read like the placeholder
+- **Steps**: Create a "Work" header with a task whose notes are `Step towards "something"`; reload; open its edit dialog
+- **Expected Output**: The notes show on the card; the dialog has no `.edit-modal__origin` and the notes field keeps the text
+
+### 12. Tasks - Row Layout (1 test)
+
+#### Test: "should put the due chip left of the name and add a second line only for notes"
+
+- **Description**: A todo row is one line — due chip, then name — and only grows a second line for notes
+- **Steps**: Create a "Work" header with two dated tasks, one with notes "Bring the charger"; reload
+- **Expected Output**:
+  - On "Plain task" the `.task-card__ecd` chip sits left of `.task-card__name` on the same line, and there is no `.task-card__meta` line
+  - "Noted task" has one `.task-card__meta` line holding "Bring the charger"
 
 ---
 
@@ -624,7 +638,7 @@ These tests verify that tasks owned by a goal or project carry that view's sideb
 
 ## Summary
 
-These 64 tests comprehensively verify that:
+These 65 tests comprehensively verify that:
 
 1. ✅ Tasks can be created with various ECD types (date, weekly, monthly, yearly, none)
 2. ✅ Tasks display correctly with all their information
@@ -640,7 +654,7 @@ These 64 tests comprehensively verify that:
 12. ✅ Done tasks display with appropriate styling and visual indicators
 13. ✅ Done status is preserved through edit and reload operations
 14. ✅ Complex scenarios with multiple done/undone toggles work correctly
-15. ✅ Recurring tasks show only the ↻ marker on the card (days in the tooltip), and goal/project tasks carry the Goals/Projects icon instead of a "Step towards …" note
+15. ✅ Rows are one line (due chip left of the name) with a notes line only when needed; recurring tasks show only the ↻ marker (days in the tooltip); goal/project tasks are named in the edit dialog instead of a "Step towards …" note
 15. ✅ Edge cases like all tasks being done are handled properly
 16. ✅ Goal-managed daily habit tasks ("One Step At A Time") lock name and schedule edits while keeping notes editable, protecting the goal↔todo name link
 

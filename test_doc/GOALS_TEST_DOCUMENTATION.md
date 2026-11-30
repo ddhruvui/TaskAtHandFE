@@ -224,7 +224,7 @@ These tests verify the step lifecycle side effects on the todo, in both directio
   - The step row shows a checked box with the `↻ Daily` badge and a Pause action
   - The badge rises immediately to "1/2 under progress"
   - The todo has a "One Step At A Time" header containing the task "Wake up at 6"
-  - That todo task shows the "Part of a goal" icon and no notes; its stored `notes` is `""` (no "Step towards …" placeholder)
+  - That todo task shows no notes (its stored `notes` is `""` — no "Step towards …" placeholder), and its edit dialog's origin line reads "From a goal"
 
 #### Test: "should reuse the One Step At A Time header when starting a second step"
 

@@ -1262,7 +1262,7 @@ test.describe("Tasks - Goal/Project Origin", () => {
     await cleanProjects();
   });
 
-  test("should mark goal habits with the Goals icon and hide the old Step towards note", async ({
+  test("should name the goal in the edit dialog and hide the old Step towards note", async ({
     page,
   }) => {
     const header = await createHeader("One Step At A Time");
@@ -1276,14 +1276,17 @@ test.describe("Tasks - Goal/Project Origin", () => {
     await page.reload();
     await waitForPageLoad(page);
 
+    // The card stays plain: no origin mark, no legacy note, so no notes line
     const task = getTask(page, "Morning run");
-    await expect(
-      task.getByRole("img", { name: "Part of a goal" }),
-    ).toBeVisible();
     await expect(task.getByText("Step towards")).toHaveCount(0);
+    await expect(task.locator(".task-card__meta")).toHaveCount(0);
+
+    await task.getByTitle("Edit notes").click();
+    await expect(page.locator(".edit-modal__origin")).toHaveText("From a goal");
+    await expect(page.getByPlaceholder("Add notes…")).toHaveValue("");
   });
 
-  test("should mark project tasks with the Projects icon and hide the old Step towards note", async ({
+  test("should name the project in the edit dialog and hide the old Step towards note", async ({
     page,
   }) => {
     const project = await createProject("Automated Stock Market");
@@ -1299,13 +1302,16 @@ test.describe("Tasks - Goal/Project Origin", () => {
     await waitForPageLoad(page);
 
     const task = getTask(page, "get data from EODHD");
-    await expect(
-      task.getByRole("img", { name: "Part of a project" }),
-    ).toBeVisible();
     await expect(task.getByText("Step towards")).toHaveCount(0);
+
+    await task.getByTitle("Edit notes").click();
+    await expect(page.locator(".edit-modal__origin")).toHaveText(
+      "From project Automated Stock Market",
+    );
+    await expect(page.getByPlaceholder("Add notes…")).toHaveValue("");
   });
 
-  test("should show no origin icon, and keep the notes, under other headers", async ({
+  test("should show no origin, and keep the notes, under other headers", async ({
     page,
   }) => {
     const header = await createHeader("Work");
@@ -1320,7 +1326,48 @@ test.describe("Tasks - Goal/Project Origin", () => {
     await waitForPageLoad(page);
 
     const task = getTask(page, "Normal task");
-    await expect(task.locator(".task-card__origin")).toHaveCount(0);
     await expect(task.getByText('Step towards "something"')).toBeVisible();
+
+    await task.getByTitle("Edit notes").click();
+    await expect(page.locator(".edit-modal__origin")).toHaveCount(0);
+    await expect(page.getByPlaceholder("Add notes…")).toHaveValue(
+      'Step towards "something"',
+    );
+  });
+});
+
+test.describe("Tasks - Row Layout", () => {
+  test("should put the due chip left of the name and add a second line only for notes", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await createTask({
+      name: "Plain task",
+      headerId: header._id,
+      ecd: { type: "date", value: dateKey(5) },
+    });
+    await createTask({
+      name: "Noted task",
+      headerId: header._id,
+      notes: "Bring the charger",
+      ecd: { type: "date", value: dateKey(5) },
+    });
+
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const plain = getTask(page, "Plain task");
+    const chip = await plain.locator(".task-card__ecd").boundingBox();
+    const name = await plain.locator(".task-card__name").boundingBox();
+    expect(chip && name && chip.x < name.x).toBe(true);
+    // Same line: the chip sits beside the name, not under it
+    expect(chip && name && chip.y < name.y + name.height).toBe(true);
+    await expect(plain.locator(".task-card__meta")).toHaveCount(0);
+
+    const noted = getTask(page, "Noted task");
+    await expect(noted.locator(".task-card__meta")).toHaveCount(1);
+    await expect(noted.locator(".task-card__notes-text")).toHaveText(
+      "Bring the charger",
+    );
   });
 });

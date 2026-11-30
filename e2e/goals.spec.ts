@@ -650,12 +650,13 @@ test.describe("Goals - One Step At A Time", () => {
       const names = await getTaskNamesInHeader(page, ONE_STEP_HEADER);
       expect(names).toEqual(["Wake up at 6"]);
     }).toPass({ timeout: 5000 });
-    // The habit carries the Goals icon, not a "Step towards …" note
+    // No "Step towards …" note: the card is plain and the edit dialog names
+    // the goal instead
     const todoTask = getTask(page, "Wake up at 6");
-    await expect(
-      todoTask.getByRole("img", { name: "Part of a goal" }),
-    ).toBeVisible();
     await expect(todoTask.locator(".task-card__notes-text")).toHaveCount(0);
+    await todoTask.getByTitle("Edit notes").click();
+    await expect(page.locator(".edit-modal__origin")).toHaveText("From a goal");
+    await page.getByRole("button", { name: "Cancel" }).click();
     const headers = await getHeaders();
     const tasks = await getTasks(headers[0]._id);
     expect(tasks[0].notes).toBe("");
