@@ -1133,6 +1133,86 @@ test.describe("Goals - Habit streak", () => {
     ).toHaveText("🔥 1");
   });
 
+  test("should make up a habit missed yesterday and keep the streak", async ({
+    page,
+  }) => {
+    await createGoal("Improve Health", [{ name: "Makeup habit" }]);
+    await openGoalsView(page);
+    await startStep(page, "Makeup habit");
+
+    // Never ticked off, so last night's run archives it as a miss
+    await runCron();
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const card = getTask(page, "Makeup habit");
+    await expect(card.locator(".task-card__streak")).toHaveText("🔥 0");
+    const makeUp = card.locator(".task-card__makeup");
+    await expect(makeUp).toHaveText(/^Make up \w{3}$/);
+
+    // The dialog confirms before the permanent write
+    await makeUp.click();
+    const dialog = page.locator(".makeup-modal");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Makeup habit");
+    await dialog.getByRole("button", { name: "I made it up" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // The covered day keeps the streak, and there is nothing left to cover
+    await expect(card.locator(".task-card__streak")).toHaveText("🔥 1");
+    await expect(card.locator(".task-card__makeup")).toHaveCount(0);
+
+    // The Goals view reads the same streak
+    await openGoalsView(page);
+    await expect(
+      stepRow(page, "Makeup habit").locator(".goals-panel__step-streak"),
+    ).toHaveText("🔥 1");
+  });
+
+  test("should leave the miss open when the make-up dialog is cancelled", async ({
+    page,
+  }) => {
+    await createGoal("Improve Health", [{ name: "Makeup cancel habit" }]);
+    await openGoalsView(page);
+    await startStep(page, "Makeup cancel habit");
+    await runCron();
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const card = getTask(page, "Makeup cancel habit");
+    await card.locator(".task-card__makeup").click();
+    await page
+      .locator(".makeup-modal")
+      .getByRole("button", { name: "Cancel" })
+      .click();
+
+    await expect(page.locator(".makeup-modal")).toHaveCount(0);
+    await expect(card.locator(".task-card__streak")).toHaveText("🔥 0");
+    await expect(card.locator(".task-card__makeup")).toBeVisible();
+  });
+
+  test("should not offer a make-up when the habit was done", async ({
+    page,
+  }) => {
+    await createGoal("Improve Health", [{ name: "Makeup done habit" }]);
+    await openGoalsView(page);
+    await startStep(page, "Makeup done habit");
+
+    await page.locator(".goals-toggle-btn").click();
+    await expect(getTask(page, "Makeup done habit")).toBeVisible();
+    await toggleTaskDone(page, "Makeup done habit");
+    await expect(getTask(page, "Makeup done habit")).toHaveClass(
+      /task-card--done/,
+    );
+    await runCron();
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const card = getTask(page, "Makeup done habit");
+    await expect(card.locator(".task-card__streak")).toHaveText("🔥 1");
+    await expect(card.locator(".task-card__makeup")).toHaveCount(0);
+  });
+
   test("should not show a streak on an ordinary task", async ({ page }) => {
     const header = await createHeader("Work");
     await createTask({ name: "Ordinary task", headerId: header._id });

@@ -422,6 +422,21 @@ function App() {
     }
   };
 
+  /**
+   * Cover a habit's missed day ("skipped Mon, doing it twice today"). The
+   * server holds every rule and the archive is the only thing that changes, so
+   * there is no task to reload — only the streaks, which now include the day.
+   */
+  const handleMakeUp = async (taskId: string) => {
+    try {
+      await tasksApi.makeUp(taskId);
+      await refreshStreaks();
+      setActionError(null);
+    } catch (err) {
+      setActionError((err as Error).message);
+    }
+  };
+
   const handleToggleDone = (headerId: string) => async (taskId: string) => {
     const header = headers.find((h) => h._id === headerId);
     const task = header?.tasks.find((t) => t._id === taskId);
@@ -742,6 +757,7 @@ function App() {
                   onEdit={handleEditTask(header._id)}
                   onMoveUp={handleMoveTaskUp(header._id)}
                   onMoveDown={handleMoveTaskDown(header._id)}
+                  onMakeUp={handleMakeUp}
                   onDelete={handleDeleteTask(header._id)}
                 />
               ))}
@@ -812,6 +828,7 @@ function App() {
                     onEdit={handleEditTask(task.headerId)}
                     onMoveUp={handleMoveTaskUp(task.headerId)}
                     onMoveDown={handleMoveTaskDown(task.headerId)}
+                    onMakeUp={handleMakeUp}
                     onDelete={handleDeleteTask(task.headerId)}
                   />
                 ))}

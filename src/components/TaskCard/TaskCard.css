@@ -224,6 +224,41 @@
   flex-shrink: 0;
 }
 
+/* ─── Make-up action ───
+   Shown next to the streak while the habit's latest missed day can still be
+   covered. Same warm tone as the badge, but a real button: outlined so it
+   reads as tappable rather than as another stat. */
+.task-card__title-row > .task-card__makeup {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.task-card__makeup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--warning-text);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--warning-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.task-card__makeup:hover {
+  background: var(--warning-soft);
+}
+
+.task-card__makeup:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* Header tag (By Date view) */
 .task-card__header-tag {
   display: inline-flex;

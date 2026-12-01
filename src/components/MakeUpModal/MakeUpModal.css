@@ -1,0 +1,39 @@
+/* ─── Make-up Modal ───
+   Shared shell/buttons come from Modal + styles/ui.css; layout mirrors the
+   confirm dialog, in the warm streak tone instead of the danger one. */
+
+.makeup-modal {
+  width: min(420px, 100%);
+}
+
+.makeup-modal__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.makeup-modal__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  flex-shrink: 0;
+}
+
+.makeup-modal__copy {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.makeup-modal__description {
+  overflow-wrap: anywhere;
+}
+
+.makeup-modal__note {
+  margin-top: 6px;
+  font-size: var(--text-sm);
+  color: var(--text-subtle);
+}

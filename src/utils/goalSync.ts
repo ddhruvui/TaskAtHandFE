@@ -10,7 +10,7 @@
 
 import * as goalsApi from "../api/goals";
 import * as insightsApi from "../api/insights";
-import type { DayOfWeek, ECD, GoalStep } from "../types";
+import type { DayOfWeek, ECD, GoalStep, HabitMakeUp } from "../types";
 
 /** Todo header that holds the habits currently under progress. */
 export const ONE_STEP_HEADER = "One Step At A Time";
@@ -59,8 +59,30 @@ export function daysLabel(days: DayOfWeek[]): string {
   return days.length === WEEK_DAYS.length ? "Daily" : days.join(", ");
 }
 
+/**
+ * A habit's streak as the badge shows it. `makeUp` is set while the habit's
+ * latest missed day can still be covered — the todo card offers the action
+ * only then.
+ */
+export interface HabitStreak {
+  current: number;
+  longest: number;
+  makeUp?: HabitMakeUp | null;
+}
+
 /** Current/best streak of a habit, keyed by its lower-cased task/step name. */
-export type StreakMap = Record<string, { current: number; longest: number }>;
+export type StreakMap = Record<string, HabitStreak>;
+
+/**
+ * The weekday a make-up covers, for button and dialog copy ("Mon"). Parsed
+ * component-wise: `new Date("YYYY-MM-DD")` would shift a day west of UTC.
+ */
+export function makeUpDayLabel(dueDate: string): string {
+  const [y, m, d] = dueDate.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", {
+    weekday: "short",
+  });
+}
 
 /**
  * Habit streaks for everything under "One Step At A Time", from the same
@@ -82,6 +104,7 @@ export async function fetchOneStepStreaks(): Promise<StreakMap | null> {
       map[habit.taskName.trim().toLowerCase()] = {
         current: habit.currentStreak,
         longest: habit.longestStreak,
+        makeUp: habit.makeUp ?? null,
       };
     }
     return map;
@@ -94,7 +117,7 @@ export async function fetchOneStepStreaks(): Promise<StreakMap | null> {
 export function streakFor(
   streaks: StreakMap | null,
   name: string,
-): { current: number; longest: number } | undefined {
+): HabitStreak | undefined {
   return streaks?.[name.trim().toLowerCase()];
 }
 

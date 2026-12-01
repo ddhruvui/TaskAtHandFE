@@ -345,7 +345,7 @@ These tests verify the day picker that Start opens, and the schedule it writes o
 
 ---
 
-### 8. Goals - Habit streak (3 tests)
+### 8. Goals - Habit streak (9 tests)
 
 These tests verify the `🔥 N` badge on an under-progress row. Streaks come from the nightly archive (`GET /insights/stats`), which only records a result on days the task's ECD covers, so these tests run the cron once via `runCron()` to produce yesterday's outcome. Step names are unique per test because the archive is not wiped between tests and habits are matched by name.
 
@@ -366,6 +366,42 @@ These tests verify the `🔥 N` badge on an under-progress row. Streaks come fro
 - **Description**: A step that has never started has no habit history to show
 - **Steps**: Seed a goal with one pending step and open the Goals view
 - **Expected Output**: No `.goals-panel__step-streak` element exists on the row
+
+#### Test: "should show the same streak on the habit's task in the todo"
+
+- **Description**: The todo card and the Goals row read the streak from one source
+- **Steps**: Start a step; tick its task done in the todo; run the cron; reload
+- **Expected Output**: The task's `.task-card__streak` reads "🔥 1", and so does the step row in the Goals view
+
+#### Test: "should show the habit's streak in the By Date view too"
+
+- **Description**: The badge also appears on the habit's card in By Date
+- **Steps**: Start a step; tick it done; run the cron; reload; untick it (done tasks are dropped from By Date); switch to By Date
+- **Expected Output**: The task's `.task-card__streak` reads "🔥 1"
+
+#### Test: "should make up a habit missed yesterday and keep the streak"
+
+- **Description**: A missed day can be covered from the todo card, which keeps the streak
+- **Steps**: Start a step; run the cron without ticking it (a miss); reload; click the card's `.task-card__makeup` button; confirm "I made it up" in the `.makeup-modal` dialog
+- **Expected Output**: Before: the badge reads "🔥 0" and the button reads "Make up <weekday>"; the dialog names the habit. After: the dialog closes, the badge reads "🔥 1", the button is gone, and the Goals row also reads "🔥 1"
+
+#### Test: "should leave the miss open when the make-up dialog is cancelled"
+
+- **Description**: Cancelling the dialog records nothing
+- **Steps**: Start a step; run the cron (a miss); reload; open the make-up dialog and click Cancel
+- **Expected Output**: The dialog closes, the badge still reads "🔥 0" and the make-up button is still shown
+
+#### Test: "should not offer a make-up when the habit was done"
+
+- **Description**: Only a missed day can be made up
+- **Steps**: Start a step; tick it done; run the cron; reload
+- **Expected Output**: The badge reads "🔥 1" and no `.task-card__makeup` button exists
+
+#### Test: "should not show a streak on an ordinary task"
+
+- **Description**: Only habits under "One Step At A Time" carry the badge
+- **Steps**: Create a "Work" header with an ordinary task; reload
+- **Expected Output**: No `.task-card__streak` element exists on the task
 
 ---
 
@@ -395,7 +431,7 @@ These tests verify the `🔥 N` badge on an under-progress row. Streaks come fro
 
 ## Summary
 
-These 45 tests comprehensively verify that:
+These 51 tests comprehensively verify that:
 
 1. ✅ Goals can be created (with or without steps) with proper validation
 2. ✅ Steps can be added one at a time from the goal heading's `+`, exactly as tasks are added to a header — appended in order, validated against blank names, submitted on Enter and discarded on Escape
@@ -409,6 +445,7 @@ These 45 tests comprehensively verify that:
 10. ✅ The sync works both ways: deleting the daily task — or the whole header — from the todo pauses the matching step(s)
 11. ✅ Start opens a day picker defaulting to the whole week, with weekday/weekend presets, that refuses an empty selection and starts nothing when cancelled; the chosen days drive both the step badge and its task's `day_of_week` ECD, survive a reload and are remembered across a pause
 12. ✅ An under-progress step can be rescheduled from its own row (the only way in, since the todo locks a goal-managed task's ECD), rewriting the goal and the task together
-13. ✅ The `🔥 N` streak badge on an under-progress row reflects the archived results for that habit — 0 after a missed day, 1 after a completed one — and never appears on a pending step
+13. ✅ The `🔥 N` streak badge on an under-progress row reflects the archived results for that habit — 0 after a missed day, 1 after a completed one — and never appears on a pending step or an ordinary task; the habit's todo card shows the same number in both the list and By Date
+14. ✅ A habit missed yesterday offers "Make up <day>" on its todo card; confirming the dialog keeps the streak (🔥 1 in both views) and removes the offer, cancelling changes nothing, and a completed day offers no make-up
 
 The tests ensure the "one step at a time" habit-building flow works end to end against the real backend.

@@ -44,6 +44,7 @@ Validates frontend wrapper methods for the Tasks collection:
 | update calls PUT `/tasks/:id` with partial body | Task update payload is passed as expected |
 | remove calls DELETE `/tasks/:id` without a body when no reason is given | Delete request maps to correct endpoint/method with no body |
 | remove sends the reason in the body when deleting an undone task | `remove(id, reason)` serializes `{ reason }` as the DELETE body |
+| makeUp calls POST `/tasks/:id/makeup` with no body | The habit make-up wrapper hits the right endpoint and returns the stored event (`restores`) |
 | passes vacationMove through on update | The Vacation panel's re-date flow sends `{ ecd, vacationMove: true }`, which is what stops a planned move being read as procrastination |
 
 ### `src/api/events.test.ts`
@@ -183,6 +184,18 @@ Validates on-call shift maths, the quick-add parser and the on-call agenda (shif
 | `parseQuickAdd` | `11/16 9-22` → primary; minutes, overnight, `24` end; `s`/`sec`/`secondary` suffix; year roll-over (yesterday kept); malformed/impossible/equal-time input → null |
 | `formatSpan` / `formatMoment` | spans of a day or more as `7d 11h` / `1d`; moments as `Today 22:00`, `Tomorrow 09:00`, `Tue 11/24 09:00`, `/YY` outside the current year |
 | `onCallAgenda` | empty with nothing upcoming; a "now" gap when not on call, then the gap between shifts (Mon 11/16 22:00 → Tue 11/24 09:00 = 7d 11h) and `freeAfter`; no "now" gap while a shift runs; back-to-back and overlapping shifts are one stretch of cover; a gap is measured from the end of the longest cover, not the last shift |
+
+### `src/utils/goalSync.test.ts`
+
+Validates the habit-streak lookup the todo card and Goals view share (mocks `insightsApi.getStats`):
+
+| Test | What it checks |
+| --- | --- |
+| carries the open make-up with the streak | `fetchOneStepStreaks` keeps `makeUp: { dueDate, restores }`; `streakFor` matches the name case- and space-insensitively |
+| reads a missing makeUp (older backend) as nothing open | No `makeUp` field → `null`, so no make-up button |
+| skips habits outside the One Step At A Time header | Only that header's habits are in the map |
+| returns null on failure so the badge simply hides | A failed stats fetch is swallowed |
+| names the weekday of a YYYY-MM-DD date without a timezone shift | `makeUpDayLabel("2026-11-30") === "Mon"` (component-wise parse) |
 
 ### `src/utils/projectSync.test.ts`
 

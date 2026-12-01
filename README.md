@@ -95,7 +95,12 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   habit. **The habit's task in the todo shows the same badge** (in the todo
   list and in By Date), so the streak is visible where the habit is actually
   ticked off, not only in the Goals view. Only the nightly run moves the
-  number — ticking a habit off today shows up tomorrow. **Pause** takes the step out of progress: the task is removed (its
+  number — ticking a habit off today shows up tomorrow. **Missed a day?** While
+  the habit's latest day is a miss, its todo card shows **Make up <day>**: do
+  an extra session, confirm the dialog, and the streak keeps going
+  (`POST /tasks/:id/makeup`). Only the latest missed day can be covered —
+  never a vacation day, never two misses in a row — and the day still counts
+  as missed in the completion rate. **Pause** takes the step out of progress: the task is removed (its
   days are kept for the next start) and the step returns to the backlog. The badge (e.g. "1/4 under progress") rises on
   Start and falls on Pause. Goals are ordered with move up/down arrows on the
   goal heading (a server-side contiguous priority, like headers and
@@ -229,6 +234,7 @@ src/
 │   └── insights.ts            # /insights/stats, /insights/latest, /insights/generate
 ├── components/
 │   ├── TaskCard/  HeaderModal/  AddTaskModal/  ConfirmModal/  EditNotesModal/
+│   ├── MakeUpModal/           # Confirms a habit make-up (covering a missed day)
 │   ├── AddButton/             # Shared icon-only "+" button (every view's primary action)
 │   ├── Modal/                 # Shared dialog shell (role=dialog, Escape, focus restore, scroll lock)
 │   ├── Icon/                  # Shared stroke icon set

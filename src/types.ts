@@ -228,15 +228,31 @@ export interface HabitStat {
   lifetimeCompleted?: number;
   completionRate: number; // 0-100
   /** Restarts after a break rather than spanning it — an unfilled vacation day ends the run. */
-  currentStreak: number;
+  currentStreak: number; // A made-up miss counts toward it
   longestStreak: number;
-  missedByDow: Record<string, number>; // Vacation misses excluded
+  /** Misses in the window the user made up. Optional: older backends omit it. */
+  madeUpDays?: number;
+  /**
+   * The missed day that can still be made up (`POST /tasks/:id/makeup`) and the
+   * streak that would bring back; null when nothing is open. Optional: older
+   * backends omit it.
+   */
+  makeUp?: HabitMakeUp | null;
+  missedByDow: Record<string, number>; // Vacation misses excluded; made-up misses included
   recentResults: {
     dueDate: string;
     completed: boolean;
     /** The day fell inside a vacation. `!completed && vacation` renders as paused. */
     vacation?: boolean;
+    /** A missed day the user covered with a make-up — it kept the streak. */
+    madeUp?: boolean;
   }[];
+}
+
+/** A habit's missed day that is still open for a make-up. */
+export interface HabitMakeUp {
+  dueDate: string; // YYYY-MM-DD — the missed day
+  restores: number; // The current streak a make-up brings back
 }
 
 export interface InsightStats {

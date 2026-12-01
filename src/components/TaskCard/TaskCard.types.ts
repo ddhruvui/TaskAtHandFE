@@ -1,4 +1,5 @@
 import type { Task, ECD } from "../../types";
+import type { HabitStreak } from "../../utils/goalSync";
 
 export interface EditPayload {
   name: string;
@@ -30,9 +31,10 @@ export interface TaskCardProps {
    * Habit streak for this task, when it has one under "One Step At A Time" —
    * the same `🔥 N` badge the Goals view puts on the matching step, so a habit
    * reads the same from either side. Absent for ordinary tasks, and for a
-   * habit the nightly archive has no results for yet.
+   * habit the nightly archive has no results for yet. `makeUp` is set while
+   * the habit's latest missed day can still be covered.
    */
-  streak?: { current: number; longest: number };
+  streak?: HabitStreak;
   /**
    * Name of the header the task lives under, shown as a small tag. Only the
    * By Date view passes it — there tasks from every header are mixed, so the
@@ -51,4 +53,10 @@ export interface TaskCardProps {
   onMoveUp: (id: string) => void;
   onMoveDown: (id: string) => void;
   onDelete: (id: string) => void;
+  /**
+   * Cover the habit's open missed day (after the card's own confirm dialog).
+   * The "Make up" button shows only when this is passed and `streak.makeUp`
+   * is set.
+   */
+  onMakeUp?: (id: string) => void;
 }

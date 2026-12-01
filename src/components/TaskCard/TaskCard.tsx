@@ -2,8 +2,9 @@ import { useState } from "react";
 import type { Task } from "../../types";
 import type { TaskCardProps } from "./TaskCard.types";
 import { EditNotesModal } from "../EditNotesModal";
+import { MakeUpModal } from "../MakeUpModal";
 import { Icon } from "../Icon";
-import { daysLabel } from "../../utils/goalSync";
+import { daysLabel, makeUpDayLabel } from "../../utils/goalSync";
 import { getEcdDateKey, todayDateKey } from "../../utils/ecd";
 import { LEGACY_ORIGIN_NOTE } from "../../utils/projectSync";
 import "./TaskCard.css";
@@ -98,8 +99,14 @@ export default function TaskCard({
   onMoveUp,
   onMoveDown,
   onDelete,
+  onMakeUp,
 }: TaskCardProps) {
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [makeUpOpen, setMakeUpOpen] = useState(false);
+  // A missed habit day still open for a make-up — "skipped Mon, doing it
+  // twice today" keeps the streak.
+  const makeUp = onMakeUp ? (streak?.makeUp ?? null) : null;
+  const makeUpDay = makeUp ? makeUpDayLabel(makeUp.dueDate) : null;
   const {
     label: ecdLabel,
     recurring: ecdRecurring,
@@ -184,6 +191,18 @@ export default function TaskCard({
                   🔥 {streak.current}
                 </span>
               )}
+              {makeUp && makeUpDay && (
+                <button
+                  type="button"
+                  className="task-card__makeup"
+                  onClick={() => setMakeUpOpen(true)}
+                  aria-label={`Make up ${makeUpDay} to keep a ${makeUp.restores}-day streak`}
+                  title={`Missed ${makeUpDay}? Do an extra session and keep your ${makeUp.restores}-day streak.`}
+                >
+                  <Icon name="refresh" size={12} />
+                  Make up {makeUpDay}
+                </button>
+              )}
               {headerName && (
                 <span className="task-card__header-tag">{headerName}</span>
               )}
@@ -248,6 +267,19 @@ export default function TaskCard({
             setEditModalOpen(false);
           }}
           onCancel={() => setEditModalOpen(false)}
+        />
+      )}
+
+      {makeUpOpen && makeUp && makeUpDay && onMakeUp && (
+        <MakeUpModal
+          taskName={task.name}
+          dayLabel={makeUpDay}
+          restores={makeUp.restores}
+          onConfirm={() => {
+            setMakeUpOpen(false);
+            onMakeUp(task._id);
+          }}
+          onCancel={() => setMakeUpOpen(false)}
         />
       )}
     </>

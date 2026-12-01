@@ -73,6 +73,17 @@ describe("tasksApi", () => {
     });
   });
 
+  it("makeUp calls POST /tasks/:id/makeup with no body", async () => {
+    apiFetchMock.mockResolvedValue({ dueDate: "2026-11-30", restores: 5 });
+
+    const result = await tasksApi.makeUp("t1");
+
+    expect(apiFetchMock).toHaveBeenCalledWith("/tasks/t1/makeup", {
+      method: "POST",
+    });
+    expect(result.restores).toBe(5);
+  });
+
   it("remove sends the reason in the body when deleting an undone task", async () => {
     apiFetchMock.mockResolvedValue({ deleted: "t1" });
 

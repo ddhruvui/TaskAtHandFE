@@ -9,6 +9,7 @@
  *   POST   /tasks               – create new task
  *   PUT    /tasks/:id           – update task
  *   DELETE /tasks/:id           – delete task
+ *   POST   /tasks/:id/makeup    – make up a habit's latest missed day
  *
  * See: API_REFERENCE.md
  */
@@ -83,6 +84,20 @@ export interface DeleteTaskResponse {
   deleted: string; // Task ID
 }
 
+/** The `habit_makeup` archive event `POST /tasks/:id/makeup` stores. */
+export interface MakeUpResponse {
+  _id: string;
+  type: "habit_makeup";
+  taskId: string;
+  taskName: string;
+  headerId: string;
+  headerName: string | null;
+  dueDate: string; // YYYY-MM-DD — the missed day that was covered
+  doneAt: string; // ISO 8601
+  at: string; // ISO 8601
+  restores: number; // The current streak the make-up brought back
+}
+
 // ── API functions ────────────────────────────────────────────────────────────
 
 /** GET /tasks?headerId=:id — returns all tasks for a header sorted by priority ASC */
@@ -102,6 +117,14 @@ export const update = (id: string, body: UpdateTaskBody): Promise<Task> =>
     method: "PUT",
     body: JSON.stringify(body),
   });
+
+/**
+ * POST /tasks/:id/makeup — covers a habit's latest missed day so its streak
+ * survives. The server owns every rule (only the latest day, never a vacation
+ * day, never two misses in a row) and answers 400 with the reason otherwise.
+ */
+export const makeUp = (id: string): Promise<MakeUpResponse> =>
+  apiFetch<MakeUpResponse>(`/tasks/${id}/makeup`, { method: "POST" });
 
 /**
  * DELETE /tasks/:id — deletes a task.
