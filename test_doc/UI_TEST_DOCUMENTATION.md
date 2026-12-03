@@ -18,18 +18,24 @@ Some tests depend on the real system date (`dateKey(offset)`), so they can be da
 
 ## Test Categories
 
-### 1. UI - App shell (6 tests)
+### 1. UI - App shell (7 tests)
 
 #### Test: "should show the brand and every view in the sidebar, in order"
 
 - **Description**: The sidebar carries the `h1` brand and one nav item per view, grouped under labelled sections
 - **Steps**: Load the app; read the `.app-nav__label` and `.app-nav__group-label` texts inside the "Views" navigation
-- **Expected Output**: Labels are Tasks, By date, Insights, Projects, Goals, Events, Life events, Calls, Affirmations, Vacation, On-call; group labels are Plan, Life, Time off
+- **Expected Output**: Labels are Today, Tasks, By date, Insights, Projects, Goals, Events, Life events, Calls, Affirmations, Vacation, On-call; group labels are Plan, Life, Time off
 
-#### Test: "should open on Tasks, marked current and titled"
+#### Test: "should open on Today, marked current and titled"
 
-- **Description**: The todo list is the home view
-- **Steps**: Load the app
+- **Description**: Today is the page the app opens on
+- **Steps**: Reload the app and wait for it with `waitForPageLoad(page, { view: "today" })` (staying on the landing page)
+- **Expected Output**: `.today-nav-btn` has `aria-current="page"`; the page header title reads "Today"; `.tasks-nav-btn` is not current
+
+#### Test: "should mark Tasks current and titled once opened"
+
+- **Description**: The todo list is "Tasks", one click from the landing page
+- **Steps**: Load the app (`waitForPageLoad` opens Tasks)
 - **Expected Output**: `.tasks-nav-btn` has `aria-current="page"`; the page header title reads "Tasks"
 
 #### Test: "should retitle the page for a panel and return to Tasks on a second click"
@@ -172,7 +178,7 @@ Some tests depend on the real system date (`dateKey(offset)`), so they can be da
 - `createHeader(name)` / `createTask({...})` — API-level data setup (`done: true` supported)
 - `getTask(page, name)` / `toggleTaskDone(page, name)` — task row lookup and checkbox click
 - `dateKey(offset)` — YYYY-MM-DD relative to the real system date
-- `waitForPageLoad(page)` — waits for the brand `h1` and for "Loading…" to clear
+- `waitForPageLoad(page)` — waits for the brand `h1` and for "Loading…" to clear, then opens Tasks (the app lands on Today); `{ view: "today" }` stays on Today
 
 ## Technology Stack
 
@@ -180,4 +186,4 @@ Some tests depend on the real system date (`dateKey(offset)`), so they can be da
 
 ## Summary
 
-22 tests total: 6 app-shell tests (sidebar order and groups, home view, panel retitling and toggle-back, Tasks navigation, By date from a panel, sidebar counts), 1 theme test, 5 task-row tests (overdue/today flags, done drops the flag, hover-revealed actions, exact heading text with count, empty-row add), 5 dialog tests (named dialog, Escape from anywhere, focus return, drag-safe overlay, Cancel focus on delete), 1 action-error test, 2 By Date tests (section labels and header tags, no tags in the list) and 2 phone-layout tests (scrolling top bar, bottom-sheet dialogs).
+23 tests total: 7 app-shell tests (sidebar order and groups, opens on Today, Tasks marked current, panel retitling and toggle-back, Tasks navigation, By date from a panel, sidebar counts), 1 theme test, 5 task-row tests (overdue/today flags, done drops the flag, hover-revealed actions, exact heading text with count, empty-row add), 5 dialog tests (named dialog, Escape from anywhere, focus return, drag-safe overlay, Cancel focus on delete), 1 action-error test, 2 By Date tests (section labels and header tags, no tags in the list) and 2 phone-layout tests (scrolling top bar, bottom-sheet dialogs).

@@ -426,8 +426,10 @@ test.describe("Events - Date shortcuts and notice", () => {
       .getByRole("button", { name: "Add Burger Night to todo" })
       .click();
 
-    const today = page.getByRole("button", { name: /^Today/ });
-    const tomorrow = page.getByRole("button", { name: /^Tomorrow/ });
+    // Scoped to the dialog: the sidebar's "Today" item would match too.
+    const dialog = page.getByRole("dialog");
+    const today = dialog.getByRole("button", { name: /^Today/ });
+    const tomorrow = dialog.getByRole("button", { name: /^Tomorrow/ });
     await expect(today).toHaveAttribute("aria-pressed", "true");
     await tomorrow.click();
     await expect(tomorrow).toHaveAttribute("aria-pressed", "true");

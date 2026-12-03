@@ -439,11 +439,20 @@ export async function getTasks(headerId: string) {
 }
 
 /**
- * Wait for the page to load and show no loading state
+ * Wait for the page to load and show no loading state. The app opens on
+ * Today; most specs exercise the Tasks page, so by default this then opens
+ * Tasks. Pass `{ view: "today" }` to stay on the landing page.
  */
-export async function waitForPageLoad(page: Page) {
+export async function waitForPageLoad(
+  page: Page,
+  { view = "tasks" }: { view?: "tasks" | "today" } = {},
+) {
   await page.waitForSelector("h1:has-text('Task At Hand')");
   await expect(page.getByText("Loading…")).not.toBeVisible();
+  if (view === "tasks") {
+    await page.locator(".tasks-nav-btn").click();
+    await expect(page.locator(".page-header__title")).toHaveText("Tasks");
+  }
 }
 
 /**

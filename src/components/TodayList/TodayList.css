@@ -1,0 +1,17 @@
+/* Today: a flat list of task rows. The row look comes from TaskCard.css
+   (.task-card, .task-card__checkbox, .task-card__name); this only drops the
+   list bullets and centres the single-line row. */
+
+.today-list__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today-list__row-inner {
+  align-items: center;
+}
+
+.today-list__row .task-card__checkbox {
+  margin-top: 0;
+}

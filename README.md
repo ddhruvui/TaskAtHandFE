@@ -6,7 +6,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
 ## Features
 
 - **Look & feel** — a calm, content-first design system (see
-  [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): a grouped **sidebar** (Tasks, By date,
+  [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): a grouped **sidebar** (Today, Tasks, By date,
   Insights · Plan: Projects, Goals, Events · Life: Life events, Calls,
   Affirmations · Time off: Vacation, On-call) with open/due counts and live
   on-call / vacation dots; every view opens with a page title and one-line
@@ -23,6 +23,14 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   that view's sidebar icon); row and section actions appear
   on hover (always visible on touch). Dialogs share one shell: Escape closes
   from anywhere, focus returns to the button that opened them
+- **Today** (the page the app opens on) — one flat list of the open tasks
+  that need doing today or earlier: undone tasks dated today or in the past,
+  plus recurring tasks due today. No headers, dates, edit, delete, move,
+  repeat info or sorting — just each task's name and a checkbox, in the todo's
+  own order (header order, then task order). Ticking a task marks it done
+  (with the same project / life-event sync as the Tasks page) and drops it
+  from the list; its sidebar item counts what is left. Undated and future
+  tasks stay on the Tasks page only
 - **Headers & Tasks** — create, rename, reorder, and delete headers; add tasks
   with notes and an optional ECD (one-time date, or recurring by day of week /
   month / year); toggle done, edit, reorder, delete. Deleting an **undone**
@@ -35,7 +43,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   button at the right of that view's page header (hover or a screen reader
   gives the full name, e.g. "Add header", "Add project"); an empty header's
   "No tasks yet — add one!" row also adds a task
-- **View modes** (sidebar items; clicking the open one returns to Tasks):
+- **View modes** (sidebar items below Today and Tasks; clicking the open one returns to Tasks):
   - **By Date** — undone tasks grouped by calendar date under Today, Overdue
     and Upcoming labels (today first, then past dates, then future dates,
     with dividers between the sections); each task is tagged with its header
@@ -233,6 +241,7 @@ src/
 │   ├── oncall.ts              # /oncall CRUD (on-call shifts; never affects tasks)
 │   └── insights.ts            # /insights/stats, /insights/latest, /insights/generate
 ├── components/
+│   ├── TodayList/             # Today view: flat checkbox + name list of tasks due today/overdue
 │   ├── TaskCard/  HeaderModal/  AddTaskModal/  ConfirmModal/  EditNotesModal/
 │   ├── MakeUpModal/           # Confirms a habit make-up (covering a missed day)
 │   ├── AddButton/             # Shared icon-only "+" button (every view's primary action)
@@ -249,6 +258,7 @@ src/
 │   ├── VacationPanel/  VacationModal/                   # Vacation view
 │   └── OnCallPanel/  OnCallModal/                       # On-call view (agenda with off-call gaps)
 ├── utils/ecd.ts               # ECD due-today/date-key helpers
+├── utils/today.ts             # todayTasks — which tasks the Today view lists
 ├── utils/goalSync.ts          # goal step ↔ todo sync + habit-day helpers
 ├── utils/projectSync.ts       # project task ↔ todo sync helpers
 ├── utils/lifeEventSync.ts     # life event ↔ todo sync helpers

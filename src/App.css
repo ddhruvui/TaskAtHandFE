@@ -578,6 +578,12 @@
     color: inherit;
   }
 
+  /* The due badge keeps its own tinted background, so it keeps its own text
+     colour too (inheriting the inverted pill's colour made it unreadable). */
+  .app-nav__item--current .app-nav__count--due {
+    color: var(--accent-text);
+  }
+
   .app-nav__icon {
     width: 22px;
     height: 22px;

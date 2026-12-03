@@ -33,6 +33,7 @@ test.describe("UI - App shell", () => {
     await expect(page.locator("h1", { hasText: "Task At Hand" })).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Views" });
     await expect(nav.locator(".app-nav__label")).toHaveText([
+      "Today",
       "Tasks",
       "By date",
       "Insights",
@@ -52,7 +53,23 @@ test.describe("UI - App shell", () => {
     ]);
   });
 
-  test("should open on Tasks, marked current and titled", async ({ page }) => {
+  test("should open on Today, marked current and titled", async ({ page }) => {
+    await page.reload();
+    await waitForPageLoad(page, { view: "today" });
+    await expect(page.locator(".today-nav-btn")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(pageTitle(page)).toHaveText("Today");
+    await expect(page.locator(".tasks-nav-btn")).not.toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  test("should mark Tasks current and titled once opened", async ({
+    page,
+  }) => {
     await expect(page.locator(".tasks-nav-btn")).toHaveAttribute(
       "aria-current",
       "page",

@@ -13,6 +13,7 @@ import { AffirmationsPanel } from "./components/AffirmationsPanel";
 import { CallsPanel } from "./components/CallsPanel";
 import { VacationPanel } from "./components/VacationPanel";
 import { OnCallPanel } from "./components/OnCallPanel";
+import { TodayList } from "./components/TodayList";
 import { Icon } from "./components/Icon";
 import type { IconName } from "./components/Icon";
 import type { Header, OnCallShift, Task, VacationStatus } from "./types";
@@ -26,6 +27,7 @@ import * as vacationsApi from "./api/vacations";
 import * as onCallApi from "./api/oncall";
 import { activeShift, formatDuration, minutesLeft } from "./utils/oncall";
 import { getEcdDateKey, formatDateKey, todayDateKey } from "./utils/ecd";
+import { todayTasks } from "./utils/today";
 import {
   fetchOneStepStreaks,
   isOneStepHeaderName,
@@ -53,8 +55,9 @@ interface HeaderWithTasks extends Header {
 }
 
 /* ── Views ──
-   The todo list (with its By Date filter) is home; every other view is a
-   panel. Panels are mutually exclusive and toggle: clicking the active
+   Today (open tasks due today or overdue, as one flat list) is the landing
+   page; the todo list (with its By Date filter) is "Tasks"; every other view
+   is a panel. Panels are mutually exclusive and toggle: clicking the active
    panel's nav item returns to the todo. Each nav item keeps its
    `<key>-toggle-btn` class, aria-pressed state and Show/Hide aria-label —
    e2e drives the views through exactly those. */
@@ -183,6 +186,9 @@ function App() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [byDateMode, setByDateMode] = useState(false);
   const [activePanel, setActivePanel] = useState<PanelKey | null>(null);
+  // Today is the first page the app opens on. A panel, when open, takes
+  // precedence; leaving Today for Tasks or a panel clears it.
+  const [showToday, setShowToday] = useState(true);
   const { theme, cycleTheme } = useTheme();
 
   // On-call shifts are app-level so the "on call now" banner shows from every
@@ -206,13 +212,28 @@ function App() {
   // Panel views are mutually exclusive — opening one closes the rest, and
   // clicking the open one again goes back to the todo (byDateMode is a
   // todo-list filter, not a panel, and stays independent).
-  const togglePanel = (key: PanelKey) =>
+  const togglePanel = (key: PanelKey) => {
+    setShowToday(false);
     setActivePanel((prev) => (prev === key ? null : key));
+  };
 
-  /** Home: the todo list, keeping whichever list/by-date layout was chosen. */
+  /** Open a panel directly (the banners' "Manage" buttons). */
+  const openPanel = (key: PanelKey) => {
+    setShowToday(false);
+    setActivePanel(key);
+  };
+
+  /** The todo list, keeping whichever list/by-date layout was chosen. */
   const showTasks = (byDate: boolean) => {
+    setShowToday(false);
     setActivePanel(null);
     setByDateMode(byDate);
+  };
+
+  /** Today: the landing page. */
+  const showTodayView = () => {
+    setActivePanel(null);
+    setShowToday(true);
   };
 
   // Modal states
@@ -301,7 +322,7 @@ function App() {
   // Each view starts at the top, like a page.
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [activePanel, byDateMode]);
+  }, [activePanel, byDateMode, showToday]);
 
   const currentShift = activeShift(onCallShifts, clock);
 
@@ -645,8 +666,12 @@ function App() {
     ].filter((section) => section.groups.length > 0);
   })();
 
+  // Today view: open tasks due today or earlier, in the todo's own order.
+  const todayList = todayTasks(headers, today);
+
   const currentPanel = PANELS.find((p) => p.key === activePanel) ?? null;
-  const onTasksView = activePanel === null;
+  const onTodayView = activePanel === null && showToday;
+  const onTasksView = activePanel === null && !showToday;
 
   const themeLabel =
     theme === "system" ? "System" : theme === "light" ? "Light" : "Dark";
@@ -851,7 +876,8 @@ function App() {
     </>
   );
 
-  const renderTasksView = () => {
+  /** Loading / load-error states, shared by Today and Tasks. */
+  const renderLoadState = () => {
     if (loading) {
       return (
         <div className="app-skeleton" aria-busy="true">
@@ -877,8 +903,19 @@ function App() {
         </div>
       );
     }
-    return byDateMode ? renderByDate() : renderTaskList();
+    return null;
   };
+
+  const renderTasksView = () =>
+    renderLoadState() ?? (byDateMode ? renderByDate() : renderTaskList());
+
+  const renderTodayView = () =>
+    renderLoadState() ?? (
+      <TodayList
+        tasks={todayList}
+        onToggleDone={(task) => handleToggleDone(task.headerId)(task._id)}
+      />
+    );
 
   return (
     <div className="app-shell">
@@ -909,6 +946,25 @@ function App() {
 
         <nav className="app-nav" aria-label="Views">
           <div className="app-nav__group">
+            <button
+              className={`app-nav__item today-nav-btn${onTodayView ? " app-nav__item--current" : ""}`}
+              onClick={showTodayView}
+              aria-current={onTodayView ? "page" : undefined}
+              title="Open tasks due today or overdue"
+            >
+              <span
+                className="app-nav__icon"
+                style={{ background: "var(--hue-today)" }}
+              >
+                <Icon name="sun" size={14} />
+              </span>
+              <span className="app-nav__label">Today</span>
+              {!loading && todayList.length > 0 && (
+                <span className="app-nav__count app-nav__count--due">
+                  {todayList.length}
+                </span>
+              )}
+            </button>
             <button
               className={`app-nav__item tasks-nav-btn${onTasksView && !byDateMode ? " app-nav__item--current" : ""}`}
               onClick={() => showTasks(false)}
@@ -1048,7 +1104,7 @@ function App() {
                 </span>
                 <button
                   className="btn btn--ghost btn--sm app-banner__btn app-vacation-banner__btn"
-                  onClick={() => setActivePanel("vacation")}
+                  onClick={() => openPanel("vacation")}
                   aria-label="Manage vacation"
                 >
                   Manage
@@ -1074,7 +1130,7 @@ function App() {
               {activePanel !== "oncall" && (
                 <button
                   className="btn btn--ghost btn--sm app-banner__btn app-oncall-banner__btn"
-                  onClick={() => setActivePanel("oncall")}
+                  onClick={() => openPanel("oncall")}
                   aria-label="Manage on-call"
                 >
                   Manage
@@ -1083,7 +1139,20 @@ function App() {
             </div>
           )}
 
-          {onTasksView ? (
+          {onTodayView ? (
+            <div className="app-view app-view--today">
+              <header className="page-header">
+                <div className="page-header__text">
+                  <h2 className="page-header__title">Today</h2>
+                  <p className="page-header__description">
+                    {todayHeading()}
+                    {!loading && !error && ` · ${todayList.length} to do`}
+                  </p>
+                </div>
+              </header>
+              {renderTodayView()}
+            </div>
+          ) : onTasksView ? (
             <div className="app-view">
               <header className="page-header">
                 <div className="page-header__text">
@@ -1131,7 +1200,7 @@ function App() {
                 {activePanel === "events" && (
                   <EventsPanel
                     onTasksAdded={loadAll}
-                    onViewTodo={() => setActivePanel(null)}
+                    onViewTodo={() => showTasks(byDateMode)}
                   />
                 )}
                 {activePanel === "lifeevents" && (

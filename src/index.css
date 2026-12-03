@@ -55,6 +55,7 @@
   --info-text: light-dark(#1f5ac2, #93b9ff);
 
   /* ── Per-view identity hues (sidebar icon tiles, small accents) ── */
+  --hue-today: #e0a100;
   --hue-tasks: #5b5bd6;
   --hue-bydate: #1f9d55;
   --hue-insights: #2f6fdf;

@@ -185,6 +185,17 @@ Validates on-call shift maths, the quick-add parser and the on-call agenda (shif
 | `formatSpan` / `formatMoment` | spans of a day or more as `7d 11h` / `1d`; moments as `Today 22:00`, `Tomorrow 09:00`, `Tue 11/24 09:00`, `/YY` outside the current year |
 | `onCallAgenda` | empty with nothing upcoming; a "now" gap when not on call, then the gap between shifts (Mon 11/16 22:00 → Tue 11/24 09:00 = 7d 11h) and `freeAfter`; no "now" gap while a shift runs; back-to-back and overlapping shifts are one stretch of cover; a gap is measured from the end of the longest cover, not the last shift |
 
+### `src/utils/today.test.ts`
+
+Validates `todayTasks`, which picks the Today view's tasks, against a fixed "now" (Wed Jun 17 2026, noon local) (4 tests):
+
+| Test | What it checks |
+| --- | --- |
+| keeps open tasks dated today or earlier | Dated today, earlier this month and last year are all listed |
+| drops future, undated and done tasks | Tomorrow, no ECD, and done tasks (today or overdue) are left off |
+| includes recurring tasks only when their pattern hits today | Weekly/monthly/yearly due today are in; the same patterns on another day are out |
+| keeps header order then task order, without re-sorting by date | Output follows the input headers and tasks, not the dates |
+
 ### `src/utils/goalSync.test.ts`
 
 Validates the habit-streak lookup the todo card and Goals view share (mocks `insightsApi.getStats`):
