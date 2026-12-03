@@ -348,7 +348,7 @@ These tests verify manual reordering of tasks.
 
 ---
 
-### 6. Tasks - Delete (9 tests)
+### 6. Tasks - Delete (10 tests)
 
 These tests verify safe deletion of tasks.
 
@@ -381,6 +381,18 @@ These tests verify safe deletion of tasks.
   - Reason textarea is visible; Delete button is disabled until a reason is typed, then enabled
   - Task disappears
   - Backend logs a `task_deleted` archive event whose `reason` matches the entered text
+
+#### Test: "should delete a no-longer-required task without a reason or archive"
+
+- **Description**: "No longer required" is a valid delete — it needs no reason and is not archived
+- **Steps**:
+  1. Create an undone task "Not needed"
+  2. Click delete button; Delete is disabled
+  3. Tick "No longer required" and confirm
+- **Expected Output**:
+  - The reason field disappears and Delete becomes enabled
+  - Task disappears
+  - No `task_deleted` archive event is logged for it
 
 #### Test: "should not ask for a reason when deleting a done task"
 
@@ -638,7 +650,7 @@ These tests verify that a task owned by a goal or project is named as such at th
 
 ## Summary
 
-These 65 tests comprehensively verify that:
+These 66 tests comprehensively verify that:
 
 1. ✅ Tasks can be created with various ECD types (date, weekly, monthly, yearly, none)
 2. ✅ Tasks display correctly with all their information
@@ -646,7 +658,7 @@ These 65 tests comprehensively verify that:
 4. ✅ Task information can be edited (name, notes, ECD), including done tasks; postponing a dated task offers an optional reason that is archived on the reschedule event (a reason-less postpone records `reason: null`)
 5. ✅ Tasks can be manually reordered within their priority group
 6. ✅ Done tasks can be reordered within the done section
-7. ✅ Tasks can be safely deleted with confirmation, including done tasks; deleting an undone task requires a reason that is archived for AI insights
+7. ✅ Tasks can be safely deleted with confirmation, including done tasks; deleting an undone task requires a reason that is archived for AI insights, unless it is marked "No longer required" (a valid delete, not archived)
 8. ✅ Tasks remain isolated within their respective headers
 9. ✅ The UI provides appropriate keyboard shortcuts and focus management
 10. ✅ Done and undone tasks maintain proper separation

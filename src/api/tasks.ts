@@ -130,12 +130,18 @@ export const makeUp = (id: string): Promise<MakeUpResponse> =>
  * DELETE /tasks/:id — deletes a task.
  * When deleting an *undone* task, pass `reason`: the backend archives it as a
  * `task_deleted` event so the AI insights can analyze why tasks are abandoned.
+ * Pass `noLongerRequired` instead for a valid delete — nothing is archived.
  */
 export const remove = (
   id: string,
   reason?: string,
+  noLongerRequired?: boolean,
 ): Promise<DeleteTaskResponse> =>
   apiFetch<DeleteTaskResponse>(`/tasks/${id}`, {
     method: "DELETE",
-    ...(reason !== undefined ? { body: JSON.stringify({ reason }) } : {}),
+    ...(noLongerRequired
+      ? { body: JSON.stringify({ noLongerRequired: true }) }
+      : reason !== undefined
+        ? { body: JSON.stringify({ reason }) }
+        : {}),
   });

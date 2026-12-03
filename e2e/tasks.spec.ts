@@ -833,6 +833,36 @@ test.describe("Tasks - Delete", () => {
     expect(deleted.reason).toBe("no longer needed");
   });
 
+  test("should delete a no-longer-required task without a reason or archive", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await createTask({ name: "Not needed", headerId: header._id });
+
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const task = getTask(page, "Not needed");
+    await task.getByTitle("Delete").click();
+
+    const deleteBtn = page.getByRole("button", { name: "Delete", exact: true });
+    await expect(deleteBtn).toBeDisabled();
+
+    // Ticking "No longer required" hides the reason and enables Delete
+    await page.getByLabel(/No longer required/).check();
+    await expect(page.locator(".confirm-modal__reason-input")).toHaveCount(0);
+    await expect(deleteBtn).toBeEnabled();
+    await deleteBtn.click();
+
+    await expect(task).not.toBeVisible();
+
+    // A valid delete is not archived
+    const events = await getArchiveEvents("task_deleted");
+    expect(
+      events.find((e: { taskName: string }) => e.taskName === "Not needed"),
+    ).toBeUndefined();
+  });
+
   test("should not ask for a reason when deleting a done task", async ({
     page,
   }) => {

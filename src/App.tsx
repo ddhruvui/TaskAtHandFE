@@ -534,11 +534,14 @@ function App() {
     });
   };
 
-  const confirmDeleteTask = async (reason?: string) => {
+  const confirmDeleteTask = async (
+    reason?: string,
+    noLongerRequired?: boolean,
+  ) => {
     if (!deleteTarget || deleteTarget.type !== "task") return;
     try {
       const header = headers.find((h) => h._id === deleteTarget.headerId);
-      await tasksApi.remove(deleteTarget.id, reason);
+      await tasksApi.remove(deleteTarget.id, reason, noLongerRequired);
       await reloadHeaderTasks(deleteTarget.headerId);
       // A daily habit task deleted from "One Step At A Time" pauses its step
       if (header && isOneStepHeaderName(header.name)) {

@@ -5,9 +5,13 @@ import "./ConfirmModal.css";
 
 interface ConfirmModalProps {
   message: string;
-  onConfirm: (reason?: string) => void;
+  onConfirm: (reason?: string, noLongerRequired?: boolean) => void;
   onCancel: () => void;
-  /** When true, show a required reason field; Delete stays disabled until it is filled. */
+  /**
+   * When true, show a required reason field; Delete stays disabled until it is
+   * filled — or until "No longer required" is ticked, a valid delete that needs
+   * no reason and is not archived.
+   */
   requireReason?: boolean;
   reasonLabel?: string;
 }
@@ -20,6 +24,7 @@ export default function ConfirmModal({
   reasonLabel = "Why are you deleting this?",
 }: ConfirmModalProps) {
   const [reason, setReason] = useState("");
+  const [noLongerRequired, setNoLongerRequired] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -31,11 +36,13 @@ export default function ConfirmModal({
   }, [requireReason]);
 
   const trimmed = reason.trim();
-  const canConfirm = !requireReason || trimmed.length > 0;
+  const canConfirm = !requireReason || noLongerRequired || trimmed.length > 0;
 
   const handleConfirm = () => {
     if (!canConfirm) return;
-    onConfirm(requireReason ? trimmed : undefined);
+    if (!requireReason) onConfirm(undefined);
+    else if (noLongerRequired) onConfirm(undefined, true);
+    else onConfirm(trimmed);
   };
 
   return (
@@ -57,6 +64,24 @@ export default function ConfirmModal({
         </div>
       </div>
       {requireReason && (
+        <label className="confirm-modal__no-longer-required">
+          <input
+            type="checkbox"
+            className="confirm-modal__no-longer-required-input"
+            checked={noLongerRequired}
+            onChange={(e) => setNoLongerRequired(e.target.checked)}
+          />
+          <span>
+            <span className="confirm-modal__no-longer-required-label">
+              No longer required
+            </span>
+            <span className="confirm-modal__no-longer-required-hint">
+              A valid delete — not archived, no reason needed
+            </span>
+          </span>
+        </label>
+      )}
+      {requireReason && !noLongerRequired && (
         <label className="field confirm-modal__reason">
           <span className="field__label confirm-modal__reason-label">
             {reasonLabel}
@@ -71,7 +96,7 @@ export default function ConfirmModal({
                 handleConfirm();
             }}
             rows={3}
-            placeholder="e.g. no longer needed, too big, ran out of time…"
+            placeholder="e.g. too big, ran out of time, lost interest…"
           />
         </label>
       )}

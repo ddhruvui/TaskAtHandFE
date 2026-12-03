@@ -712,15 +712,18 @@ test.describe("Projects - Tasks", () => {
       page.locator(".task-card", { hasText: "get data from EODHD" }),
     ).not.toBeVisible();
 
-    // The project task lost both its link and its date
-    const projects = await getProjects();
-    expect(projects[0].tasks[0]).toEqual({
-      name: "get data from EODHD",
-      notes: "",
-      date: null,
-      done: false,
-      todoTaskId: null,
-    });
+    // The project task lost both its link and its date. The card leaves the
+    // DOM when the header reloads, *before* the follow-up unlink request
+    // lands, so poll the API instead of reading it once.
+    await expect
+      .poll(async () => (await getProjects())[0].tasks[0])
+      .toEqual({
+        name: "get data from EODHD",
+        notes: "",
+        date: null,
+        done: false,
+        todoTaskId: null,
+      });
   });
 });
 

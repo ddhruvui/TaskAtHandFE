@@ -94,6 +94,17 @@ describe("tasksApi", () => {
       body: JSON.stringify({ reason: "no longer needed" }),
     });
   });
+
+  it("remove sends noLongerRequired (and no reason) for a valid delete", async () => {
+    apiFetchMock.mockResolvedValue({ deleted: "t1" });
+
+    await tasksApi.remove("t1", undefined, true);
+
+    expect(apiFetchMock).toHaveBeenCalledWith("/tasks/t1", {
+      method: "DELETE",
+      body: JSON.stringify({ noLongerRequired: true }),
+    });
+  });
 });
 
 describe("tasksApi vacationMove", () => {
