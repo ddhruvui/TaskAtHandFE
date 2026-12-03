@@ -175,7 +175,9 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   advance is re-dated before it starts. Repeating tasks aren't listed: they can't
   be moved without changing their schedule, so the backend excuses those days
   instead. **An active vacation shows a banner in every view** (except the Vacation view itself, which has its own fuller one) (booking time off
-  and forgetting is the failure mode this feature actually has)
+  and forgetting is the failure mode this feature actually has); booking,
+  editing or deleting a trip updates that banner and the sidebar's vacation
+  dot straight away, without a reload
 - **What vacation changes** — it's a lens on the history, not a pause button:
   the cron runs unchanged, and anything ticked off while away still counts. What
   changes is how the archive is read — a missed day on vacation is *paused*, not

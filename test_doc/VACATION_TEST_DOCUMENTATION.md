@@ -136,7 +136,7 @@ These tests verify which tasks are offered for re-dating, and that a move is rec
 - **Steps**: Open the list, then click the same control again
 - **Expected Output**: The list is hidden
 
-### 5. The active-vacation banner (4 tests)
+### 5. The active-vacation banner (6 tests)
 
 These tests verify the banner that exists because booking time off and forgetting is this feature's real failure mode. It shows in every view **except** the Vacation view itself, which carries its own fuller banner — two stacked on one screen is just noise.
 
@@ -158,6 +158,18 @@ These tests verify the banner that exists because booking time off and forgettin
 - **Steps**: With an active vacation, click "Manage vacation"
 - **Expected Output**: The Vacation panel opens
 
+#### Test: "appears without a reload when a trip starting today is booked"
+
+- **Description**: Verifies the Vacation panel reports its fresh status to the app after a booking, so the app-level banner and the sidebar dot don't wait for a reload
+- **Steps**: Open the Vacation view, book through the modal with its default dates (today → today), then leave the Vacation view
+- **Expected Output**: The sidebar's `.app-nav__live--vacation` dot appears right after booking (it was absent before), and the app banner shows once the Vacation view is closed
+
+#### Test: "disappears without a reload when the running trip is deleted"
+
+- **Description**: Verifies the reverse: deleting the running trip clears the app-level status straight away
+- **Steps**: Create a vacation covering today, reload (banner visible), open the Vacation view, delete it, then leave the view
+- **Expected Output**: The sidebar dot is gone and no app banner shows
+
 #### Test: "marks the running vacation in the list"
 
 - **Description**: Verifies the panel identifies which stored row is the active one — a regression guard for matching the active vacation by id
@@ -177,7 +189,7 @@ These tests verify the banner that exists because booking time off and forgettin
 
 ## Summary
 
-These 20 tests comprehensively verify that:
+These 22 tests comprehensively verify that:
 
 1. ✅ The Vacation view toggles on and off, is exclusive with the other panels, and shows a helpful empty state
 2. ✅ Vacations are booked with **both dates inclusive** — a one-day trip is 1 day, and a 10th → 14th trip is 5 days
@@ -185,6 +197,6 @@ These 20 tests comprehensively verify that:
 4. ✅ Vacations are listed oldest first and can be corrected or deleted afterwards, with the deletion warning explaining what is lost
 5. ✅ The re-date list offers exactly the tasks that can be moved — undone one-time dated tasks inside the window — and explains why recurring tasks are absent
 6. ✅ A re-date defaults to the first day back and is archived with `vacationMove: true`, so a trip booked in advance is never read as procrastination
-7. ✅ An active vacation is visible from every view, names the day count, links to the panel, and is identified correctly in the list
+7. ✅ An active vacation is visible from every view, names the day count, links to the panel, and is identified correctly in the list — and booking or deleting one updates the banner and sidebar dot without a reload
 
 The tests ensure the vacation flow works end to end against the real backend.

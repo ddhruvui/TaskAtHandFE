@@ -316,6 +316,42 @@ test.describe("Vacation view", () => {
       await expect(page.locator(".vacation-panel")).toBeVisible();
     });
 
+    test("appears without a reload when a trip starting today is booked", async ({
+      page,
+    }) => {
+      await openVacationView(page);
+      await expect(page.locator(".app-nav__live--vacation")).not.toBeVisible();
+
+      // The modal defaults to today → today, so this trip is running now.
+      await page.getByRole("button", { name: "Add vacation" }).click();
+      await page.getByRole("button", { name: "Book" }).click();
+      await expect(rows(page)).toHaveCount(1);
+
+      // The panel reports its fresh status up: the sidebar dot lights at once…
+      await expect(page.locator(".app-nav__live--vacation")).toBeVisible();
+      // …and the app banner shows as soon as the Vacation view is left.
+      await page.locator(".vacation-toggle-btn").click();
+      await expect(page.locator(".app-vacation-banner")).toBeVisible();
+    });
+
+    test("disappears without a reload when the running trip is deleted", async ({
+      page,
+    }) => {
+      await createVacation(dateKey(-1), dateKey(1));
+      await page.reload();
+      await waitForPageLoad(page);
+      await expect(page.locator(".app-vacation-banner")).toBeVisible();
+
+      await openVacationView(page);
+      await page.locator(".vacation-panel__icon-btn--danger").first().click();
+      await page.locator(".confirm-modal__btn--confirm").click();
+      await expect(rows(page)).toHaveCount(0);
+
+      await expect(page.locator(".app-nav__live--vacation")).not.toBeVisible();
+      await page.locator(".vacation-toggle-btn").click();
+      await expect(page.locator(".app-vacation-banner")).not.toBeVisible();
+    });
+
     test("marks the running vacation in the list", async ({ page }) => {
       await createVacation(dateKey(-1), dateKey(1));
       await openVacationView(page);

@@ -56,6 +56,13 @@ function dayAfter(day: string): string {
 interface VacationPanelProps {
   /** Called after a re-date, so the todo list picks up the moved task. */
   onTasksChanged: () => void | Promise<void>;
+  /**
+   * Called with the fresh status after every book, edit or delete, so the
+   * app-level banner and the sidebar's live dot follow a trip booked to start
+   * today (or one deleted mid-trip) without a reload. Shleeji's VacationSection
+   * reports the same way.
+   */
+  onStatusChanged?: (status: VacationStatus) => void;
 }
 
 /**
@@ -69,7 +76,10 @@ interface VacationPanelProps {
  * stops a trip booked in advance being read as procrastination: the reschedule
  * happens before the vacation starts, so its timestamp alone proves nothing.
  */
-export default function VacationPanel({ onTasksChanged }: VacationPanelProps) {
+export default function VacationPanel({
+  onTasksChanged,
+  onStatusChanged,
+}: VacationPanelProps) {
   const [vacations, setVacations] = useState<Vacation[]>([]);
   const [status, setStatus] = useState<VacationStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -98,7 +108,8 @@ export default function VacationPanel({ onTasksChanged }: VacationPanelProps) {
     ]);
     setVacations(all);
     setStatus(current);
-  }, []);
+    onStatusChanged?.(current);
+  }, [onStatusChanged]);
 
   useEffect(() => {
     // Initial load: setState happens in the promise callback, not the effect

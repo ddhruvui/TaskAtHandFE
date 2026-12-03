@@ -1220,6 +1220,7 @@ function App() {
                       await loadAll();
                       await refreshVacationStatus();
                     }}
+                    onStatusChanged={setVacationStatus}
                   />
                 )}
                 {activePanel === "oncall" && (
