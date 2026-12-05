@@ -24,7 +24,7 @@ Some tests depend on the real system date (`dateKey(offset)`), so they can be da
 
 - **Description**: The sidebar carries the `h1` brand and one nav item per view, grouped under labelled sections
 - **Steps**: Load the app; read the `.app-nav__label` and `.app-nav__group-label` texts inside the "Views" navigation
-- **Expected Output**: Labels are Today, Tasks, By date, Insights, Projects, Goals, Events, Life events, Calls, Affirmations, Vacation, On-call; group labels are Plan, Life, Time off
+- **Expected Output**: Labels are Today, Tasks, By date, Journal, Insights, Projects, Goals, Events, Life events, Calls, Affirmations, Vacation, On-call; group labels are Plan, Life, Time off
 
 #### Test: "should open on Today, marked current and titled"
 

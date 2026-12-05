@@ -7,7 +7,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
 
 - **Look & feel** — a calm, content-first design system (see
   [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): a grouped **sidebar** (Today, Tasks, By date,
-  Insights · Plan: Projects, Goals, Events · Life: Life events, Calls,
+  Journal, Insights · Plan: Projects, Goals, Events · Life: Life events, Calls,
   Affirmations · Time off: Vacation, On-call) with open/due counts and live
   on-call / vacation dots; every view opens with a page title and one-line
   description. Below 900px the sidebar turns into a sticky top bar with a
@@ -47,6 +47,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   - **By Date** — undone tasks grouped by calendar date under Today, Overdue
     and Upcoming labels (today first, then past dates, then future dates,
     with dividers between the sections); each task is tagged with its header
+  - **Journal** — one paper page per day for habits, tasks and notes (see below)
   - **Insights** — habit stats and the AI coach (see below)
   - **Events** — manage reusable task bundles (see below)
   - **Life Events** — annual dates the cron adds to the todo (see below)
@@ -153,6 +154,24 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   When the todo task is done and the backend's nightly cron deletes it, the
   project task is marked done and **retained in the project** as a
   completed step (its date is kept for the record)
+- **Journal view** — one ruled paper page per local day, with the date top
+  right ("Today" / "Yesterday" stamped beside it) and "Day N · Week N" top
+  left. Four sections: **Habits**, **Short tasks** and **Long tasks** — each
+  line a "–" pointer in the red margin — then free-form **Notes**. Every page
+  starts blank; nothing carries over from the day before. Click a line and
+  type; Enter adds the next pointer, Backspace on an empty one removes it,
+  and each section has a "+ Add …" row. **Bold / underline / strikethrough**
+  from the toolbar, a bubble over any selection, or ⌘B / ⌘U / ⌘⇧X; formatting
+  is stored as `**…**` / `__…__` / `~~…~~` markers (`src/utils/journalMarkup.ts`),
+  so Shleeji reads the same pages. Edits save after a short pause ("Saving…" /
+  "Saved" at the foot of the page). Turn the page with the arrows, the folded
+  corners, ← / → or a swipe — the leaf turns like a book (skipped with reduced
+  motion); "Today" jumps back and the calendar marks the days you've written on.
+  **Tasks you tick done land in that day's page**: repeating tasks and Goal
+  habits are added to Habits as ordinary lines; anything else waits at the top
+  of the page under "Done today — short or long?" with Short / Long / leave-out
+  buttons. Every tick sends the local day (`journalDate`, added in
+  `src/api/tasks.ts`), and un-ticking a task leaves its line alone
 - **Affirmations view** — a flat list of short lines the user reads daily
   (e.g. "Thank you blessing"), sorted by creation time. Add, edit, and delete
   (with confirmation) — nothing to do with headers or tasks
@@ -229,7 +248,7 @@ src/
 ├── index.css                  # Design tokens (light-dark() colour pairs, type, radius, shadow, motion)
 ├── styles/ui.css              # Shared primitives: buttons, fields, chips, segmented, section card, modal, page header
 ├── hooks/useTheme.ts          # Light / dark / system colour-theme preference
-├── types.ts                   # Shared types (Task, Header, ECD, Insight*, HabitStat, Vacation*, OnCallShift)
+├── types.ts                   # Shared types (Task, Header, ECD, Insight*, HabitStat, Vacation*, OnCallShift, JournalPage)
 ├── api/
 │   ├── client.ts              # fetch wrapper (VITE_API_BASE_URL)
 │   ├── headers.ts / tasks.ts  # CRUD calls
@@ -238,6 +257,7 @@ src/
 │   ├── goals.ts               # /goals CRUD (habit backlogs)
 │   ├── projects.ts            # /projects CRUD (long term projects)
 │   ├── affirmations.ts        # /affirmations CRUD (short daily lines)
+│   ├── journal.ts             # /journal/:date pages (get, save, clear, range)
 │   ├── calls.ts               # /calls CRUD (people to call biweekly/monthly)
 │   ├── vacations.ts           # /vacations CRUD + /status + the re-date task list
 │   ├── oncall.ts              # /oncall CRUD (on-call shifts; never affects tasks)
@@ -255,6 +275,7 @@ src/
 │   ├── LifeEventsPanel/  LifeEventModal/                # Life Events view
 │   ├── GoalsPanel/  GoalModal/  AddStepModal/  StepDaysModal/  # Goals view
 │   ├── ProjectsPanel/  ProjectModal/  ProjectTaskModal/ # Projects view
+│   ├── JournalPanel/                                    # Journal view (paper page, formatting, page turn)
 │   ├── AffirmationsPanel/  AffirmationModal/            # Affirmations view
 │   ├── CallsPanel/  CallModal/                          # Calls view
 │   ├── VacationPanel/  VacationModal/                   # Vacation view
@@ -264,6 +285,8 @@ src/
 ├── utils/goalSync.ts          # goal step ↔ todo sync + habit-day helpers
 ├── utils/projectSync.ts       # project task ↔ todo sync helpers
 ├── utils/lifeEventSync.ts     # life event ↔ todo sync helpers
+├── utils/journal.ts           # journal page dates, sections and save body
+├── utils/journalMarkup.ts     # **bold** / __underline__ / ~~strike~~ markers ↔ runs ↔ HTML
 └── utils/oncall.ts            # on-call shift maths, quick-add parser, agenda + gap wording
 ```
 

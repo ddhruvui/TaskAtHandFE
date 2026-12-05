@@ -42,6 +42,8 @@ Validates frontend wrapper methods for the Tasks collection:
 | getAll calls GET `/tasks?headerId=:id` | Query-string mapping is correct |
 | create calls POST `/tasks` with body | Task create payload is serialized and sent correctly |
 | update calls PUT `/tasks/:id` with partial body | Task update payload is passed as expected |
+| update adds the local journalDate when marking a task done | `done: true` gains `journalDate` (local day, pinned clock at 23:30) so the backend captures it on the right journal page |
+| update leaves done: false and an explicit journalDate alone | No date added to un-ticks; a caller's own `journalDate` is kept |
 | remove calls DELETE `/tasks/:id` without a body when no reason is given | Delete request maps to correct endpoint/method with no body |
 | remove sends the reason in the body when deleting an undone task | `remove(id, reason)` serializes `{ reason }` as the DELETE body |
 | makeUp calls POST `/tasks/:id/makeup` with no body | The habit make-up wrapper hits the right endpoint and returns the stored event (`restores`) |
@@ -105,6 +107,20 @@ Validates frontend wrapper methods for the Affirmations collection (4 tests):
 | create calls POST `/affirmations` with body | `{ name }` payload is serialized and sent correctly |
 | update calls PUT `/affirmations/:id` with body | `{ name }` update payload is passed as expected |
 | remove calls DELETE `/affirmations/:id` | Delete request maps to correct endpoint and method |
+
+### `src/api/journal.test.ts`
+
+Validates frontend wrapper methods for the Journal (7 tests):
+
+| Test | What it checks |
+| --- | --- |
+| getRange calls GET `/journal` with from/to | Bounds become `?from=…&to=…` and the page list is returned |
+| getRange without bounds calls GET `/journal` | No query string when no bounds are given |
+| get calls GET `/journal/:date` | Maps to the date route and returns the page |
+| save calls PUT `/journal/:date` with the body | Body is serialized with `method: "PUT"` |
+| save passes keepalive when asked | `{ keepalive: true }` is forwarded so a save sent on page close completes |
+| sort calls POST `/journal/:date/sort` with taskId and target | Files an unsorted done task: `{ taskId, to }` |
+| remove calls DELETE `/journal/:date` | Delete request maps to the date route |
 
 ### `src/api/calls.test.ts`
 
@@ -184,6 +200,49 @@ Validates on-call shift maths, the quick-add parser and the on-call agenda (shif
 | `parseQuickAdd` | `11/16 9-22` → primary; minutes, overnight, `24` end; `s`/`sec`/`secondary` suffix; year roll-over (yesterday kept); malformed/impossible/equal-time input → null |
 | `formatSpan` / `formatMoment` | spans of a day or more as `7d 11h` / `1d`; moments as `Today 22:00`, `Tomorrow 09:00`, `Tue 11/24 09:00`, `/YY` outside the current year |
 | `onCallAgenda` | empty with nothing upcoming; a "now" gap when not on call, then the gap between shifts (Mon 11/16 22:00 → Tue 11/24 09:00 = 7d 11h) and `freeAfter`; no "now" gap while a shift runs; back-to-back and overlapping shifts are one stretch of cover; a gap is measured from the end of the longest cover, not the last shift |
+
+### `src/utils/journal.test.ts`
+
+Journal page dates and the save body (9 tests):
+
+| Test | What it checks |
+| --- | --- |
+| journalDateKey uses the local calendar day | Late-evening and just-after-midnight times give the local `YYYY-MM-DD` |
+| dateFromKey builds local midnight (no timezone shift) | Parsed manually, never `new Date("YYYY-MM-DD")` |
+| shiftDay crosses month and year boundaries | Dec 31 → Jan 1, Mar 1 → Feb 28/29 |
+| dayOfYear | 1 on Jan 1, 338 on 2026-12-04, 366 on a leap year's last day |
+| isoWeek | ISO weeks, including 2027-01-01 belonging to week 53 |
+| monthBounds | First and last day of the month |
+| pageStamp | "Today", "Yesterday", and no stamp for any other day (future included) |
+| drops blank lines and blank notes | `pageBody` filters whitespace-only and marker-only lines |
+| isPageEmpty | Blank lines count as empty; a real line or note does not |
+
+### `src/utils/journalMarkup.test.ts`
+
+The `**bold**` / `__underline__` / `~~strike~~` text format shared with Shleeji (32 tests):
+
+| Test | What it checks |
+| --- | --- |
+| plain text is one unstyled run | No markers → one plain run |
+| reads bold, underline and strike markers | Each marker pair styles its text |
+| markers toggle, so styles can overlap in any order | `**a__b**c__` → bold, bold+underline, underline |
+| an unclosed marker runs to the end | Missing closer styles the rest |
+| backslash escapes a marker character and itself | `\*` and `\\` are literal |
+| single marker characters are literal | `snake_case`, `2*3`, `~5` are untouched |
+| round-trips %s | parse → serialize returns the same text (7 cases) |
+| escapes marker characters that would be misread | A `*` touching a bold run is escaped and parses back |
+| closes open styles at the end | Innermost style closes first |
+| whitespace and bare markers are blank | `isBlankMarkup` |
+| escapes HTML so stored text cannot inject markup | `markupToHtml` escapes `<`, `>`, `&`, `"` |
+| wraps styled runs in b/u/s | Nested `<b><u><s>` |
+| multiline renders one block per line, <br> for empty ones | Notes HTML uses `<div>` lines |
+| reads the tags browsers produce for B/U/S | `b`/`strong`, `u`, `strike`/`del` |
+| reads styled spans, including un-bolding inside bold | `font-weight: normal` and `text-decoration-line` spans |
+| keeps only the text of other elements | Links, italics etc. contribute text only |
+| single-line mode turns breaks into spaces | Lines never store a newline |
+| multiline reads %s | The `<div>`/`<br>` shapes browsers create for line breaks (7 cases) |
+| round-trips through multiline HTML | markup → HTML → markup |
+| turns non-breaking spaces into spaces | `&nbsp;` → space |
 
 ### `src/utils/today.test.ts`
 

@@ -15,6 +15,7 @@
  */
 
 import { apiFetch } from "./client";
+import { journalDateKey } from "../utils/journal";
 
 // ── Data Models ──────────────────────────────────────────────────────────────
 
@@ -78,6 +79,10 @@ export interface UpdateTaskBody {
   // every procrastination signal. Required rather than inferred: a trip booked
   // in advance is re-dated before it starts, so the event's own timestamp falls
   // outside every vacation range. Never stored on the task.
+  journalDate?: string; // "YYYY-MM-DD", the local day. When the update marks
+  // the task done, the backend writes it into that day's journal page (a
+  // repeating task or goal habit as a habit line, anything else into the
+  // page's unsorted tray). `update` fills it in for every done: true.
 }
 
 export interface DeleteTaskResponse {
@@ -115,7 +120,13 @@ export const create = (body: CreateTaskBody): Promise<Task> =>
 export const update = (id: string, body: UpdateTaskBody): Promise<Task> =>
   apiFetch<Task>(`/tasks/${id}`, {
     method: "PUT",
-    body: JSON.stringify(body),
+    // Ticking a task done records it in today's journal page — the backend
+    // needs the user's local day for that, so every done: true carries it.
+    body: JSON.stringify(
+      body.done === true && !body.journalDate
+        ? { ...body, journalDate: journalDateKey(new Date()) }
+        : body,
+    ),
   });
 
 /**

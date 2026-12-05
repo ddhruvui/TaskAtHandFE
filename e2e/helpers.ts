@@ -313,6 +313,38 @@ export async function createAffirmation(name: string) {
 }
 
 /**
+ * Clean every journal page from the database
+ */
+export async function cleanJournal() {
+  const pages = await fetch(`${API_BASE}/journal`).then((r) => r.json());
+  for (const page of pages) {
+    await fetch(`${API_BASE}/journal/${page.date}`, { method: "DELETE" });
+  }
+}
+
+/**
+ * Save a journal page via API
+ */
+export async function saveJournalPage(
+  date: string,
+  body: { habits?: string[]; shortTasks?: string[]; longTasks?: string[]; notes?: string },
+) {
+  const res = await fetch(`${API_BASE}/journal/${date}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return res.json();
+}
+
+/**
+ * Read a journal page via API (blank page with _id null when none is stored)
+ */
+export async function getJournalPage(date: string) {
+  return fetch(`${API_BASE}/journal/${date}`).then((r) => r.json());
+}
+
+/**
  * Clean all calls from the database
  */
 export async function cleanCalls() {

@@ -67,6 +67,20 @@
   --hue-affirmations: #dd3f8c;
   --hue-vacation: #0ea5e9;
   --hue-oncall: #e5484d;
+  --hue-journal: #9a5b34;
+
+  /* ── Journal paper (the Journal view's page only) ── */
+  --paper: light-dark(#fbf8f0, #25221d);
+  --paper-edge: light-dark(#ece5d4, #1b1915);
+  --paper-fold: light-dark(#e3dac5, #34302a);
+  --paper-back: light-dark(#f3eee2, #2b2822);
+  --paper-spine: light-dark(rgba(80, 60, 30, 0.13), rgba(0, 0, 0, 0.35));
+  --paper-rule: light-dark(rgba(64, 104, 176, 0.2), rgba(150, 172, 214, 0.13));
+  --paper-margin: light-dark(rgba(208, 72, 72, 0.5), rgba(232, 104, 104, 0.38));
+  --ink: light-dark(#23252e, #ebe5d6);
+  --ink-muted: light-dark(#6c675a, #a8a191);
+  --ink-subtle: light-dark(#767060, #959080);
+  --ink-stamp: light-dark(#b5343a, #f07d7d);
 
   /* ── Elevation ── */
   --shadow-color: light-dark(rgba(16, 16, 28, 0.08), rgba(0, 0, 0, 0.45));

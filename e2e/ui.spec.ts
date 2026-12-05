@@ -36,6 +36,7 @@ test.describe("UI - App shell", () => {
       "Today",
       "Tasks",
       "By date",
+      "Journal",
       "Insights",
       "Projects",
       "Goals",

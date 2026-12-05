@@ -55,11 +55,40 @@ describe("tasksApi", () => {
       updatedAt: "2026-01-02T00:00:00.000Z",
     });
 
-    await tasksApi.update("t1", { done: true, name: "Updated" });
+    await tasksApi.update("t1", { name: "Updated" });
 
     expect(apiFetchMock).toHaveBeenCalledWith("/tasks/t1", {
       method: "PUT",
-      body: JSON.stringify({ done: true, name: "Updated" }),
+      body: JSON.stringify({ name: "Updated" }),
+    });
+  });
+
+  it("update adds the local journalDate when marking a task done", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 4, 23, 30)); // late evening, local time
+    try {
+      apiFetchMock.mockResolvedValue({});
+      await tasksApi.update("t1", { done: true });
+      expect(apiFetchMock).toHaveBeenCalledWith("/tasks/t1", {
+        method: "PUT",
+        body: JSON.stringify({ done: true, journalDate: "2026-12-04" }),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("update leaves done: false and an explicit journalDate alone", async () => {
+    apiFetchMock.mockResolvedValue({});
+    await tasksApi.update("t1", { done: false });
+    await tasksApi.update("t2", { done: true, journalDate: "2026-11-30" });
+    expect(apiFetchMock).toHaveBeenNthCalledWith(1, "/tasks/t1", {
+      method: "PUT",
+      body: JSON.stringify({ done: false }),
+    });
+    expect(apiFetchMock).toHaveBeenNthCalledWith(2, "/tasks/t2", {
+      method: "PUT",
+      body: JSON.stringify({ done: true, journalDate: "2026-11-30" }),
     });
   });
 

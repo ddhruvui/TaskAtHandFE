@@ -10,6 +10,7 @@ import { LifeEventsPanel } from "./components/LifeEventsPanel";
 import { GoalsPanel } from "./components/GoalsPanel";
 import { ProjectsPanel } from "./components/ProjectsPanel";
 import { AffirmationsPanel } from "./components/AffirmationsPanel";
+import { JournalPanel } from "./components/JournalPanel";
 import { CallsPanel } from "./components/CallsPanel";
 import { VacationPanel } from "./components/VacationPanel";
 import { OnCallPanel } from "./components/OnCallPanel";
@@ -62,6 +63,7 @@ interface HeaderWithTasks extends Header {
    `<key>-toggle-btn` class, aria-pressed state and Show/Hide aria-label —
    e2e drives the views through exactly those. */
 type PanelKey =
+  | "journal"
   | "insights"
   | "events"
   | "lifeevents"
@@ -85,6 +87,13 @@ const NAV_GROUPS: { label: string | null; items: PanelNavItem[] }[] = [
   {
     label: null,
     items: [
+      {
+        key: "journal",
+        label: "Journal",
+        noun: "journal",
+        icon: "journal",
+        description: "One page a day: habits, short tasks, long tasks and notes.",
+      },
       {
         key: "insights",
         label: "Insights",
@@ -1196,6 +1205,7 @@ function App() {
                   </div>
                 </header>
 
+                {activePanel === "journal" && <JournalPanel />}
                 {activePanel === "insights" && <InsightsPanel />}
                 {activePanel === "events" && (
                   <EventsPanel

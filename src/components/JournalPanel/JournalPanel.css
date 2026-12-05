@@ -1,0 +1,747 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Journal view: one ruled paper sheet per day on a small stack of pages.
+   The "–" pointers sit in the red margin, the date sits top right, and a
+   leaf turns over the page when the day changes. Paper and ink colours are
+   the --paper* / --ink* tokens in index.css; this file is layout only.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.journal-panel {
+  --journal-line: 32px;
+  --journal-margin: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* The toolbar is wider than other panels' single "+", so the header gives
+   it more room, and on narrow screens it drops below the title. */
+.app-view--journal > .page-header {
+  padding-right: 340px;
+}
+
+.journal-panel__toolbar {
+  flex-wrap: wrap;
+}
+
+.journal-panel__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.journal-format {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-md);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+
+.journal-format:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.journal-format[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.journal-format--bold {
+  font-weight: 700;
+  font-synthesis: weight;
+}
+
+.journal-format--underline {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.journal-format--strikeThrough {
+  text-decoration: line-through;
+}
+
+.journal-panel__today:disabled,
+.journal-panel__group .icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.journal-panel__error {
+  margin: 0;
+}
+
+/* ── Calendar popover ── */
+.journal-calendar {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: 272px;
+  padding: 12px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.journal-calendar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.journal-calendar__month {
+  font-size: var(--text-md);
+}
+
+.journal-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+
+.journal-calendar__dow {
+  padding-bottom: 4px;
+  font-size: var(--text-xs);
+  color: var(--text-subtle);
+}
+
+.journal-calendar__day {
+  position: relative;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.journal-calendar__day:hover {
+  background: var(--surface-hover);
+}
+
+.journal-calendar__day--today {
+  color: var(--accent-text);
+}
+
+.journal-calendar__day--written::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--hue-journal);
+}
+
+.journal-calendar__day--current {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.journal-calendar__day--current:hover {
+  background: var(--accent-hover);
+}
+
+.journal-calendar__day--current::after {
+  background: var(--text-on-accent);
+}
+
+/* ── The book ── */
+.journal-book-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 4px 10px 12px 0;
+}
+
+.journal-book {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  perspective: 2600px;
+  isolation: isolate;
+  touch-action: pan-y;
+}
+
+/* Two pages peeking out from under the sheet */
+.journal-book::before,
+.journal-book::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px 10px 10px 3px;
+  background: var(--paper-edge);
+  box-shadow: var(--shadow-xs);
+  z-index: -1;
+}
+
+.journal-book::before {
+  transform: translate(4px, 4px);
+}
+
+.journal-book::after {
+  transform: translate(8px, 8px);
+  z-index: -2;
+  opacity: 0.8;
+}
+
+/* ── The sheet ── */
+.journal-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 760px;
+  border-radius: 3px 10px 10px 3px;
+  color: var(--ink);
+  background:
+    linear-gradient(to right, var(--paper-spine), transparent 30px),
+    linear-gradient(
+      to right,
+      transparent calc(var(--journal-margin) - 1px),
+      var(--paper-margin) calc(var(--journal-margin) - 1px),
+      var(--paper-margin) calc(var(--journal-margin) + 0.5px),
+      transparent calc(var(--journal-margin) + 0.5px)
+    ),
+    var(--paper);
+  box-shadow: var(--shadow-md);
+  /* Patrick Hand has no bold face; allow a synthesized one for page text so
+     bold formatting shows (the app turns synthesis off globally). */
+  font-synthesis: weight;
+}
+
+.journal-sheet__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 96px;
+  padding: 26px 30px 14px calc(var(--journal-margin) + 16px);
+}
+
+.journal-sheet__meta {
+  font-size: var(--text-md);
+  color: var(--ink-muted);
+}
+
+.journal-sheet__date {
+  position: relative;
+  display: grid;
+  justify-items: end;
+  line-height: 1.1;
+  text-align: right;
+}
+
+.journal-sheet__dow {
+  font-size: var(--text-lg);
+  color: var(--ink-muted);
+  letter-spacing: 0.03em;
+}
+
+.journal-sheet__dmy {
+  font-size: 28px;
+  white-space: nowrap;
+}
+
+.journal-sheet__stamp {
+  position: absolute;
+  top: 4px;
+  right: calc(100% + 14px);
+  padding: 0 8px;
+  border: 2px solid var(--ink-stamp);
+  border-radius: var(--radius-sm);
+  color: var(--ink-stamp);
+  font-size: var(--text-md);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-8deg);
+  opacity: 0.85;
+}
+
+.journal-sheet__lines {
+  flex: 1;
+  padding-bottom: var(--journal-line);
+  border-top: 1.5px solid var(--paper-rule);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--journal-line) - 1px),
+    var(--paper-rule) calc(var(--journal-line) - 1px),
+    var(--paper-rule) var(--journal-line)
+  );
+}
+
+/* ── "Done today — short or long?" tray ── */
+.journal-tray {
+  padding-bottom: var(--journal-line);
+}
+
+.journal-tray__title {
+  height: var(--journal-line);
+  margin: 0;
+  padding-left: calc(var(--journal-margin) + 10px);
+  font-size: var(--text-lg);
+  font-weight: 400;
+  line-height: var(--journal-line);
+  color: var(--ink-muted);
+}
+
+.journal-tray__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journal-tray__item {
+  display: grid;
+  grid-template-columns: var(--journal-margin) minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: var(--journal-line);
+  padding-right: 12px;
+}
+
+.journal-tray__check {
+  color: var(--success-text);
+}
+
+.journal-tray__text {
+  min-width: 0;
+  padding-left: 10px;
+  font-size: 20px;
+  line-height: var(--journal-line);
+  overflow-wrap: anywhere;
+}
+
+.journal-tray__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.journal-tray__btn {
+  height: 24px;
+  padding: 0 10px;
+  border: 1.5px solid var(--ink-subtle);
+  border-radius: var(--radius-full);
+  background: none;
+  font-size: var(--text-md);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+
+.journal-tray__btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.journal-tray__btn:disabled,
+.journal-tray__skip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.journal-tray__skip {
+  width: 26px;
+  height: 26px;
+  color: var(--ink-subtle);
+}
+
+/* ── Sections ── */
+.journal-section {
+  padding-bottom: var(--journal-line);
+}
+
+.journal-section__title {
+  height: var(--journal-line);
+  margin: 0;
+  padding-left: calc(var(--journal-margin) + 10px);
+  font-size: 23px;
+  font-weight: 400;
+  line-height: var(--journal-line);
+  color: var(--ink);
+}
+
+.journal-section__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journal-line {
+  display: grid;
+  grid-template-columns: var(--journal-margin) minmax(0, 1fr) 34px;
+  align-items: start;
+  min-height: var(--journal-line);
+  padding-right: 8px;
+}
+
+.journal-line__dash {
+  justify-self: end;
+  padding-right: 14px;
+  font-size: 22px;
+  line-height: var(--journal-line);
+  color: var(--ink-muted);
+  user-select: none;
+}
+
+.journal-line:focus-within .journal-line__dash {
+  color: var(--accent-text);
+}
+
+.journal-line__text,
+.journal-notes__text {
+  min-width: 0;
+  padding: 0 6px 0 10px;
+  border-radius: var(--radius-xs);
+  font-size: 20px;
+  line-height: var(--journal-line);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.journal-line__text:focus,
+.journal-notes__text:focus {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.journal-line__text:empty::before,
+.journal-notes__text:empty::before {
+  content: attr(data-placeholder);
+  color: var(--ink-subtle);
+  pointer-events: none;
+}
+
+.journal-line__text b,
+.journal-line__text strong,
+.journal-notes__text b,
+.journal-notes__text strong {
+  font-weight: 700;
+}
+
+.journal-line__text u,
+.journal-notes__text u {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.journal-line__text :is(s, strike, del),
+.journal-notes__text :is(s, strike, del) {
+  text-decoration-thickness: 2px;
+}
+
+.journal-notes__text div,
+.journal-notes__text p {
+  margin: 0;
+}
+
+.journal-line__delete {
+  width: 26px;
+  height: 26px;
+  margin-top: 3px;
+  color: var(--ink-subtle);
+}
+
+.journal-line__delete:hover {
+  color: var(--ink-stamp);
+}
+
+@media (hover: hover) {
+  .journal-line__delete {
+    opacity: 0;
+  }
+
+  .journal-line:hover .journal-line__delete,
+  .journal-line:focus-within .journal-line__delete {
+    opacity: 1;
+  }
+}
+
+.journal-section__add {
+  display: block;
+  width: 100%;
+  height: var(--journal-line);
+  padding: 0 0 0 calc(var(--journal-margin) + 10px);
+  border: 0;
+  background: none;
+  font-size: 18px;
+  text-align: left;
+  color: var(--ink-subtle);
+  cursor: text;
+}
+
+.journal-section__add:hover {
+  color: var(--accent-text);
+}
+
+.journal-notes__text {
+  min-height: calc(var(--journal-line) * 6);
+  margin: 0 30px 0 var(--journal-margin);
+}
+
+/* ── Footer: page number, save status, folded corners ── */
+.journal-sheet__foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  font-size: var(--text-md);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.journal-sheet__status {
+  position: absolute;
+  right: 60px;
+  font-size: var(--text-sm);
+  color: var(--ink-subtle);
+}
+
+.journal-sheet__corner {
+  position: absolute;
+  bottom: 0;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  transition: width var(--duration) var(--ease), height var(--duration) var(--ease);
+}
+
+.journal-sheet__corner--next {
+  right: 0;
+  border-radius: 0 0 10px 0;
+  background: linear-gradient(to top left, var(--bg) 49%, var(--paper-fold) 50%);
+  filter: drop-shadow(-2px -2px 2px var(--shadow-color));
+}
+
+.journal-sheet__corner--prev {
+  left: 0;
+  border-radius: 0 0 0 3px;
+  background: linear-gradient(to top right, var(--bg) 49%, var(--paper-fold) 50%);
+  filter: drop-shadow(2px -2px 2px var(--shadow-color));
+}
+
+.journal-sheet__corner:hover,
+.journal-sheet__corner:focus-visible {
+  width: 50px;
+  height: 50px;
+}
+
+/* ── Turning leaf ── */
+.journal-leaf {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 20;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  animation: 760ms cubic-bezier(0.5, 0.05, 0.3, 1) both;
+}
+
+.journal-leaf--forward {
+  animation-name: journal-turn-forward;
+}
+
+.journal-leaf--backward {
+  animation-name: journal-turn-backward;
+}
+
+.journal-leaf__face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.journal-leaf__face .journal-sheet {
+  min-height: 100%;
+}
+
+.journal-leaf__face--back {
+  border-radius: 10px 3px 3px 10px;
+  background: linear-gradient(to left, var(--paper-spine), transparent 40px), var(--paper-back);
+  transform: rotateY(180deg);
+}
+
+/* Shading lives on an overlay, not a filter on the leaf: a filter would
+   flatten the 3D context and break backface-visibility mid-turn. */
+.journal-leaf__face--front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px 10px 10px 3px;
+  background: var(--shadow-color);
+  opacity: 0;
+  pointer-events: none;
+  animation: inherit;
+  animation-name: journal-shade-forward;
+}
+
+.journal-leaf--backward .journal-leaf__face--front::after {
+  animation-name: journal-shade-backward;
+}
+
+@keyframes journal-turn-forward {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+
+@keyframes journal-turn-backward {
+  from {
+    transform: rotateY(-180deg);
+  }
+  to {
+    transform: rotateY(0deg);
+  }
+}
+
+@keyframes journal-shade-forward {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes journal-shade-backward {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ── Selection bubble ── */
+.journal-bubble {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--text);
+  box-shadow: var(--shadow-md);
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+.journal-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 2px;
+  background: var(--text);
+  transform: rotate(45deg);
+}
+
+.journal-format--bubble {
+  position: relative;
+  z-index: 1;
+  color: var(--bg);
+}
+
+.journal-format--bubble:hover {
+  background: color-mix(in srgb, var(--bg) 18%, transparent);
+  color: var(--bg);
+}
+
+.journal-format--bubble[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+/* ── Narrow screens ── */
+@media (max-width: 720px) {
+  .app-view--journal > .page-header {
+    padding-right: 0;
+  }
+
+  .app-view--journal .journal-panel__toolbar {
+    position: static;
+    justify-content: flex-start;
+  }
+
+  .journal-panel {
+    --journal-line: 30px;
+    --journal-margin: 44px;
+  }
+
+  .journal-book-wrap {
+    padding-right: 8px;
+  }
+
+  .journal-sheet {
+    min-height: 620px;
+  }
+
+  .journal-sheet__head {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 6px;
+    min-height: 0;
+    padding: 18px 16px 10px calc(var(--journal-margin) + 10px);
+  }
+
+  .journal-sheet__dmy {
+    font-size: 23px;
+  }
+
+  .journal-sheet__stamp {
+    position: static;
+    margin-bottom: 4px;
+    font-size: var(--text-sm);
+    transform: rotate(-6deg);
+  }
+
+  .journal-section__title {
+    font-size: 21px;
+  }
+
+  .journal-line {
+    grid-template-columns: var(--journal-margin) minmax(0, 1fr) 30px;
+    padding-right: 2px;
+  }
+
+  .journal-line__dash {
+    padding-right: 9px;
+  }
+
+  .journal-line__text,
+  .journal-notes__text {
+    font-size: 18px;
+  }
+
+  .journal-notes__text {
+    margin-right: 14px;
+  }
+
+  .journal-sheet__status {
+    right: 52px;
+  }
+}
