@@ -3,6 +3,9 @@
  * earlier (dated today/overdue, or recurring and due today) — no headers,
  * dates, edit, delete, move or repeat info. A row is a checkbox and the
  * task name; ticking it marks the task done and drops it from the list.
+ * After a history wipe (POST /restart) a "Restarted from <date>" line with a
+ * day count and that day's encouragement sits above the list. A standing
+ * quote heads the page every day.
  */
 
 import { test, expect, type Page } from "@playwright/test";
@@ -12,6 +15,8 @@ import {
   createTask,
   dateKey,
   getTasks,
+  restartDateLabel,
+  restartHistory,
   waitForPageLoad,
 } from "./helpers";
 
@@ -38,6 +43,13 @@ test.describe("Today - Landing page", () => {
     await expect(page.locator(".today-nav-btn")).toHaveAttribute(
       "aria-current",
       "page",
+    );
+  });
+
+  test("should show the lawn mower quote at the top", async ({ page }) => {
+    await openToday(page);
+    await expect(page.locator(".today-list__quote")).toHaveText(
+      "“If you want to be a lawn mower, be the best lawn mower”",
     );
   });
 
@@ -194,5 +206,71 @@ test.describe("Today - Mark done", () => {
       "aria-pressed",
       "false",
     );
+  });
+});
+
+test.describe("Today - Restart line", () => {
+  const restartLine = (page: Page) => page.locator(".today-list__restart");
+
+  test("should show the restart date in bold after a restart", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await createTask({
+      name: "Fresh task",
+      headerId: header._id,
+      ecd: { type: "date", value: dateKey(0) },
+    });
+    const restart = await restartHistory();
+    await openToday(page);
+
+    await expect(restartLine(page)).toContainText("Restarted from");
+    await expect(restartLine(page).locator("strong")).toHaveText(
+      restartDateLabel(restart.date),
+    );
+    await expect(page.locator(".today-list__restart-day")).toContainText(
+      "Day ",
+    );
+    await expect(page.locator(".today-list__restart-message")).not.toBeEmpty();
+    // The line sits above the list, which is unaffected.
+    await expect(todayNames(page)).toHaveText(["Fresh task"]);
+  });
+
+  test("should count the days since the restart and show that day's message", async ({
+    page,
+  }) => {
+    await page.route("**/restart", (route) =>
+      route.fulfill({
+        json: {
+          _id: "r1",
+          date: dateKey(-2),
+          restartedAt: new Date().toISOString(),
+          cleared: { taskArchive: 0, archiveSummary: 0, insights: 0, insightStats: 0 },
+        },
+      }),
+    );
+    await openToday(page);
+
+    // Shown on the empty state too — nothing is due here.
+    await expect(page.getByText("Nothing left for today.")).toBeVisible();
+    await expect(restartLine(page).locator("strong")).toHaveText(
+      restartDateLabel(dateKey(-2)),
+    );
+    await expect(page.locator(".today-list__restart-day")).toHaveText(
+      " · Day 3",
+    );
+    await expect(page.locator(".today-list__restart-message")).toHaveText(
+      "You don't have to be perfect, just consistent.",
+    );
+  });
+
+  test("should show no restart line when there has never been a restart", async ({
+    page,
+  }) => {
+    await page.route("**/restart", (route) => route.fulfill({ json: null }));
+    await openToday(page);
+
+    await expect(page.getByText("Nothing left for today.")).toBeVisible();
+    await expect(restartLine(page)).toHaveCount(0);
   });
 });

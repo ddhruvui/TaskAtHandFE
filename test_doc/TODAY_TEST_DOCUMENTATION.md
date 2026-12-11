@@ -18,13 +18,19 @@ Tests create tasks relative to the real system date via `dateKey(offset)` and to
 
 ## Test Categories
 
-### 1. Today - Landing page (2 tests)
+### 1. Today - Landing page (3 tests)
 
 #### Test: "should open on Today"
 
 - **Description**: The app opens on the Today view
 - **Steps**: Load `/` and wait with `waitForPageLoad(page, { view: "today" })`
 - **Expected Output**: The page header title reads "Today"; `.today-nav-btn` has `aria-current="page"`
+
+#### Test: "should show the lawn mower quote at the top"
+
+- **Description**: Today opens with its standing quote, every day
+- **Steps**: Open Today
+- **Expected Output**: `.today-list__quote` reads "“If you want to be a lawn mower, be the best lawn mower”"
 
 #### Test: "should show an empty state when nothing is due"
 
@@ -62,12 +68,36 @@ Tests create tasks relative to the real system date via `dateKey(offset)` and to
 
 ---
 
+### 4. Today - Restart line (3 tests)
+
+#### Test: "should show the restart date in bold after a restart"
+
+- **Description**: After a real history wipe, Today shows when the fresh start began
+- **Steps**: Create a task dated today; call `restartHistory()` (`POST /restart`); open Today
+- **Expected Output**: `.today-list__restart` contains "Restarted from"; its `strong` reads the restart's date as "Mon D, YYYY"; a "Day N" count and a non-empty encouragement are shown; the task list is unaffected
+
+#### Test: "should count the days since the restart and show that day's message"
+
+- **Description**: The day count and message follow the days since the restart, and the line shows on the empty state too
+- **Steps**: Mock `GET /restart` (`page.route`) with a restart dated two days ago; open Today with nothing due
+- **Expected Output**: "Nothing left for today." is visible; the bold date is two days ago; `.today-list__restart-day` reads " · Day 3"; the message is the third one ("You don't have to be perfect, just consistent.")
+
+#### Test: "should show no restart line when there has never been a restart"
+
+- **Description**: Without a restart there is no line
+- **Steps**: Mock `GET /restart` to return `null`; open Today
+- **Expected Output**: No `.today-list__restart` element
+
+---
+
 ### Helper Functions Used
 
 - `cleanDatabase()` — removes all headers/tasks before each test
 - `createHeader(name)` / `createTask({...})` — API-level data setup (`done: true` supported)
 - `getTasks(headerId)` — reads a header's tasks from the API
 - `dateKey(offset)` — YYYY-MM-DD relative to the real system date
+- `restartHistory()` — `POST /restart { confirm: true }` on the e2e backend (wipes its history collections)
+- `restartDateLabel(key)` — "Mon D, YYYY", the restart line's date label
 - `waitForPageLoad(page, { view: "today" })` — waits for the brand `h1` and for "Loading…" to clear, staying on Today
 
 ## Technology Stack
@@ -76,4 +106,4 @@ Tests create tasks relative to the real system date via `dateKey(offset)` and to
 
 ## Summary
 
-6 tests total: 2 landing-page tests (opens on Today, empty state), 2 which-tasks tests (today/overdue/recurring-due-today only, in todo order with the sidebar and header counts; rows show only name and checkbox) and 2 mark-done tests (done persists and drops the row; Today reachable from Tasks and from a panel).
+10 tests total: 3 landing-page tests (opens on Today, the standing quote, empty state), 2 which-tasks tests (today/overdue/recurring-due-today only, in todo order with the sidebar and header counts; rows show only name and checkbox) and 2 mark-done tests (done persists and drops the row; Today reachable from Tasks and from a panel) and 3 restart-line tests (bold restart date after a real restart; day count and message; no line without a restart).

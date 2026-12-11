@@ -160,6 +160,16 @@ Validates frontend wrapper methods for on-call shifts (5 tests):
 | remove DELETEs `/oncall/:id` | Delete request maps to correct endpoint and method |
 | propagates API errors | An overlap rejection rejects rather than resolving |
 
+### `src/api/restart.test.ts`
+
+Validates frontend wrapper methods for the restart endpoints (3 tests):
+
+| Test | What it checks |
+| --- | --- |
+| getLatest calls GET `/restart` and returns the restart | Wrapper maps to the correct endpoint |
+| getLatest passes through null when there has never been a restart | `null` is a normal answer, not an error |
+| restart POSTs `/restart` with confirm: true | The server's irreversibility guard is always satisfied by the wrapper |
+
 ### `src/api/insights.test.ts`
 
 Validates frontend wrapper methods for the Insights endpoints (5 tests):
@@ -254,6 +264,20 @@ Validates `todayTasks`, which picks the Today view's tasks, against a fixed "now
 | drops future, undated and done tasks | Tomorrow, no ECD, and done tasks (today or overdue) are left off |
 | includes recurring tasks only when their pattern hits today | Weekly/monthly/yearly due today are in; the same patterns on another day are out |
 | keeps header order then task order, without re-sorting by date | Output follows the input headers and tasks, not the dates |
+
+### `src/utils/restart.test.ts`
+
+Validates the Today view's "Restarted from …" line helpers (7 tests):
+
+| Test | What it checks |
+| --- | --- |
+| formats a key as 'Mon D, YYYY' without zero-padding | `2026-12-11` → `Dec 11, 2026`; `2027-01-05` → `Jan 5, 2027` (parsed by hand, no timezone shift) |
+| is day 1 on the restart day itself | Day count is 1-based |
+| counts across month and year boundaries | Nov 30 → Dec 2 is day 3; Dec 31 → Jan 1 is day 2 |
+| never drops below 1 for a restart dated after today | A server day ahead of the browser still reads as day 1 |
+| walks the list in order and wraps | Day N gets message N, wrapping past the end |
+| is null when there has never been a restart | No restart → no line |
+| carries the date label, day number and that day's message | The full banner payload |
 
 ### `src/utils/goalSync.test.ts`
 

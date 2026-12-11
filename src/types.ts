@@ -216,6 +216,23 @@ export interface Vacation {
   updatedAt: string;
 }
 
+/**
+ * One fresh start, from GET /restart (null when there has never been one).
+ * `POST /restart` wiped TaskArchive, ArchiveSummary, Insights and InsightStats;
+ * `date` is the local day (backend JOURNAL_TIMEZONE) the fresh start counts from.
+ */
+export interface Restart {
+  _id: string;
+  date: string; // "YYYY-MM-DD"
+  restartedAt: string; // ISO 8601
+  cleared: {
+    taskArchive: number;
+    archiveSummary: number;
+    insights: number;
+    insightStats: number;
+  };
+}
+
 /** The banner payload from GET /vacations/status — never re-derive it client-side. */
 export interface VacationStatus {
   today: string; // "YYYY-MM-DD" UTC

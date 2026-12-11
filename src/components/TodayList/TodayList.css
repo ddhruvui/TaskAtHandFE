@@ -15,3 +15,44 @@
 .today-list__row .task-card__checkbox {
   margin-top: 0;
 }
+
+/* The "Restarted from …" line above the list: a quiet accent card. Colours
+   and type sizes are tokens (index.css), so it follows the theme switch. */
+.today-list__restart {
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--hue-today);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.today-list__restart-date {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-md);
+}
+
+.today-list__restart-date strong {
+  font-weight: 700;
+}
+
+.today-list__restart-day {
+  color: var(--text-muted);
+}
+
+.today-list__restart-message {
+  margin: 4px 0 0;
+  color: var(--accent-text);
+  font-size: var(--text-base);
+}
+
+/* The standing quote at the top of Today. */
+.today-list__quote {
+  margin: 0 0 16px;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--hue-today);
+  color: var(--text-muted);
+  font-size: var(--text-md);
+  font-style: italic;
+}

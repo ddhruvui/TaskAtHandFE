@@ -18,4 +18,5 @@ export * as affirmationsApi from "./affirmations";
 export * as callsApi from "./calls";
 export * as vacationsApi from "./vacations";
 export * as onCallApi from "./oncall";
+export * as restartApi from "./restart";
 export { apiFetch } from "./client";

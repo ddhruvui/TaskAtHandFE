@@ -17,7 +17,13 @@ import { OnCallPanel } from "./components/OnCallPanel";
 import { TodayList } from "./components/TodayList";
 import { Icon } from "./components/Icon";
 import type { IconName } from "./components/Icon";
-import type { Header, OnCallShift, Task, VacationStatus } from "./types";
+import type {
+  Header,
+  OnCallShift,
+  Restart,
+  Task,
+  VacationStatus,
+} from "./types";
 import type {
   EditPayload,
   TaskOrigin,
@@ -26,9 +32,11 @@ import * as headersApi from "./api/headers";
 import * as tasksApi from "./api/tasks";
 import * as vacationsApi from "./api/vacations";
 import * as onCallApi from "./api/oncall";
+import * as restartApi from "./api/restart";
 import { activeShift, formatDuration, minutesLeft } from "./utils/oncall";
 import { getEcdDateKey, formatDateKey, todayDateKey } from "./utils/ecd";
 import { todayTasks } from "./utils/today";
+import { restartBanner } from "./utils/restart";
 import {
   fetchOneStepStreaks,
   isOneStepHeaderName,
@@ -218,6 +226,10 @@ function App() {
   // Null while it is loading and after a failed fetch, which just hides them.
   const [streaks, setStreaks] = useState<StreakMap | null>(null);
 
+  // The latest history wipe (POST /restart), for Today's "Restarted from …"
+  // line. Null when there has never been one, or when the fetch failed.
+  const [latestRestart, setLatestRestart] = useState<Restart | null>(null);
+
   // Panel views are mutually exclusive — opening one closes the rest, and
   // clicking the open one again goes back to the todo (byDateMode is a
   // todo-list filter, not a panel, and stays independent).
@@ -282,6 +294,18 @@ function App() {
     setStreaks(await fetchOneStepStreaks());
   }, []);
 
+  /**
+   * The latest restart. A failure is swallowed like the vacation banner's:
+   * the line is encouragement, never a reason to show an error.
+   */
+  const refreshRestart = useCallback(async () => {
+    try {
+      setLatestRestart(await restartApi.getLatest());
+    } catch {
+      setLatestRestart(null);
+    }
+  }, []);
+
   /* ── Load all headers and their tasks ── */
   const loadAll = useCallback(async () => {
     try {
@@ -318,8 +342,15 @@ function App() {
       refreshVacationStatus();
       refreshStreaks();
       refreshOnCall();
+      refreshRestart();
     });
-  }, [loadAll, refreshVacationStatus, refreshStreaks, refreshOnCall]);
+  }, [
+    loadAll,
+    refreshVacationStatus,
+    refreshStreaks,
+    refreshOnCall,
+    refreshRestart,
+  ]);
 
   // The banner's "time left" and its disappearance at shift end follow the
   // local clock, so tick once a minute.
@@ -922,6 +953,7 @@ function App() {
     renderLoadState() ?? (
       <TodayList
         tasks={todayList}
+        restart={restartBanner(latestRestart?.date, today)}
         onToggleDone={(task) => handleToggleDone(task.headerId)(task._id)}
       />
     );

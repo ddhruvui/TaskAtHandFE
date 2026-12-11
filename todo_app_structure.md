@@ -700,7 +700,8 @@ read a vacation day as procrastination, and to treat `reschedules.vacationMoves`
 as planning rather than postponement.
 
 Manually deleting an **undone** task logs a `task_deleted` archive event with
-the user's stated `reason`. These feed insights as a `deletions` stats block
+the user's stated `reason` — unless the user picked **No longer required**
+(`noLongerRequired: true`), a valid delete that is not archived at all. These feed insights as a `deletions` stats block
 (`{ count, withReason, recent }`, where `recent` items carry `taskName`,
 `headerName`, `ecdType`, `reason`) plus a `deleted` count in each `byHeader`
 bucket; the raw reasons ride along in the recent events. The report interprets
@@ -745,6 +746,43 @@ into them — the two sets are disjoint, so they add without double-counting).
 
 ---
 
+### Restart (a fresh start — wipes the history)
+
+The `Restarts` collection logs every time the history was wiped, one document
+per restart, never pruned:
+
+```json
+{
+  "_id": "ObjectId",
+  "date": "2026-12-11",
+  "restartedAt": "ISO 8601 datetime",
+  "cleared": { "taskArchive": 412, "archiveSummary": 3, "insights": 40, "insightStats": 1 }
+}
+```
+
+`POST /restart { "confirm": true }` (`Restart.restart()`) deletes **every**
+document in `TaskArchive`, `ArchiveSummary`, `Insights` and `InsightStats`,
+then inserts one of these. `date` is today in `JOURNAL_TIMEZONE` (default
+America/New_York, via `JournalPage.todayIn`) — the local day clients show as
+"Restarted from …"; `cleared` counts what was deleted.
+
+Rules:
+
+- **It resets the scorecard, not the plan.** Tasks, headers, goals, projects,
+  life events, calls, vacations, on-call shifts and journal pages are never
+  touched — only the four collections that measure the past.
+- **Irreversible.** Per-day events, monthly roll-ups and stored reports are
+  gone; there is no undo. A POST whose body is not `{ confirm: true }` returns
+  400 and deletes nothing.
+- **Everything downstream rebuilds on its own.** Streaks and rates read the
+  (now empty) archive and start from zero; cron step 9 writes a fresh
+  `InsightStats` the next night; with no stored report the AI report is due
+  again but skips with `no-data` until the archive has events.
+- `GET /restart` returns the latest restart, or `null` if there has never been
+  one.
+
+---
+
 ## Cron Job
 
 **Schedule:** Runs once daily at UTC midnight. All day computations use UTC.
@@ -759,14 +797,10 @@ report — exists only if something calls `runCron`:
 - **Serverless** (Vercel, Lambda — where this API is deployed): the instance is
   frozen the moment a response is written, so **no in-process timer ever
   fires**. `scheduleCron()` detects this via `VERCEL` /
-  `AWS_LAMBDA_FUNCTION_NAME`, declines, and logs that the platform scheduler
-  owns the run. The schedule lives in `vercel.json`:
-
-  ```json
-  { "crons": [{ "path": "/cron/run", "schedule": "0 0 * * *" }] }
-  ```
-
-  Vercel Cron Jobs issue a **GET** to that path.
+  `AWS_LAMBDA_FUNCTION_NAME`, declines, and logs that an external scheduler
+  owns the run: the GitHub Actions workflow `.github/workflows/daily-cron.yml`
+  issues a **GET** to `/cron/run` at 12:05 AM America/New_York (both 04:05 and
+  05:05 UTC are scheduled; the one that isn't midnight in New York skips).
 
 `scheduleCron()` returning `false` is the honest answer, and it matters:
 registering a timer that can never tick used to log
@@ -1173,7 +1207,7 @@ Updates a task. Handles the following cases:
 
 Deletes a task. Shifts priorities of remaining tasks in the same header down to keep contiguous.
 
-**Request body (optional)** — a deletion `reason`. When the deleted task is **undone**, the reason is archived as a `task_deleted` event and surfaced to AI insights; clients require it for undone tasks. Deleting a *done* task ignores the reason.
+**Request body (optional)** — a deletion `reason`. When the deleted task is **undone**, the reason is archived as a `task_deleted` event and surfaced to AI insights; clients require it for undone tasks. Deleting a *done* task ignores the reason. `noLongerRequired: true` marks a valid delete instead: no reason, nothing archived.
 
 ```json
 {
@@ -1818,7 +1852,7 @@ response carries
 
 Triggers the cron job. No request body required. Runs the same steps as `POST /cron/run` using the current UTC date.
 
-**This is the production daily trigger**: the Vercel Cron Job in `vercel.json` calls it at 00:00 UTC.
+**This is the production daily trigger**: the GitHub Actions workflow `.github/workflows/daily-cron.yml` calls it at 12:05 AM America/New_York.
 
 **Response `200`**
 
@@ -1946,6 +1980,22 @@ not apply to this explicit request. A report generated here **does** consume
 that day's scheduled run, so the nightly cron will then skip. Optional body `{ "days": 28 }`. Returns `201`
 with the stored report, `404` if the archive is empty, `503` if
 `GEMINI_API_KEY` is not configured.
+
+---
+
+### Restart
+
+#### `GET /restart`
+
+The latest restart (`{ _id, date, restartedAt, cleared }`), or `null` when
+the history has never been wiped. Always `200`.
+
+#### `POST /restart`
+
+Body `{ "confirm": true }` (required). Wipes `TaskArchive`, `ArchiveSummary`,
+`Insights` and `InsightStats`, records today (in `JOURNAL_TIMEZONE`) and
+returns `201` with the stored restart. Anything other than `confirm: true` →
+`400`, nothing deleted. Irreversible.
 
 ---
 

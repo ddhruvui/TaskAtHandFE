@@ -218,6 +218,27 @@ export async function runCron() {
 }
 
 /**
+ * POST /restart — wipes the history (TaskArchive, ArchiveSummary, Insights,
+ * InsightStats) on the e2e backend and returns the stored restart. Run the
+ * backend against test data (`USE_TEST_DB=true`): this is irreversible.
+ */
+export async function restartHistory(): Promise<{ date: string }> {
+  const res = await fetch(`${API_BASE}/restart`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ confirm: true }),
+  });
+  return res.json();
+}
+
+/** "2026-12-11" → "Dec 11, 2026", the Today view's restart date label. */
+export function restartDateLabel(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  const short = MONTH_NAMES[m - 1].slice(0, 3);
+  return `${short} ${d}, ${y}`;
+}
+
+/**
  * Clean all vacations from the database
  */
 export async function cleanOnCall() {

@@ -30,7 +30,11 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   own order (header order, then task order). Ticking a task marks it done
   (with the same project / life-event sync as the Tasks page) and drops it
   from the list; its sidebar item counts what is left. Undated and future
-  tasks stay on the Tasks page only
+  tasks stay on the Tasks page only. The page opens with a standing quote
+  ("If you want to be a lawn mower, be the best lawn mower") and, once the
+  history has been wiped with `POST /restart`, a **Restarted from <date>**
+  line (date in bold) with a day count and a rotating line of encouragement
+  — one per day of the fresh start
 - **Headers & Tasks** — create, rename, reorder, and delete headers; add tasks
   with notes and an optional ECD (one-time date, or recurring by day of week /
   month / year); toggle done, edit, reorder, delete. Deleting an **undone**
@@ -261,6 +265,7 @@ src/
 │   ├── calls.ts               # /calls CRUD (people to call biweekly/monthly)
 │   ├── vacations.ts           # /vacations CRUD + /status + the re-date task list
 │   ├── oncall.ts              # /oncall CRUD (on-call shifts; never affects tasks)
+│   ├── restart.ts             # /restart — latest history wipe, and the wipe itself
 │   └── insights.ts            # /insights/stats, /insights/latest, /insights/generate
 ├── components/
 │   ├── TodayList/             # Today view: flat checkbox + name list of tasks due today/overdue
@@ -282,6 +287,7 @@ src/
 │   └── OnCallPanel/  OnCallModal/                       # On-call view (agenda with off-call gaps)
 ├── utils/ecd.ts               # ECD due-today/date-key helpers
 ├── utils/today.ts             # todayTasks — which tasks the Today view lists
+├── utils/restart.ts           # Today's "Restarted from …" line: date label, day count, encouragement
 ├── utils/goalSync.ts          # goal step ↔ todo sync + habit-day helpers
 ├── utils/projectSync.ts       # project task ↔ todo sync helpers
 ├── utils/lifeEventSync.ts     # life event ↔ todo sync helpers
