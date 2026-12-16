@@ -42,8 +42,9 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
+  // "copy" adds a new shift starting from an existing one's hours.
   const [modalState, setModalState] = useState<{
-    mode: "add" | "edit";
+    mode: "add" | "edit" | "copy";
     shift?: OnCallShift;
   } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<OnCallShift | null>(null);
@@ -76,7 +77,7 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
   const handleSave = async (draft: OnCallDraft) => {
     if (!modalState) return;
     try {
-      if (modalState.mode === "add") {
+      if (modalState.mode !== "edit") {
         await onCallApi.create(draft);
       } else {
         await onCallApi.update(modalState.shift!._id, draft);
@@ -231,6 +232,14 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
                       <Icon name="pencil" size={15} />
                     </button>
                     <button
+                      className="icon-btn oncall-panel__icon-btn oncall-panel__icon-btn--copy"
+                      onClick={() => setModalState({ mode: "copy", shift })}
+                      aria-label={`Copy on-call shift ${shift.date} ${shift.start}`}
+                      title="Copy to another date"
+                    >
+                      <Icon name="copy" size={15} />
+                    </button>
+                    <button
                       className="icon-btn icon-btn--danger oncall-panel__icon-btn oncall-panel__icon-btn--danger"
                       onClick={() => setDeleteTarget(shift)}
                       aria-label={`Delete on-call shift ${shift.date} ${shift.start}`}
@@ -253,7 +262,9 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
 
       {modalState && (
         <OnCallModal
-          shift={modalState.shift}
+          key={`${modalState.mode}-${modalState.shift?._id ?? "new"}`}
+          shift={modalState.mode === "edit" ? modalState.shift : undefined}
+          copyOf={modalState.mode === "copy" ? modalState.shift : undefined}
           onConfirm={handleSave}
           onCancel={() => setModalState(null)}
         />

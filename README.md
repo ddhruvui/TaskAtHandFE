@@ -222,7 +222,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   skipped entirely; the first report back opens with a restart plan
 - **On-call view** — on-call shifts (date, start–end, primary or secondary),
   **recorded separately: they never change a task**. One agenda of the upcoming
-  shifts (edit/delete on hover, **primary with a solid red edge, secondary a
+  shifts (edit/copy/delete on hover, **primary with a solid red edge, secondary a
   dashed one**, overnight shifts marked "+1") with the **off-call gaps spelled
   out between them** — "Not on call from Mon 11/16 22:00 to Tue 11/24 09:00 ·
   7d 11h" — instead of paging week by week. Back-to-back or overlapping shifts
@@ -230,7 +230,10 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   "Not on call now · until …", and it ends with "Nothing scheduled after …". The add dialog takes the shorthand
   `11/16 9-22` (add `s` for secondary; `22-6` runs past midnight; `24` is a
   legal end) and fills the date/time fields, which stay editable; Primary is
-  the default. Overlapping shifts are rejected by the backend. Ended shifts
+  the default. **Copy** on a shift opens the add dialog with its start/end,
+  type and note already filled in and the date set to the next day — pick
+  the new date and Add to replicate the shift. Overlapping shifts are
+  rejected by the backend. Ended shifts
   disappear on your clock the minute they end, and the backend cron deletes
   them overnight — there is no past list. **A running shift shows an "on call
   now · Xh left" banner in every view.**
