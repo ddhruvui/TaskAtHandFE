@@ -4,13 +4,20 @@ import { EcdCalendar } from "../DatePicker";
 import { Modal } from "../Modal";
 import { Icon } from "../Icon";
 import {
+  copyRange,
+  daysBetween,
+  endDateFor,
+  extraDays,
   formatDuration,
+  formatSpan,
   isOvernight,
   parseQuickAdd,
+  rangeEndOf,
   shiftMinutes,
   startMinutes,
   endMinutes,
 } from "../../utils/oncall";
+import type { QuickShift } from "../../utils/oncall";
 import {
   addDaysToDateKey,
   formatDateKey,
@@ -20,6 +27,8 @@ import "./OnCallModal.css";
 
 export interface OnCallDraft {
   date: string;
+  /** The day it ends — always sent, so a shift may span days. */
+  endDate: string;
   start: string;
   end: string;
   type: OnCallType;
@@ -37,13 +46,37 @@ interface OnCallModalProps {
   onCancel: () => void;
 }
 
+/** "Fri, Dec 18" — the year only when it isn't this one. */
+function shortDay(key: string): string {
+  const full = formatDateKey(key);
+  return key.slice(0, 4) === todayDateKey().slice(0, 4)
+    ? full.replace(/, \d{4}$/, "")
+    : full;
+}
+
+/** What the quick-add field parsed, in words. */
+function describeQuick(p: QuickShift): string {
+  const endDate = endDateFor(p.date, p.rangeEnd, p.start, p.end);
+  const minutes = shiftMinutes({ date: p.date, endDate, start: p.start, end: p.end });
+  if (p.rangeEnd > p.date) {
+    return `${formatDateKey(p.date)} ${p.start} → ${formatDateKey(p.rangeEnd)} ${p.end} · ${formatSpan(minutes)} · ${p.type}`;
+  }
+  return `${formatDateKey(p.date)} · ${p.start} → ${p.end}${isOvernight({ start: p.start, end: p.end }) ? " (+1 day)" : ""} · ${formatDuration(minutes)} · ${p.type}`;
+}
+
 /**
  * Add or edit an on-call shift.
  *
  * The quick-add field takes the shorthand the user already writes —
- * "11/16 9-22", with a trailing "s" for secondary — and fills the fields
- * below; the fields stay editable for anything the shorthand can't say.
- * Primary is the default type because it is the one actually used.
+ * "11/16 9-22", with a trailing "s" for secondary, or "12/18-12/21 18-9" for
+ * a shift over several days — and fills the fields below; the fields stay
+ * editable for anything the shorthand can't say. Primary is the default type
+ * because it is the one actually used.
+ *
+ * A shift may span days: the **Starts** / **Ends** buttons choose which day
+ * the calendar sets. A new start moves the whole shift (keeping its length in
+ * days); a later end makes it one continuous multi-day shift. A one-day shift
+ * whose end time is before its start runs overnight, as it always has.
  */
 export default function OnCallModal({
   shift,
@@ -52,11 +85,18 @@ export default function OnCallModal({
   onCancel,
 }: OnCallModalProps) {
   const from = shift ?? copyOf;
+  const [initialRange] = useState(() => {
+    if (shift) return { date: shift.date, rangeEnd: rangeEndOf(shift) };
+    if (copyOf) return copyRange(copyOf);
+    const today = todayDateKey();
+    return { date: today, rangeEnd: today };
+  });
   const [quick, setQuick] = useState("");
-  const [date, setDate] = useState(
-    shift?.date ??
-      (copyOf ? addDaysToDateKey(copyOf.date, 1) : todayDateKey()),
-  );
+  const [date, setDate] = useState(initialRange.date);
+  // The last day of the shift's date range (== date for a one-day shift).
+  const [rangeEnd, setRangeEnd] = useState(initialRange.rangeEnd);
+  // Which day the calendar sets.
+  const [picking, setPicking] = useState<"start" | "end">("start");
   const [start, setStart] = useState(from?.start ?? "09:00");
   const [end, setEnd] = useState(from?.end ?? "22:00");
   const [type, setType] = useState<OnCallType>(from?.type ?? "primary");
@@ -75,6 +115,7 @@ export default function OnCallModal({
     const result = value.trim() ? parseQuickAdd(value, new Date()) : null;
     if (result) {
       setDate(result.date);
+      setRangeEnd(result.rangeEnd);
       setStart(result.start);
       setEnd(result.end);
       setType(result.type);
@@ -82,8 +123,24 @@ export default function OnCallModal({
     }
   }
 
+  function pickDay(day: string) {
+    if (picking === "start") {
+      // Move the whole shift, keeping how many days it spans.
+      setRangeEnd(addDaysToDateKey(day, daysBetween(date, rangeEnd)));
+      setDate(day);
+    } else if (day < date) {
+      // An end before the start: a one-day shift on that day.
+      setDate(day);
+      setRangeEnd(day);
+    } else {
+      setRangeEnd(day);
+    }
+  }
+
   const timesValid = startMinutes(start) !== null && endMinutes(end) !== null;
-  const minutes = timesValid ? shiftMinutes({ start, end }) : 0;
+  const endDate = endDateFor(date, rangeEnd, start, end);
+  const minutes = timesValid ? shiftMinutes({ date, endDate, start, end }) : 0;
+  const daysLater = extraDays({ date, endDate, start, end });
 
   function handleSubmit() {
     if (quick.trim() && !parsed) {
@@ -99,7 +156,7 @@ export default function OnCallModal({
       return;
     }
     setFormError(null);
-    onConfirm({ date, start, end, type, note: note.trim() });
+    onConfirm({ date, endDate, start, end, type, note: note.trim() });
   }
 
   // Enter submits from any field; Escape is handled by <Modal>.
@@ -148,14 +205,15 @@ export default function OnCallModal({
             <Icon name={parsed ? "check" : "alert"} size={14} />
             <span>
               {parsed
-                ? `${formatDateKey(parsed.date)} · ${parsed.start} → ${parsed.end}${isOvernight(parsed) ? " (+1 day)" : ""} · ${formatDuration(shiftMinutes(parsed))} · ${parsed.type}`
-                : "Use M/D start-end, like 11/16 9-22 or 11/12 22-6 (add s for secondary)"}
+                ? describeQuick(parsed)
+                : "Use M/D start-end, like 11/16 9-22 or 11/12 22-6 (add s for secondary), or 12/18-12/21 18-9 for several days"}
             </span>
           </p>
         ) : (
           <p className="field__hint oncall-modal__hint">
             Month/day and hours fill the fields below — end with “s” for a
-            secondary shift.
+            secondary shift, or give two days (12/18-12/21 18-9) for a shift
+            over several days.
           </p>
         )}
       </div>
@@ -163,7 +221,41 @@ export default function OnCallModal({
       <div className="oncall-modal__fields">
         <div className="field oncall-modal__date">
           <span className="field__label oncall-modal__label">Date</span>
-          <EcdCalendar mode="date" value={date} onChange={setDate} />
+          <div
+            className="segmented oncall-modal__range"
+            role="radiogroup"
+            aria-label="Calendar sets"
+          >
+            {(["start", "end"] as const).map((which) => (
+              <button
+                key={which}
+                type="button"
+                role="radio"
+                aria-checked={picking === which}
+                className={`segmented__btn oncall-modal__range-btn oncall-modal__range-btn--${which}${picking === which ? " segmented__btn--active oncall-modal__range-btn--active" : ""}`}
+                onClick={() => setPicking(which)}
+              >
+                <span className="oncall-modal__range-label">
+                  {which === "start" ? "Starts" : "Ends"}
+                </span>
+                <span className="oncall-modal__range-day">
+                  {which === "start"
+                    ? shortDay(date)
+                    : rangeEnd === date
+                      ? "Same day"
+                      : shortDay(rangeEnd)}
+                </span>
+              </button>
+            ))}
+          </div>
+          <EcdCalendar
+            key={picking}
+            mode="date"
+            value={picking === "start" ? date : rangeEnd}
+            onChange={pickDay}
+            rangeFrom={date}
+            rangeTo={rangeEnd}
+          />
         </div>
 
         <div className="oncall-modal__times">
@@ -238,7 +330,7 @@ export default function OnCallModal({
             <Icon name="clock" size={14} />
             <span>
               {minutes > 0
-                ? `${formatDuration(minutes)}${isOvernight({ start, end }) ? " · ends next day" : ""}`
+                ? `${formatSpan(minutes)}${daysLater === 1 ? " · ends next day" : daysLater > 1 ? ` · ends ${shortDay(endDate)}` : ""}`
                 : "Start and end can't be the same."}
             </span>
           </p>

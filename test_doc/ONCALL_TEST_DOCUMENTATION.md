@@ -12,7 +12,7 @@ The view is one **agenda** of upcoming shifts with the off-call gaps between the
 
 ## Purpose
 
-These tests verify that users can open the On-call view, add shifts with the quick-add shorthand (primary by default, secondary with `s`), see overnight shifts marked "+1", read the off-call gaps between shifts, get the backend's overlap rejection surfaced, edit, copy and delete shifts, see a running shift from every view, and that none of this ever touches the todo.
+These tests verify that users can open the On-call view, add shifts with the quick-add shorthand (primary by default, secondary with `s`), see overnight shifts marked "+1", add multi-day shifts, read the off-call gaps between shifts, get the backend's overlap rejection surfaced, edit, copy and delete shifts, see a running shift from every view, and that none of this ever touches the todo.
 
 ---
 
@@ -133,11 +133,42 @@ These tests verify that users can open the On-call view, add shifts with the qui
 - **Steps**: Create a header and task, create a shift, delete the shift through the UI
 - **Expected Output**: The header still holds exactly the "Ship it" task
 
+### 6. Multi-day shifts (4 tests)
+
+A shift may span days — one continuous shift with an `endDate` (Fri 18:00 → Mon 09:00). The dialog's **Starts** / **Ends** buttons choose which day the calendar sets.
+
+#### Test: "quick add takes a range of days as one multi-day shift"
+
+- **Description**: `M/D-M/D start-end` makes one shift across the days
+- **Steps**: Open Add; type `<3 days out>-<6 days out> 18-9`; Add
+- **Expected Output**:
+  - The preview reads "<start date> 18:00 → <end date> 09:00 · 2d 15h · primary", the Ends button no longer says "Same day" and the summary shows "2d 15h"
+  - One row shows "18:00 – 09:00 +3" and "<start date> → <end date>"; only the opening "Not on call now" gap shows (none inside the shift)
+  - The API stores `date`, `endDate`, `18:00`, `09:00`
+
+#### Test: "picks the end day in the calendar after choosing Ends"
+
+- **Description**: Choosing **Ends** lets the calendar set the last day
+- **Steps**: Open Add (Ends reads "Same day"); click **Ends**; click the day 3 days out (going to the next month if needed); Add
+- **Expected Output**: The days in between get `.ecd-calendar__day--in-range`, the summary reads "3d 13h", and the API stores today → 3 days out, `09:00`–`22:00`
+
+#### Test: "moving the start keeps a multi-day shift's length"
+
+- **Description**: A new start moves the whole shift
+- **Steps**: Create a shift 3→5 days out (`18:00`–`09:00`) via API; Edit it; with **Starts** selected click the day after; Save
+- **Expected Output**: The API has it 4→6 days out with the same times
+
+#### Test: "a multi-day shift that started days ago is on now, until its end day"
+
+- **Description**: A shift that started 3 days ago and ends in 2 days is running, listed and named in the banner with its end day
+- **Steps**: Create it via API (`00:00`–`09:00`); reload; open the On-call view
+- **Expected Output**: The banner reads "Primary on call now" and "until <end day> 09:00" (the app's `formatMoment`); one row with "+5"
+
 ---
 
 ## Summary
 
-These 17 tests verify that:
+These 21 tests verify that:
 
 1. ✅ The On-call view toggles like every other panel and shows a helpful empty state
 2. ✅ The quick-add shorthand creates a **primary** shift by default and a **secondary** one with `s`
@@ -147,5 +178,6 @@ These 17 tests verify that:
 6. ✅ Shifts can be retyped, copied to another date with the same hours, type and note, and deleted
 7. ✅ A running shift is visible from every view
 8. ✅ On-call never changes a task
+9. ✅ A shift can span days: typed as a range in quick add or picked with Starts / Ends, shown as one row with "+N" and its end day, kept on and named in the banner while it runs
 
 The tests run against the real backend (`USE_TEST_DB=true`).

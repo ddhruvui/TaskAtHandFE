@@ -22,6 +22,7 @@ import {
   dateKey,
 } from "./helpers";
 import { formatMoment, formatSpan } from "../src/utils/oncall";
+import { formatDateKey } from "../src/utils/ecd";
 
 async function openOnCallView(page: Page) {
   await page.locator(".oncall-toggle-btn").click();
@@ -124,6 +125,128 @@ test.describe("On-call view", () => {
     await expect(page.locator(".oncall-panel__end")).toHaveText(
       `Nothing scheduled after ${formatMoment(at(dateKey(3), "06:00"), new Date())}`,
     );
+  });
+
+  test("quick add takes a range of days as one multi-day shift", async ({
+    page,
+  }) => {
+    const from = dateKey(3);
+    const to = dateKey(6);
+    await openOnCallView(page);
+    await page.getByRole("button", { name: "Add on-call shift" }).click();
+    await page
+      .getByLabel("Quick add on-call shift")
+      .fill(`${shorthand(from)}-${shorthand(to)} 18-9`);
+    await expect(page.locator(".oncall-modal__preview")).toContainText(
+      `${formatDateKey(from)} 18:00 → ${formatDateKey(to)} 09:00 · 2d 15h · primary`,
+    );
+    await expect(
+      page.locator(".oncall-modal__range-btn--end .oncall-modal__range-day"),
+    ).not.toHaveText("Same day");
+    await expect(page.locator(".oncall-modal__summary")).toContainText("2d 15h");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).first()).toContainText("18:00 – 09:00 +3");
+    await expect(rows(page).first()).toContainText(
+      `${formatDateKey(from)} → ${formatDateKey(to)}`,
+    );
+    // One continuous shift: no gap inside it
+    await expect(gaps(page)).toHaveCount(1);
+    expect(await getOnCall()).toMatchObject([
+      { date: from, endDate: to, start: "18:00", end: "09:00" },
+    ]);
+  });
+
+  test("picks the end day in the calendar after choosing Ends", async ({
+    page,
+  }) => {
+    const to = dateKey(3);
+    await openOnCallView(page);
+    await page.getByRole("button", { name: "Add on-call shift" }).click();
+    const modal = page.locator(".oncall-modal");
+    await expect(
+      modal.getByRole("radio", { name: /^Ends/ }),
+    ).toContainText("Same day");
+
+    await modal.getByRole("radio", { name: /^Ends/ }).click();
+    if (to.slice(0, 7) !== dateKey(0).slice(0, 7)) {
+      await modal.getByRole("button", { name: "Next month" }).click();
+    }
+    await modal
+      .locator(".ecd-calendar__day", {
+        hasText: new RegExp(`^${Number(to.slice(8))}$`),
+      })
+      .click();
+    // The days in between are tinted as part of the range
+    await expect(modal.locator(".ecd-calendar__day--in-range")).not.toHaveCount(0);
+    await expect(modal.locator(".oncall-modal__summary")).toContainText(
+      "3d 13h",
+    );
+    await modal.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+
+    expect(await getOnCall()).toMatchObject([
+      { date: dateKey(0), endDate: to, start: "09:00", end: "22:00" },
+    ]);
+  });
+
+  test("moving the start keeps a multi-day shift's length", async ({
+    page,
+  }) => {
+    const from = dateKey(3);
+    await createOnCall({
+      date: from,
+      endDate: dateKey(5),
+      start: "18:00",
+      end: "09:00",
+    });
+    await openOnCallView(page);
+    await page
+      .getByRole("button", { name: `Edit on-call shift ${from} 18:00` })
+      .click();
+    const modal = page.locator(".oncall-modal");
+    await expect(
+      modal.locator(".oncall-modal__range-btn--end .oncall-modal__range-day"),
+    ).not.toHaveText("Same day");
+
+    // Starts is the default: pick the day after, inside the month on show.
+    const next = dateKey(4);
+    if (next.slice(0, 7) !== from.slice(0, 7)) {
+      await modal.getByRole("button", { name: "Next month" }).click();
+    }
+    await modal
+      .locator(".ecd-calendar__day", {
+        hasText: new RegExp(`^${Number(next.slice(8))}$`),
+      })
+      .click();
+    await modal.getByRole("button", { name: "Save" }).click();
+    await expect(modal).toHaveCount(0);
+
+    expect(await getOnCall()).toMatchObject([
+      { date: next, endDate: dateKey(6), start: "18:00", end: "09:00" },
+    ]);
+  });
+
+  test("a multi-day shift that started days ago is on now, until its end day", async ({
+    page,
+  }) => {
+    await createOnCall({
+      date: dateKey(-3),
+      endDate: dateKey(2),
+      start: "00:00",
+      end: "09:00",
+    });
+    await page.reload();
+    await waitForPageLoad(page);
+    const banner = page.locator(".app-oncall-banner");
+    await expect(banner).toContainText("Primary on call now");
+    await expect(banner).toContainText(
+      `until ${formatMoment(at(dateKey(2), "09:00"), new Date())}`,
+    );
+    await openOnCallView(page);
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).first()).toContainText("+5");
   });
 
   test("shows the gap between shifts as 'Not on call from … to …'", async ({

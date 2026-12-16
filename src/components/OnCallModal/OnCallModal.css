@@ -51,6 +51,33 @@
   min-width: 0;
 }
 
+/* Starts | Ends: which day the calendar sets */
+.oncall-modal__range {
+  display: flex;
+  margin-bottom: 8px;
+}
+
+.oncall-modal__range-btn {
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  height: auto;
+  padding-block: 5px;
+  line-height: 1.2;
+}
+
+.oncall-modal__range-label {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-subtle);
+}
+
+.oncall-modal__range-day {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .oncall-modal__times {
   flex: 1 1 200px;
   min-width: 0;

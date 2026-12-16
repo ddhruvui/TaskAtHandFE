@@ -3,10 +3,10 @@
  *
  * On-call is **recorded separately and never affects tasks** — the backend
  * cron, archive, stats and insights never read it. The only thing the cron
- * does with it is step 12, which deletes shifts dated before yesterday.
+ * does with it is step 12, which deletes shifts that ended before yesterday.
  *
  * Endpoints:
- *   GET    /oncall       – shifts dated yesterday (UTC) onward, by date then start
+ *   GET    /oncall       – shifts ending yesterday (UTC) or later, by date then start
  *   POST   /oncall       – add a shift (type defaults to "primary")
  *   PUT    /oncall/:id   – partial update, validated as a whole
  *   DELETE /oncall/:id   – delete a shift
@@ -24,7 +24,9 @@ export type { OnCallShift, OnCallType };
 export interface CreateOnCallBody {
   date: string; // "YYYY-MM-DD", not before yesterday
   start: string; // "HH:mm", 00:00–23:59
-  end: string; // "HH:mm", 00:00–24:00; at or before start = overnight
+  end: string; // "HH:mm", 00:00–24:00, on endDate
+  /** Day it ends, on or after `date`; without it, end ≤ start = overnight. */
+  endDate?: string | null;
   type?: OnCallType; // default "primary"
   note?: string;
 }

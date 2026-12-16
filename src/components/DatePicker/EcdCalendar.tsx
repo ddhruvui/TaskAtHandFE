@@ -8,6 +8,13 @@ interface EcdCalendarProps {
   /** Currently selected value – YYYY-MM-DD for date, D/M/YYYY for year */
   value: string;
   onChange: (value: string) => void;
+  /**
+   * "date" mode only: a YYYY-MM-DD range to tint around the selected day —
+   * the days of a multi-day on-call shift. Display only; picking still sets
+   * `value`.
+   */
+  rangeFrom?: string;
+  rangeTo?: string;
 }
 
 const MONTH_NAMES = [
@@ -81,6 +88,8 @@ export default function EcdCalendar({
   mode,
   value,
   onChange,
+  rangeFrom,
+  rangeTo,
 }: EcdCalendarProps) {
   const init = parseInitial(mode, value);
   const [viewMonth, setViewMonth] = useState(init.month);
@@ -115,6 +124,20 @@ export default function EcdCalendar({
     setViewMonth(newMonth);
     setViewYear(newYear);
   }
+
+  function keyOf(day: number): string {
+    const mm = String(viewMonth + 1).padStart(2, "0");
+    const dd = String(day).padStart(2, "0");
+    return `${viewYear}-${mm}-${dd}`;
+  }
+
+  const inRange = (day: number) =>
+    mode === "date" &&
+    !!rangeFrom &&
+    !!rangeTo &&
+    rangeFrom < rangeTo &&
+    keyOf(day) >= rangeFrom &&
+    keyOf(day) <= rangeTo;
 
   function handleSelect(day: number) {
     if (mode === "date") {
@@ -166,6 +189,9 @@ export default function EcdCalendar({
               className={[
                 "ecd-calendar__day",
                 sel === c.day ? "ecd-calendar__day--selected" : "",
+                sel !== c.day && inRange(c.day)
+                  ? "ecd-calendar__day--in-range"
+                  : "",
                 isToday(c.day, viewMonth, viewYear)
                   ? "ecd-calendar__day--today"
                   : "",
