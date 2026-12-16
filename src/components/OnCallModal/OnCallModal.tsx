@@ -10,8 +10,10 @@ import {
   extraDays,
   formatDuration,
   formatSpan,
+  formatTime,
   isOvernight,
   parseQuickAdd,
+  parseTimeInput,
   rangeEndOf,
   shiftMinutes,
   startMinutes,
@@ -59,16 +61,17 @@ function describeQuick(p: QuickShift): string {
   const endDate = endDateFor(p.date, p.rangeEnd, p.start, p.end);
   const minutes = shiftMinutes({ date: p.date, endDate, start: p.start, end: p.end });
   if (p.rangeEnd > p.date) {
-    return `${formatDateKey(p.date)} ${p.start} → ${formatDateKey(p.rangeEnd)} ${p.end} · ${formatSpan(minutes)} · ${p.type}`;
+    return `${formatDateKey(p.date)} ${formatTime(p.start)} → ${formatDateKey(p.rangeEnd)} ${formatTime(p.end)} · ${formatSpan(minutes)} · ${p.type}`;
   }
-  return `${formatDateKey(p.date)} · ${p.start} → ${p.end}${isOvernight({ start: p.start, end: p.end }) ? " (+1 day)" : ""} · ${formatDuration(minutes)} · ${p.type}`;
+  return `${formatDateKey(p.date)} · ${formatTime(p.start)} → ${formatTime(p.end)}${isOvernight({ start: p.start, end: p.end }) ? " (+1 day)" : ""} · ${formatDuration(minutes)} · ${p.type}`;
 }
 
 /**
  * Add or edit an on-call shift.
  *
  * The quick-add field takes the shorthand the user already writes —
- * "11/16 9-22", with a trailing "s" for secondary, or "12/18-12/21 18-9" for
+ * "11/16 10am-10pm" (or "11/16 10-22"), with a trailing "s" for secondary, or
+ * "12/18-12/21 6pm-9am" for
  * a shift over several days — and fills the fields below; the fields stay
  * editable for anything the shorthand can't say. Primary is the default type
  * because it is the one actually used.
@@ -97,8 +100,12 @@ export default function OnCallModal({
   const [rangeEnd, setRangeEnd] = useState(initialRange.rangeEnd);
   // Which day the calendar sets.
   const [picking, setPicking] = useState<"start" | "end">("start");
-  const [start, setStart] = useState(from?.start ?? "09:00");
-  const [end, setEnd] = useState(from?.end ?? "22:00");
+  // The times as typed ("10 PM", "9:30 am", or "22:00"); a new shift starts
+  // at 10 AM and ends at 10 PM.
+  const [startText, setStartText] = useState(formatTime(from?.start ?? "10:00"));
+  const [endText, setEndText] = useState(formatTime(from?.end ?? "22:00"));
+  const start = parseTimeInput(startText) ?? "";
+  const end = parseTimeInput(endText, true) ?? "";
   const [type, setType] = useState<OnCallType>(from?.type ?? "primary");
   const [note, setNote] = useState(from?.note ?? "");
   const [formError, setFormError] = useState<string | null>(null);
@@ -116,8 +123,8 @@ export default function OnCallModal({
     if (result) {
       setDate(result.date);
       setRangeEnd(result.rangeEnd);
-      setStart(result.start);
-      setEnd(result.end);
+      setStartText(formatTime(result.start));
+      setEndText(formatTime(result.end));
       setType(result.type);
       setFormError(null);
     }
@@ -144,11 +151,11 @@ export default function OnCallModal({
 
   function handleSubmit() {
     if (quick.trim() && !parsed) {
-      setFormError("Use M/D start-end, like 11/16 9-22 (add s for secondary).");
+      setFormError("Use M/D start-end, like 11/16 10am-10pm (add s for secondary).");
       return;
     }
     if (!timesValid) {
-      setFormError("Times must be HH:mm (end may be 24:00).");
+      setFormError("Times look like 10 AM or 9:30 PM.");
       return;
     }
     if (minutes === 0) {
@@ -190,7 +197,7 @@ export default function OnCallModal({
           ref={quickRef}
           className="input oncall-modal__input oncall-modal__input--mono"
           type="text"
-          placeholder="11/16 9-22"
+          placeholder="11/16 10am-10pm"
           value={quick}
           onChange={(e) => handleQuickChange(e.target.value)}
           onKeyDown={onKey}
@@ -206,14 +213,14 @@ export default function OnCallModal({
             <span>
               {parsed
                 ? describeQuick(parsed)
-                : "Use M/D start-end, like 11/16 9-22 or 11/12 22-6 (add s for secondary), or 12/18-12/21 18-9 for several days"}
+                : "Use M/D start-end, like 11/16 10am-10pm or 11/12 10pm-6am (add s for secondary), or 12/18-12/21 6pm-9am for several days"}
             </span>
           </p>
         ) : (
           <p className="field__hint oncall-modal__hint">
-            Month/day and hours fill the fields below — end with “s” for a
-            secondary shift, or give two days (12/18-12/21 18-9) for a shift
-            over several days.
+            Month/day and hours (10am-10pm, or 10-22) fill the fields below —
+            end with “s” for a secondary shift, or give two days
+            (12/18-12/21 6pm-9am) for a shift over several days.
           </p>
         )}
       </div>
@@ -290,24 +297,22 @@ export default function OnCallModal({
               <span className="field__label">Start</span>
               <input
                 className="input oncall-modal__input oncall-modal__input--mono"
-                value={start}
-                onChange={(e) => setStart(e.target.value)}
+                value={startText}
+                onChange={(e) => setStartText(e.target.value)}
                 onKeyDown={onKey}
-                placeholder="09:00"
+                placeholder="10 AM"
                 aria-label="Start time"
-                inputMode="numeric"
               />
             </label>
             <label className="field oncall-modal__label">
               <span className="field__label">End</span>
               <input
                 className="input oncall-modal__input oncall-modal__input--mono"
-                value={end}
-                onChange={(e) => setEnd(e.target.value)}
+                value={endText}
+                onChange={(e) => setEndText(e.target.value)}
                 onKeyDown={onKey}
-                placeholder="22:00"
+                placeholder="10 PM"
                 aria-label="End time"
-                inputMode="numeric"
               />
             </label>
           </div>

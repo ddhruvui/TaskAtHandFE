@@ -4,7 +4,7 @@
 
 This document describes the end-to-end (E2E) tests for the On-call view in the Task At Hand application. An on-call shift is a date plus a local start–end time and a type — **primary** (the default, drawn solid red) or **secondary** (a dashed red outline). On-call is **recorded separately and never affects tasks**: the backend cron, archive, stats and insights never read it, apart from cron step 12 deleting shifts that have ended.
 
-The view is one **agenda** of upcoming shifts with the off-call gaps between them — "Not on call from Mon 11/16 22:00 to Tue 11/24 09:00 · 7d 11h" — instead of paging through weeks. Back-to-back or overlapping shifts are one stretch of cover (no gap inside it); when no shift is running the agenda opens with "Not on call now · until …", and it closes with "Nothing scheduled after …". Gap wording comes from `formatMoment`/`formatSpan` in `src/utils/oncall.ts`, which the spec imports so assertions follow the app. Shifts are added through a dialog whose quick-add field takes the shorthand `M/D start-end`, with a trailing `s` for secondary. A shift that is running right now shows a banner in every view.
+The view is one **agenda** of upcoming shifts with the off-call gaps between them — "Not on call from Mon 11/16 10 PM to Tue 11/24 9 AM · 7d 11h" — instead of paging through weeks. Times show on the 12-hour clock (stored as `HH:mm`); a new shift defaults to 10 AM–10 PM. Back-to-back or overlapping shifts are one stretch of cover (no gap inside it); when no shift is running the agenda opens with "Not on call now · until …", and it closes with "Nothing scheduled after …". Gap wording comes from `formatMoment`/`formatSpan` in `src/utils/oncall.ts`, which the spec imports so assertions follow the app. Shifts are added through a dialog whose quick-add field takes the shorthand `M/D start-end`, with a trailing `s` for secondary. A shift that is running right now shows a banner in every view.
 
 ## Test File Location
 
@@ -32,13 +32,19 @@ These tests verify that users can open the On-call view, add shifts with the qui
 - **Steps**: Open On-call, then click the Vacation toggle
 - **Expected Output**: The on-call panel is hidden and the vacation panel is shown
 
-### 2. Adding shifts (3 tests)
+### 2. Adding shifts (4 tests)
 
 #### Test: "quick add creates a primary shift by default"
 
 - **Description**: The user's own shorthand creates a primary shift
 - **Steps**: Click "Add on-call shift", type `M/D 9-22` for three days ahead, click Add
-- **Expected Output**: The preview reads "09:00 → 22:00 · 13h · primary"; one row appears with the primary class and "09:00 – 22:00"; the API returns that shift with `type: "primary"`
+- **Expected Output**: The preview reads "9 AM → 10 PM · 13h · primary"; one row appears with the primary class and "9 AM – 10 PM"; the API returns that shift (`09:00`–`22:00`) with `type: "primary"`
+
+#### Test: "a new shift defaults to 10 AM–10 PM and takes AM/PM times"
+
+- **Description**: The dialog opens at 10 AM–10 PM and reads times typed on the 12-hour clock
+- **Steps**: Click "Add on-call shift"; check Start/End; type "9:30 pm" and "6am"; click Add
+- **Expected Output**: Start reads "10 AM" and End "10 PM"; after typing, the summary reads "8h 30m · ends next day"; the row shows "9:30 PM – 6 AM +1" and the API stores today `21:30`–`06:00`
 
 #### Test: "a trailing s makes the shift secondary"
 
@@ -58,19 +64,19 @@ These tests verify that users can open the On-call view, add shifts with the qui
 
 - **Description**: The time between two shifts is spelled out instead of paged through by week
 - **Steps**: Create `09:00`–`22:00` in two days and `09:00`–`17:00` in ten days via the API, open the view
-- **Expected Output**: Two `.oncall-panel__gap` rows (the "now" gap and the one between); the second reads "Not on call", "from <day+2> 22:00 to <day+10> 09:00" and "7d 11h"; the agenda order is now-gap, shift, gap, shift
+- **Expected Output**: Two `.oncall-panel__gap` rows (the "now" gap and the one between); the second reads "Not on call", "from <day+2> 10 PM to <day+10> 9 AM" and "7d 11h"; the agenda order is now-gap, shift, gap, shift
 
 #### Test: "shows no 'Not on call' row for the night between consecutive dates"
 
 - **Description**: Being on call on two consecutive dates reads as on call both days; a gap inside one day still shows
 - **Steps**: Create `09:00`–`22:00` shifts 2 and 3 days out, plus `23:00`–`24:00` on day 3, via API; open the view
-- **Expected Output**: 3 rows and only 2 gaps — the "now" gap and the hour on day 3 from 22:00 (no gap for the night between days 2 and 3)
+- **Expected Output**: 3 rows and only 2 gaps — the "now" gap and the hour on day 3 from 10 PM (no gap for the night between days 2 and 3)
 
 #### Test: "opens with 'Not on call now' when no shift is running"
 
 - **Description**: The user's current free time leads the agenda
 - **Steps**: Create a shift three days out, open the view
-- **Expected Output**: The first agenda item has `oncall-panel__gap--now` and reads "Not on call now" "until <day+3> 09:00"
+- **Expected Output**: The first agenda item has `oncall-panel__gap--now` and reads "Not on call now" "until <day+3> 9 AM"
 
 #### Test: "back-to-back shifts leave no gap between them"
 
@@ -110,7 +116,7 @@ These tests verify that users can open the On-call view, add shifts with the qui
 - **Steps**: Create a secondary 09:00–22:00 shift with note "handover" 6 days out via API; open the view; click the shift's "Copy on-call shift …" button; click Add
 - **Expected Output**:
   - The dialog is titled "Add On-call Shift" with a "Same hours as the … shift — pick the new date" hint
-  - The calendar's selected day is the next day; Start is 09:00, End 22:00, Note "handover", and Secondary is checked
+  - The calendar's selected day is the next day; Start is "9 AM", End "10 PM", Note "handover", and Secondary is checked
   - After Add, two rows show and the API has a shift on the next day with the same start, end, type and note
 
 #### Test: "a copied shift can go on any date picked in the calendar"
@@ -141,22 +147,22 @@ These tests verify that users can open the On-call view, add shifts with the qui
 
 ### 6. Multi-day shifts (4 tests)
 
-A shift may span days — one continuous shift with an `endDate` (Fri 18:00 → Mon 09:00). The dialog's **Starts** / **Ends** buttons choose which day the calendar sets.
+A shift may span days — one continuous shift with an `endDate` (Fri 6 PM → Mon 9 AM). The dialog's **Starts** / **Ends** buttons choose which day the calendar sets.
 
 #### Test: "quick add takes a range of days as one multi-day shift"
 
 - **Description**: `M/D-M/D start-end` makes one shift across the days
 - **Steps**: Open Add; type `<3 days out>-<6 days out> 18-9`; Add
 - **Expected Output**:
-  - The preview reads "<start date> 18:00 → <end date> 09:00 · 2d 15h · primary", the Ends button no longer says "Same day" and the summary shows "2d 15h"
-  - One row shows "18:00 – 09:00 +3" and "<start date> → <end date>"; only the opening "Not on call now" gap shows (none inside the shift)
+  - The preview reads "<start date> 6 PM → <end date> 9 AM · 2d 15h · primary", the Ends button no longer says "Same day" and the summary shows "2d 15h"
+  - One row shows "6 PM – 9 AM +3" and "<start date> → <end date>"; only the opening "Not on call now" gap shows (none inside the shift)
   - The API stores `date`, `endDate`, `18:00`, `09:00`
 
 #### Test: "picks the end day in the calendar after choosing Ends"
 
 - **Description**: Choosing **Ends** lets the calendar set the last day
 - **Steps**: Open Add (Ends reads "Same day"); click **Ends**; click the day 3 days out (going to the next month if needed); Add
-- **Expected Output**: The days in between get `.ecd-calendar__day--in-range`, the summary reads "3d 13h", and the API stores today → 3 days out, `09:00`–`22:00`
+- **Expected Output**: The days in between get `.ecd-calendar__day--in-range`, the summary reads "3d 12h" (the 10 AM–10 PM default), and the API stores today → 3 days out, `10:00`–`22:00`
 
 #### Test: "moving the start keeps a multi-day shift's length"
 
@@ -168,16 +174,16 @@ A shift may span days — one continuous shift with an `endDate` (Fri 18:00 → 
 
 - **Description**: A shift that started 3 days ago and ends in 2 days is running, listed and named in the banner with its end day
 - **Steps**: Create it via API (`00:00`–`09:00`); reload; open the On-call view
-- **Expected Output**: The banner reads "Primary on call now" and "until <end day> 09:00" (the app's `formatMoment`); one row with "+5"
+- **Expected Output**: The banner reads "Primary on call now" and "until <end day> 9 AM" (the app's `formatMoment`); one row with "+5"
 
 ---
 
 ## Summary
 
-These 22 tests verify that:
+These 23 tests verify that:
 
 1. ✅ The On-call view toggles like every other panel and shows a helpful empty state
-2. ✅ The quick-add shorthand creates a **primary** shift by default and a **secondary** one with `s`
+2. ✅ The quick-add shorthand creates a **primary** shift by default and a **secondary** one with `s`; times read on the 12-hour clock, a new shift defaults to 10 AM–10 PM, and Start/End take "9:30 pm"-style input
 3. ✅ Overnight shifts are one record, marked "+1", ending the next morning
 4. ✅ The agenda spells out the off-call gaps ("Not on call from … to …", with the span), opens with "Not on call now" when free, keeps back-to-back cover unbroken, hides the night between shifts on consecutive dates, and has no week paging
 5. ✅ The backend's overlap rejection is shown to the user

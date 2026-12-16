@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   activeShift,
+  formatTime,
+  parseTimeInput,
   copyRange,
   daysBetween,
   endDateFor,
@@ -116,17 +118,17 @@ describe("shift arithmetic", () => {
   });
 
   it("words when a running shift ends: time today, with the day otherwise", () => {
-    expect(untilLabel(shift("2026-11-09", "09:00", "22:00"), NOW)).toBe("22:00");
+    expect(untilLabel(shift("2026-11-09", "09:00", "22:00"), NOW)).toBe("10 PM");
     expect(untilLabel(shift("2026-11-09", "09:00", "24:00"), NOW)).toBe("midnight");
     expect(untilLabel(shift("2026-11-09", "17:00", "06:00"), NOW)).toBe(
-      "Tomorrow 06:00",
+      "Tomorrow 6 AM",
     );
     expect(
       untilLabel(
         { date: "2026-11-07", endDate: "2026-11-12", start: "18:00", end: "09:00" },
         NOW,
       ),
-    ).toBe("Thu 11/12 09:00");
+    ).toBe("Thu 11/12 9 AM");
   });
 
   it("keeps a multi-day shift that started days ago running until its end", () => {
@@ -231,6 +233,45 @@ describe("parseQuickAdd", () => {
   });
 });
 
+describe("12-hour clock", () => {
+  it("shows times as AM/PM", () => {
+    expect(formatTime("22:00")).toBe("10 PM");
+    expect(formatTime("09:30")).toBe("9:30 AM");
+    expect(formatTime("12:00")).toBe("12 PM");
+    expect(formatTime("00:00")).toBe("12 AM");
+    expect(formatTime("24:00")).toBe("12 AM");
+  });
+
+  it("reads typed times on either clock", () => {
+    expect(parseTimeInput("10 PM")).toBe("22:00");
+    expect(parseTimeInput("9:30am")).toBe("09:30");
+    expect(parseTimeInput("10p")).toBe("22:00");
+    expect(parseTimeInput("10 p.m.")).toBe("22:00");
+    expect(parseTimeInput("12 AM")).toBe("00:00");
+    expect(parseTimeInput("12 pm")).toBe("12:00");
+    expect(parseTimeInput("22:00")).toBe("22:00");
+    expect(parseTimeInput("24:00", true)).toBe("24:00");
+    expect(parseTimeInput("24:00")).toBeNull();
+    for (const bad of ["13 pm", "0 am", "9:75 am", "noon", ""]) {
+      expect(parseTimeInput(bad)).toBeNull();
+    }
+  });
+
+  it("takes am/pm in quick add", () => {
+    expect(parseQuickAdd("11/16 10am-10pm s", NOW)).toMatchObject({
+      start: "10:00",
+      end: "22:00",
+      type: "secondary",
+    });
+    expect(parseQuickAdd("12/18-12/21 6pm-9am", NOW)).toMatchObject({
+      start: "18:00",
+      end: "09:00",
+      rangeEnd: "2026-12-21",
+    });
+    expect(parseQuickAdd("11/16 13pm-10pm", NOW)).toBeNull();
+  });
+});
+
 describe("agenda wording", () => {
   it("formats spans of a day or more in days and hours", () => {
     expect(formatSpan(45)).toBe("45m");
@@ -240,15 +281,15 @@ describe("agenda wording", () => {
   });
 
   it("words moments as Today / Tomorrow / weekday MM/DD", () => {
-    expect(formatMoment(new Date(2026, 10, 9, 22, 0), NOW)).toBe("Today 22:00");
+    expect(formatMoment(new Date(2026, 10, 9, 22, 0), NOW)).toBe("Today 10 PM");
     expect(formatMoment(new Date(2026, 10, 10, 9, 0), NOW)).toBe(
-      "Tomorrow 09:00",
+      "Tomorrow 9 AM",
     );
     expect(formatMoment(new Date(2026, 10, 24, 9, 0), NOW)).toBe(
-      "Tue 11/24 09:00",
+      "Tue 11/24 9 AM",
     );
     expect(formatMoment(new Date(2027, 0, 5, 7, 30), NOW)).toBe(
-      "Tue 01/05/27 07:30",
+      "Tue 01/05/27 7:30 AM",
     );
   });
 });

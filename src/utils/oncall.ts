@@ -194,7 +194,9 @@ export function untilLabel(shift: ShiftWhen, now: Date): string {
   const end = shiftEnd(shift);
   const lastMinute = new Date(end.getTime() - 60_000);
   if (dateKeyOf(lastMinute) === dateKeyOf(now)) {
-    return shift.end === "24:00" ? "midnight" : shift.end;
+    return shift.end === "24:00" || shift.end === "00:00"
+      ? "midnight"
+      : formatTime(shift.end);
   }
   return formatMoment(end, now);
 }
@@ -219,6 +221,54 @@ export function dateKeyOf(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/**
+ * An "HH:mm" time on the 12-hour clock the app shows: "22:00" → "10 PM",
+ * "09:30" → "9:30 AM", "12:00" → "12 PM", and both "00:00" and "24:00"
+ * (midnight) → "12 AM". Shifts are still stored as "HH:mm".
+ */
+export function formatTime(value: string): string {
+  const minutes = endMinutes(value);
+  if (minutes === null) return value;
+  const h24 = Math.floor(minutes / 60) % 24;
+  const m = minutes % 60;
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  const period = h24 < 12 ? "AM" : "PM";
+  return m === 0 ? `${h12} ${period}` : `${h12}:${pad(m)} ${period}`;
+}
+
+/** Hours, minutes and an optional am/pm as typed → minutes since midnight. */
+function clockMinutes(
+  hours: number,
+  minutes: number,
+  period: string | undefined,
+  isEnd: boolean,
+): number | null {
+  if (minutes > 59) return null;
+  if (period) {
+    if (hours < 1 || hours > 12) return null;
+    const pm = period.toLowerCase().startsWith("p");
+    return ((hours % 12) + (pm ? 12 : 0)) * 60 + minutes;
+  }
+  if (hours === 24 && minutes === 0 && isEnd) return MINUTES_PER_DAY;
+  return hours > 23 ? null : hours * 60 + minutes;
+}
+
+const TIME_INPUT = /^(\d{1,2})(?::(\d{2}))?\s*(am?|pm?|a\.m\.|p\.m\.)?$/i;
+
+/**
+ * A time typed in the form → "HH:mm", or null when it can't be read. Takes
+ * the 12-hour clock ("10 PM", "9:30am", "10p") and, for anyone used to it,
+ * the 24-hour one ("22:00", "9"). "12 AM" is midnight ("00:00"); an end of
+ * "24:00" stays "24:00".
+ */
+export function parseTimeInput(text: string, isEnd = false): string | null {
+  const match = TIME_INPUT.exec(text.trim());
+  if (!match) return null;
+  const [, h, m = "0", period] = match;
+  const minutes = clockMinutes(Number(h), Number(m), period, isEnd);
+  return minutes === null ? null : toTime(minutes);
+}
+
 export interface QuickShift {
   date: string;
   /** The last day of the range typed ("12/18-12/21 …"), else `date`. */
@@ -229,7 +279,7 @@ export interface QuickShift {
 }
 
 const QUICK_PATTERN =
-  /^(\d{1,2})\/(\d{1,2})(?:\s*-\s*(\d{1,2})\/(\d{1,2}))?\s+(\d{1,2})(?::(\d{2}))?\s*-\s*(\d{1,2})(?::(\d{2}))?(?:\s+(p|primary|s|sec|secondary))?$/i;
+  /^(\d{1,2})\/(\d{1,2})(?:\s*-\s*(\d{1,2})\/(\d{1,2}))?\s+(\d{1,2})(?::(\d{2}))?(am?|pm?)?\s*-\s*(\d{1,2})(?::(\d{2}))?(am?|pm?)?(?:\s+(p|primary|s|sec|secondary))?$/i;
 
 /** The first M/D on or after a "YYYY-MM-DD" key, or null for e.g. 2/30. */
 function nextOccurrence(month: number, day: number, from: string): string | null {
@@ -244,13 +294,15 @@ function nextOccurrence(month: number, day: number, from: string): string | null
 }
 
 /**
- * Parse the quick-add shorthand: "11/16 9-22", "11/12 22:30-6", "11/16 9-22 s",
+ * Parse the quick-add shorthand: "11/16 10am-10pm", "11/16 9-22" (24-hour),
+ * "11/12 22:30-6", "11/16 9-22 s",
  * or a multi-day shift "12/18-12/21 18-9" (Fri 18:00 → Mon 09:00).
  *
  * Month/day with no year picks the next occurrence on or after yesterday
  * (yesterday so an overnight shift that started then can still be logged); a
  * range's second day is the next occurrence on or after the first. Hours are
- * 0–24; "24" is only an end. A trailing `s`/`sec`/`secondary` makes it
+ * 0–24 on the 24-hour clock ("24" is only an end), or 1–12 with an attached
+ * "am"/"pm" ("a"/"p"). A trailing `s`/`sec`/`secondary` makes it
  * secondary; anything else is primary.
  *
  * @returns the shift, or null when the text doesn't parse or it never runs
@@ -258,13 +310,10 @@ function nextOccurrence(month: number, day: number, from: string): string | null
 export function parseQuickAdd(text: string, now: Date): QuickShift | null {
   const match = QUICK_PATTERN.exec(text.trim());
   if (!match) return null;
-  const [, mo, d, mo2, d2, sh, sm = "0", eh, em = "0", kind] = match;
-  const startH = Number(sh);
-  const endH = Number(eh);
-  const startM = Number(sm);
-  const endM = Number(em);
-  if (startH > 23 || startM > 59 || endM > 59) return null;
-  if (endH > 24 || (endH === 24 && endM !== 0)) return null;
+  const [, mo, d, mo2, d2, sh, sm = "0", sp, eh, em = "0", ep, kind] = match;
+  const startMin = clockMinutes(Number(sh), Number(sm), sp, false);
+  const endMin = clockMinutes(Number(eh), Number(em), ep, true);
+  if (startMin === null || endMin === null) return null;
 
   const yesterday = addDaysToDateKey(dateKeyOf(now), -1);
   const date = nextOccurrence(Number(mo), Number(d), yesterday);
@@ -272,8 +321,8 @@ export function parseQuickAdd(text: string, now: Date): QuickShift | null {
   const rangeEnd = mo2 ? nextOccurrence(Number(mo2), Number(d2), date) : date;
   if (!rangeEnd) return null;
 
-  const start = toTime(startH * 60 + startM);
-  const end = toTime(endH * 60 + endM);
+  const start = toTime(startMin);
+  const end = toTime(endMin);
   const endDate = endDateFor(date, rangeEnd, start, end);
   if (shiftMinutes({ date, endDate, start, end }) === 0) return null;
 
@@ -303,7 +352,7 @@ export function formatSpan(minutes: number): string {
  * "/YY" outside the current year.
  */
 export function formatMoment(date: Date, now: Date): string {
-  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const time = formatTime(`${pad(date.getHours())}:${pad(date.getMinutes())}`);
   const key = dateKeyOf(date);
   const today = dateKeyOf(now);
   if (key === today) return `Today ${time}`;
