@@ -227,7 +227,10 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   **off-call gaps spelled
   out between them** — "Not on call from Mon 11/16 22:00 to Tue 11/24 09:00 ·
   7d 11h" — instead of paging week by week. Back-to-back or overlapping shifts
-  count as one stretch of cover; when you're free right now it opens with
+  count as one stretch of cover, and **shifts on consecutive dates get no
+  "Not on call" row for the night between them** (on call Mon 09–22 and Tue
+  09–22 reads as two days on call; a gap inside one day still shows); when
+  you're free right now it opens with
   "Not on call now · until …", and it ends with "Nothing scheduled after …".
   **A shift can span days** — one continuous shift such as Fri 18:00 → Mon
   09:00: the dialog's **Starts** / **Ends** buttons choose which day the
