@@ -155,12 +155,15 @@ export function InsightsPanel() {
                     // on is neither a hit nor a miss. Drawing it as a miss would
                     // make the excluded day look like a failure; dropping it
                     // would make the streak restart look like a bug.
-                    const paused = !r.completed && r.vacation;
+                    // A made-up day was covered the next day — it is kept, so
+                    // it draws as a hit, never as a miss.
+                    const kept = r.completed || r.madeUp;
+                    const paused = !kept && r.vacation;
                     return (
                       <span
                         key={r.dueDate}
-                        className={`insights-dot ${r.completed ? "insights-dot--hit" : paused ? "insights-dot--paused" : "insights-dot--miss"}`}
-                        title={`${r.dueDate}: ${r.completed ? "done" : paused ? "on vacation — not counted" : "missed"}`}
+                        className={`insights-dot ${kept ? "insights-dot--hit" : paused ? "insights-dot--paused" : "insights-dot--miss"}`}
+                        title={`${r.dueDate}: ${r.completed ? "done" : r.madeUp ? "made up the next day" : paused ? "on vacation — not counted" : "missed"}`}
                       />
                     );
                   })}

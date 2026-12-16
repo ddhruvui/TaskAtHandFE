@@ -266,7 +266,7 @@ export interface HabitStat {
   headerName: string | null;
   scheduledDays: string[];
   scheduled: number; // Excludes paused (vacation) days
-  completed: number;
+  completed: number; // Kept days: done on the day or made up the next
   /** Scheduled days a booked vacation excused. Optional: older backends omit it. */
   pausedDays?: number;
   /** All-time completions — monthly summaries plus the raw window. Ignores `periodDays`. */
@@ -283,7 +283,7 @@ export interface HabitStat {
    * backends omit it.
    */
   makeUp?: HabitMakeUp | null;
-  missedByDow: Record<string, number>; // Vacation misses excluded; made-up misses included
+  missedByDow: Record<string, number>; // Vacation and made-up days excluded
   recentResults: {
     dueDate: string;
     completed: boolean;
