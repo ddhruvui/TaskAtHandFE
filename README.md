@@ -225,21 +225,24 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   shifts (edit/copy/delete on hover, **primary with a solid red edge, secondary a
   dashed one**, shifts that end on a later day marked "+1", "+3" …) with the
   **off-call gaps spelled
-  out between them** — "Not on call from Mon 11/16 22:00 to Tue 11/24 09:00 ·
+  out between them** — "Not on call from Mon 11/16 10 PM to Tue 11/24 9 AM ·
   7d 11h" — instead of paging week by week. Back-to-back or overlapping shifts
   count as one stretch of cover, and **shifts on consecutive dates get no
-  "Not on call" row for the night between them** (on call Mon 09–22 and Tue
-  09–22 reads as two days on call; a gap inside one day still shows); when
+  "Not on call" row for the night between them** (on call Mon 9 AM–10 PM and
+  Tue 9 AM–10 PM reads as two days on call; a gap inside one day still shows); when
   you're free right now it opens with
   "Not on call now · until …", and it ends with "Nothing scheduled after …".
-  **A shift can span days** — one continuous shift such as Fri 18:00 → Mon
-  09:00: the dialog's **Starts** / **Ends** buttons choose which day the
+  **Times read on the 12-hour clock** ("9:30 PM – 6 AM +1", "until Tomorrow
+  6 AM"); shifts are still stored as `HH:mm`. **A shift can span days** — one
+  continuous shift such as Fri 6 PM → Mon 9 AM: the dialog's **Starts** / **Ends** buttons choose which day the
   calendar sets (a new start moves the whole shift and keeps its length; a
   later end makes it multi-day, with the days between tinted), and the row
   shows "Fri, Dec 18 → Mon, Dec 21 · 2d 15h". The add dialog takes the shorthand
-  `11/16 9-22` (add `s` for secondary; `22-6` runs past midnight; `24` is a
-  legal end; `12/18-12/21 18-9` for several days) and fills the date/time
-  fields, which stay editable; Primary is the default. **Copy** on a shift opens the add dialog with its start/end,
+  `11/16 10am-10pm` or `11/16 10-22` (add `s` for secondary; `10pm-6am` runs
+  past midnight; `24` is a legal 24-hour end; `12/18-12/21 6pm-9am` for
+  several days) and fills the date/time fields, which stay editable — Start
+  and End take "10 PM", "9:30 am" or "22:00". A new shift starts at **10 AM–10
+  PM**; Primary is the default. **Copy** on a shift opens the add dialog with its start/end,
   type and note already filled in and the date set to the day after it (a
   multi-day shift keeps its length) — pick the new date and Add to replicate
   the shift. Overlapping shifts are

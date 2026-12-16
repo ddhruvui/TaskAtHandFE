@@ -12,6 +12,7 @@ import {
   extraDays,
   formatMoment,
   formatSpan,
+  formatTime,
   isActive,
   onCallAgenda,
   rangeEndOf,
@@ -155,7 +156,7 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
         {shiftItems.length === 0 ? (
           <p className="empty-message">
             No upcoming on-call shifts — add one! Type the shorthand you already
-            use, like 11/16 9-22. On-call is kept separate and never changes
+            use, like 11/16 10am-10pm. On-call is kept separate and never changes
             your tasks.
           </p>
         ) : (
@@ -198,7 +199,7 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
                   <div className="oncall-panel__main">
                     <div className="oncall-panel__line">
                       <span className="oncall-panel__times">
-                        {shift.start} – {shift.end}
+                        {formatTime(shift.start)} – {formatTime(shift.end)}
                         {plusDays > 0 && (
                           <span
                             className="oncall-panel__plus1"
@@ -285,8 +286,8 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
         <ConfirmModal
           message={
             rangeEndOf(deleteTarget) > deleteTarget.date
-              ? `Delete the ${deleteTarget.type} on-call shift from ${formatDateKey(deleteTarget.date)} ${deleteTarget.start} to ${formatDateKey(shiftEndDate(deleteTarget))} ${deleteTarget.end}?`
-              : `Delete the ${deleteTarget.type} on-call shift on ${formatDateKey(deleteTarget.date)} (${deleteTarget.start}–${deleteTarget.end})?`
+              ? `Delete the ${deleteTarget.type} on-call shift from ${formatDateKey(deleteTarget.date)} ${formatTime(deleteTarget.start)} to ${formatDateKey(shiftEndDate(deleteTarget))} ${formatTime(deleteTarget.end)}?`
+              : `Delete the ${deleteTarget.type} on-call shift on ${formatDateKey(deleteTarget.date)} (${formatTime(deleteTarget.start)}–${formatTime(deleteTarget.end)})?`
           }
           onConfirm={handleDelete}
           onCancel={() => setDeleteTarget(null)}

@@ -85,16 +85,38 @@ test.describe("On-call view", () => {
       .getByLabel("Quick add on-call shift")
       .fill(`${shorthand(day)} 9-22`);
     await expect(page.locator(".oncall-modal__preview")).toContainText(
-      "09:00 → 22:00 · 13h · primary",
+      "9 AM → 10 PM · 13h · primary",
     );
     await page.getByRole("button", { name: "Add", exact: true }).click();
 
     await expect(rows(page)).toHaveCount(1);
     await expect(rows(page).first()).toHaveClass(/oncall-panel__row--primary/);
-    await expect(rows(page).first()).toContainText("09:00 – 22:00");
+    await expect(rows(page).first()).toContainText("9 AM – 10 PM");
     const stored = await getOnCall();
     expect(stored).toMatchObject([
       { date: day, start: "09:00", end: "22:00", type: "primary" },
+    ]);
+  });
+
+  test("a new shift defaults to 10 AM–10 PM and takes AM/PM times", async ({
+    page,
+  }) => {
+    const day = dateKey(0);
+    await openOnCallView(page);
+    await page.getByRole("button", { name: "Add on-call shift" }).click();
+    const modal = page.locator(".oncall-modal");
+    await expect(modal.getByLabel("Start time")).toHaveValue("10 AM");
+    await expect(modal.getByLabel("End time")).toHaveValue("10 PM");
+    await modal.getByLabel("Start time").fill("9:30 pm");
+    await modal.getByLabel("End time").fill("6am");
+    await expect(modal.locator(".oncall-modal__summary")).toContainText(
+      "8h 30m · ends next day",
+    );
+    await modal.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    await expect(rows(page).first()).toContainText("9:30 PM – 6 AM +1");
+    expect(await getOnCall()).toMatchObject([
+      { date: day, start: "21:30", end: "06:00" },
     ]);
   });
 
@@ -138,7 +160,7 @@ test.describe("On-call view", () => {
       .getByLabel("Quick add on-call shift")
       .fill(`${shorthand(from)}-${shorthand(to)} 18-9`);
     await expect(page.locator(".oncall-modal__preview")).toContainText(
-      `${formatDateKey(from)} 18:00 → ${formatDateKey(to)} 09:00 · 2d 15h · primary`,
+      `${formatDateKey(from)} 6 PM → ${formatDateKey(to)} 9 AM · 2d 15h · primary`,
     );
     await expect(
       page.locator(".oncall-modal__range-btn--end .oncall-modal__range-day"),
@@ -147,7 +169,7 @@ test.describe("On-call view", () => {
     await page.getByRole("button", { name: "Add", exact: true }).click();
 
     await expect(rows(page)).toHaveCount(1);
-    await expect(rows(page).first()).toContainText("18:00 – 09:00 +3");
+    await expect(rows(page).first()).toContainText("6 PM – 9 AM +3");
     await expect(rows(page).first()).toContainText(
       `${formatDateKey(from)} → ${formatDateKey(to)}`,
     );
@@ -181,13 +203,13 @@ test.describe("On-call view", () => {
     // The days in between are tinted as part of the range
     await expect(modal.locator(".ecd-calendar__day--in-range")).not.toHaveCount(0);
     await expect(modal.locator(".oncall-modal__summary")).toContainText(
-      "3d 13h",
+      "3d 12h",
     );
     await modal.getByRole("button", { name: "Add", exact: true }).click();
     await expect(modal).toHaveCount(0);
 
     expect(await getOnCall()).toMatchObject([
-      { date: dateKey(0), endDate: to, start: "09:00", end: "22:00" },
+      { date: dateKey(0), endDate: to, start: "10:00", end: "22:00" },
     ]);
   });
 
@@ -395,8 +417,8 @@ test.describe("On-call view", () => {
     await expect(modal.locator(".ecd-calendar__day--selected")).toHaveText(
       String(Number(next.slice(8))),
     );
-    await expect(modal.getByLabel("Start time")).toHaveValue("09:00");
-    await expect(modal.getByLabel("End time")).toHaveValue("22:00");
+    await expect(modal.getByLabel("Start time")).toHaveValue("9 AM");
+    await expect(modal.getByLabel("End time")).toHaveValue("10 PM");
     await expect(modal.getByLabel("Note")).toHaveValue("handover");
     await expect(modal.getByRole("radio", { name: "Secondary" })).toBeChecked();
 
