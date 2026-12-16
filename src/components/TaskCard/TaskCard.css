@@ -289,6 +289,17 @@
   overflow-wrap: anywhere;
 }
 
+/* Styled notes (**bold** / __underline__). The display font has no bold
+   face and font-synthesis is off globally, so allow a synthesized weight. */
+.task-card__notes-text b {
+  font-weight: 700;
+  font-synthesis: weight;
+}
+
+.task-card__notes-text u {
+  text-underline-offset: 2px;
+}
+
 .task-card__notes-text--empty {
   color: var(--text-subtle);
   font-style: italic;

@@ -22,6 +22,7 @@ import {
   toggleTaskDone,
   waitForPageLoad,
   dateKey,
+  selectTextIn,
 } from "./helpers";
 
 async function openProjectsView(page: Page) {
@@ -284,6 +285,43 @@ test.describe("Projects - Tasks", () => {
     // Persisted on the project task
     const projects = await getProjects();
     expect(projects[0].tasks[0].notes).toBe("use the v2 API key");
+  });
+
+  test("should bold and underline project task notes and mirror the markup", async ({
+    page,
+  }) => {
+    await createProject("Automated Stock Market");
+    await openProjectsView(page);
+
+    const day = new Date().getDate();
+    await addProjectTaskViaUI(
+      page,
+      "Automated Stock Market",
+      "get data from EODHD",
+      day,
+      "use the v2 API key",
+    );
+    await page
+      .getByRole("button", { name: "Edit task get data from EODHD" })
+      .click();
+    const notes = page.getByPlaceholder("Add notes…");
+    await selectTextIn(notes, "v2");
+    await page.getByRole("button", { name: "Bold", exact: true }).click();
+    await selectTextIn(notes, "API key");
+    await page.getByRole("button", { name: "Underline", exact: true }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+
+    const rowNotes = taskRow(page, "get data from EODHD").locator(
+      ".projects-panel__task-notes",
+    );
+    await expect(rowNotes.locator("b")).toHaveText("v2");
+    await expect(rowNotes.locator("u")).toHaveText("API key");
+
+    const projects = await getProjects();
+    expect(projects[0].tasks[0].notes).toBe("use the **v2** __API key__");
+    const headers = await getHeaders();
+    const tasks = await getTasks(headers[0]._id);
+    expect(tasks[0].notes).toBe("use the **v2** __API key__");
   });
 
   test("should mirror project task notes onto the linked todo task", async ({

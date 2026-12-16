@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import type { EditPayload, TaskOrigin } from "../TaskCard/TaskCard.types";
 import type { ECD } from "../../types";
 import {
@@ -10,6 +10,7 @@ import { EcdCalendar } from "../DatePicker";
 import { Modal } from "../Modal";
 import { Icon } from "../Icon";
 import { LEGACY_ORIGIN_NOTE } from "../../utils/projectSync";
+import { RichNotesField } from "../RichNotesField";
 import "./EditNotesModal.css";
 
 type EcdMode = "date" | "week" | "month" | "year" | "none";
@@ -148,12 +149,6 @@ export default function EditNotesModal({
   const [yearVal, setYearVal] = useState(initial.yearVal);
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    textareaRef.current?.focus();
-  }, []);
-
   // A postpone: the currently-selected date pushes the original one-time date
   // later. Detected live so the optional reason field can appear inline.
   const { ecd: previewEcd } = buildEcdFromInputs({
@@ -416,20 +411,17 @@ export default function EditNotesModal({
         </div>
       )}
 
-      <label className="field">
-        <span className="field__label">Notes</span>
-        <textarea
-          ref={textareaRef}
-          className="textarea edit-modal__textarea"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSave();
-          }}
-          placeholder="Add notes…"
-          rows={4}
-        />
-      </label>
+      <RichNotesField
+        label="Notes"
+        value={draft}
+        onChange={setDraft}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSave();
+        }}
+        placeholder="Add notes…"
+        editorClassName="edit-modal__textarea"
+        autoFocus
+      />
 
       <div className="edit-modal__footer">
         <div className="edit-modal__meta">

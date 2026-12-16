@@ -1,7 +1,9 @@
 /**
- * Journal text formatting.
+ * Journal and task-notes text formatting.
  *
- * Journal lines and notes are stored as plain strings with inline markers —
+ * Journal lines and notes — and task / project-task `notes` (edited with
+ * `components/RichNotesField`, shown with `components/FormattedText`) — are
+ * stored as plain strings with inline markers —
  * `**bold**`, `__underline__`, `~~strike~~` — so the web app (contenteditable)
  * and Shleeji (TextInput) can both read and write them and the backend never
  * stores HTML. A backslash escapes a marker character (`\*`, `\_`, `\~`) and

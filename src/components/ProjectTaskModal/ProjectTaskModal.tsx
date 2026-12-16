@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { todayDateKey } from "../../utils/ecd";
 import { EcdCalendar } from "../DatePicker";
 import { Modal } from "../Modal";
+import { RichNotesField } from "../RichNotesField";
 import "./ProjectTaskModal.css";
 
 type DateMode = "none" | "date";
@@ -39,13 +40,16 @@ export default function ProjectTaskModal({
   const [dateVal, setDateVal] = useState(task?.date ?? todayDateKey());
   const nameRef = useRef<HTMLInputElement>(null);
 
+  // Focus once on open. The parent passes `task` as a fresh object on every
+  // render, so depending on it would steal focus (and any notes selection)
+  // back to the name whenever the panel refreshes behind the dialog.
+  const editing = !!task;
   useEffect(() => {
     nameRef.current?.focus();
-    if (nameRef.current && task) {
-      // Select all text when editing
-      nameRef.current.select();
-    }
-  }, [task]);
+    // Select all text when editing
+    if (editing) nameRef.current?.select();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function handleSubmit() {
     if (busy) return;
@@ -121,22 +125,14 @@ export default function ProjectTaskModal({
       </div>
 
       {/* Notes — mirrored onto the linked todo task */}
-      <div className="field project-task-modal__notes">
-        <label
-          htmlFor="project-task-modal-notes"
-          className="field__label project-task-modal__ecd-label"
-        >
-          Notes
-        </label>
-        <textarea
-          id="project-task-modal-notes"
-          className="textarea project-task-modal__notes-input"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Add notes…"
-          rows={3}
-        />
-      </div>
+      <RichNotesField
+        label="Notes"
+        value={notes}
+        onChange={setNotes}
+        placeholder="Add notes…"
+        className="project-task-modal__notes"
+        editorClassName="project-task-modal__notes-input"
+      />
 
       <div className="ui-modal__actions project-task-modal__actions">
         <button

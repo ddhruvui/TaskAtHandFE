@@ -611,3 +611,27 @@ export async function getHeaderNames(page: Page) {
   const headers = page.locator(".readme-heading__text");
   return headers.allTextContents();
 }
+
+/**
+ * Select the first occurrence of `text` inside a contenteditable (e.g. the
+ * notes editor), the way a reader would drag across it. The text must sit in
+ * one text node — i.e. not straddle two styles.
+ */
+export async function selectTextIn(editor: Locator, text: string) {
+  await editor.evaluate((el, needle) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const at = (n.textContent ?? "").indexOf(needle);
+      if (at === -1) continue;
+      (el as HTMLElement).focus();
+      const range = document.createRange();
+      range.setStart(n, at);
+      range.setEnd(n, at + needle.length);
+      const sel = window.getSelection()!;
+      sel.removeAllRanges();
+      sel.addRange(range);
+      return;
+    }
+    throw new Error(`"${needle}" not found in editor`);
+  }, text);
+}
