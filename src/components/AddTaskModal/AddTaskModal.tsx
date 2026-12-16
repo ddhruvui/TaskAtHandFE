@@ -28,29 +28,69 @@ function toggleInArray<T>(arr: T[], val: T): T[] {
   return [...arr, val].sort();
 }
 
+/** A task's fields to start the dialog from — set when copying a task. */
+export interface AddTaskInitial {
+  name: string;
+  notes: string;
+  ecd: ECD | null;
+}
+
 interface AddTaskModalProps {
   headerName: string;
+  /** Prefill (Copy task); the dialog still creates a brand-new task. */
+  initial?: AddTaskInitial;
   onConfirm: (task: { name: string; notes: string; ecd: ECD | null }) => void;
   onCancel: () => void;
 }
 
+/** The due picker's starting state: the copied task's ECD, else the defaults. */
+function initialEcdState(ecd: ECD | null | undefined) {
+  const state = {
+    mode: "none" as EcdMode,
+    dateVal: todayDateKey(),
+    dowVal: ["Mon"] as (typeof DOW_LABELS)[number][],
+    domVal: [1],
+    yearVal: todayDMY(),
+  };
+  switch (ecd?.type) {
+    case "date":
+      return { ...state, mode: "date" as EcdMode, dateVal: ecd.value };
+    case "day_of_week":
+      return { ...state, mode: "week" as EcdMode, dowVal: [...ecd.value] };
+    case "day_of_month":
+      return { ...state, mode: "month" as EcdMode, domVal: [...ecd.value] };
+    case "day_of_year":
+      return { ...state, mode: "year" as EcdMode, yearVal: ecd.value };
+    default:
+      return state;
+  }
+}
+
 export default function AddTaskModal({
   headerName,
+  initial,
   onConfirm,
   onCancel,
 }: AddTaskModalProps) {
-  const [name, setName] = useState("");
-  const [notes, setNotes] = useState("");
-  const [mode, setMode] = useState<EcdMode>("none");
-  const [dateVal, setDateVal] = useState(todayDateKey);
-  const [dowVal, setDowVal] = useState<(typeof DOW_LABELS)[number][]>(["Mon"]);
-  const [domVal, setDomVal] = useState<number[]>([1]);
-  const [yearVal, setYearVal] = useState(todayDMY());
+  const [start] = useState(() => initialEcdState(initial?.ecd));
+  const [name, setName] = useState(initial?.name ?? "");
+  const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [mode, setMode] = useState<EcdMode>(start.mode);
+  const [dateVal, setDateVal] = useState(start.dateVal);
+  const [dowVal, setDowVal] = useState<(typeof DOW_LABELS)[number][]>(
+    start.dowVal,
+  );
+  const [domVal, setDomVal] = useState<number[]>(start.domVal);
+  const [yearVal, setYearVal] = useState(start.yearVal);
   const [formError, setFormError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    nameRef.current?.focus();
+    const el = nameRef.current;
+    el?.focus();
+    // A copied name is selected so it can be retyped or kept as is.
+    if (initial) el?.select();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function handleAdd() {

@@ -54,6 +54,13 @@ export interface TaskCardProps {
   onMoveDown: (id: string) => void;
   onDelete: (id: string) => void;
   /**
+   * Replicate the task: App opens the add-task dialog for the same header
+   * prefilled with its name, notes and due date. The "Copy task" button shows
+   * only when this is passed and the task is not goal-managed (a second
+   * same-named habit would break the goal's name link).
+   */
+  onCopy?: (task: Task) => void;
+  /**
    * Cover the habit's open missed day (after the card's own confirm dialog).
    * The "Make up" button shows only when this is passed and `streak.makeUp`
    * is set.

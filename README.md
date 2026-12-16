@@ -37,7 +37,11 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   — one per day of the fresh start
 - **Headers & Tasks** — create, rename, reorder, and delete headers; add tasks
   with notes and an optional ECD (one-time date, or recurring by day of week /
-  month / year); toggle done, edit, reorder, delete. **Notes can be styled**:
+  month / year); toggle done, edit, reorder, delete. **Copy** (the button
+  beside Delete) replicates a task: it opens the Add task dialog for the same
+  header prefilled with its name, notes and due date/schedule, ready to tweak
+  and add as a new task (not offered on a goal's habit under "One Step At A
+  Time", which its goal links to by name). **Notes can be styled**:
   in the add/edit dialogs (and a project task's dialog) select text and press
   **B** / **U** (or ⌘B / ⌘U) to mark it bold or underlined, and again to
   unmark it; with nothing selected the next words typed take the style. Notes

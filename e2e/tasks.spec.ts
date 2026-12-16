@@ -969,6 +969,113 @@ test.describe("Tasks - Delete", () => {
   });
 });
 
+test.describe("Tasks - Copy", () => {
+  test("should open Add task prefilled from the copied task and create a new one", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    const due = dateKey(3);
+    await createTask({
+      name: "Write report",
+      headerId: header._id,
+      notes: "Ship the **report**",
+      ecd: { type: "date", value: due },
+    });
+    await page.reload();
+    await waitForPageLoad(page);
+
+    await getTask(page, "Write report").getByRole("button", { name: "Copy task" }).click();
+
+    const modal = page.locator(".add-modal");
+    await expect(modal).toBeVisible();
+    await expect(modal.locator(".add-modal__title-folder")).toContainText("Work");
+    await expect(page.getByPlaceholder("Task name…")).toHaveValue("Write report");
+    await expect(page.locator(".add-modal__textarea b")).toHaveText("report");
+    await expect(
+      modal.getByRole("button", { name: "Date", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    await page.getByRole("button", { name: "Add task", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+
+    await expect(getTask(page, "Write report")).toHaveCount(2);
+    const tasks = await getTasks(header._id);
+    expect(tasks).toHaveLength(2);
+    for (const t of tasks) {
+      expect(t.name).toBe("Write report");
+      expect(t.notes).toBe("Ship the **report**");
+      expect(t.ecd).toEqual({ type: "date", value: due });
+      expect(t.done).toBe(false);
+    }
+  });
+
+  test("should let the copy be edited, and keep a recurring schedule", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await createTask({
+      name: "Team meeting",
+      headerId: header._id,
+      ecd: { type: "day_of_week", value: ["Mon", "Fri"] },
+    });
+    await page.reload();
+    await waitForPageLoad(page);
+
+    await getTask(page, "Team meeting").getByRole("button", { name: "Copy task" }).click();
+    await expect(page.locator(".add-modal__ecd-hint")).toContainText(
+      "Repeats every",
+    );
+    await page.getByPlaceholder("Task name…").fill("Team retro");
+    await page.getByRole("button", { name: "Add task", exact: true }).click();
+
+    await expectRepeats(getTask(page, "Team retro"), /Mon.*Fri|Fri.*Mon/);
+    await expect(getTask(page, "Team meeting")).toHaveCount(1);
+    const copy = (await getTasks(header._id)).find(
+      (t: { name: string }) => t.name === "Team retro",
+    );
+    expect(copy.ecd.type).toBe("day_of_week");
+    expect([...copy.ecd.value].sort()).toEqual(["Fri", "Mon"]);
+  });
+
+  test("should add nothing on cancel, and open the header's + blank afterwards", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await createTask({ name: "Write report", headerId: header._id, notes: "Draft" });
+    await page.reload();
+    await waitForPageLoad(page);
+
+    await getTask(page, "Write report").getByRole("button", { name: "Copy task" }).click();
+    await page.locator(".add-modal__btn--cancel").click();
+    await expect(page.locator(".add-modal")).toHaveCount(0);
+    expect(await getTasks(header._id)).toHaveLength(1);
+
+    await page
+      .locator(".readme-section", { hasText: "Work" })
+      .getByTitle("Add task")
+      .click();
+    await expect(page.getByPlaceholder("Task name…")).toHaveValue("");
+    await expect(
+      page.getByRole("button", { name: "None", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("should offer no copy on a goal-managed habit", async ({ page }) => {
+    const header = await createHeader("One Step At A Time");
+    await createTask({
+      name: "Walk 20 min",
+      headerId: header._id,
+      ecd: { type: "day_of_week", value: ["Mon", "Wed"] },
+    });
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const task = getTask(page, "Walk 20 min");
+    await expect(task.getByTitle("Delete")).toHaveCount(1);
+    await expect(task.getByRole("button", { name: "Copy task" })).toHaveCount(0);
+  });
+});
+
 test.describe("Tasks - Display and Styling", () => {
   test("should display done task with done class", async ({ page }) => {
     const header = await createHeader("Work");

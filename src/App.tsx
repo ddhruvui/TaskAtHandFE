@@ -3,6 +3,7 @@ import { AddButton } from "./components/AddButton";
 import { TaskCard } from "./components/TaskCard";
 import { ConfirmModal } from "./components/ConfirmModal";
 import { AddTaskModal } from "./components/AddTaskModal";
+import type { AddTaskInitial } from "./components/AddTaskModal";
 import { HeaderModal } from "./components/HeaderModal";
 import { InsightsPanel } from "./components/InsightsPanel";
 import { EventsPanel } from "./components/EventsPanel";
@@ -46,6 +47,7 @@ import {
 } from "./utils/goalSync";
 import type { StreakMap } from "./utils/goalSync";
 import {
+  LEGACY_ORIGIN_NOTE,
   syncProjectTasksForTodoDone,
   syncProjectTasksForTodoEdit,
   syncProjectTaskOrderForTodo,
@@ -265,7 +267,13 @@ function App() {
     name: string;
     done?: boolean; // task only — undone tasks require a deletion reason
   } | null>(null);
-  const [addTaskHeaderId, setAddTaskHeaderId] = useState<string | null>(null);
+  // The add-task dialog's header, plus the fields to prefill when it was
+  // opened by a task's "Copy task" button.
+  const [addTask, setAddTask] = useState<{
+    headerId: string;
+    initial?: AddTaskInitial;
+  } | null>(null);
+  const addTaskHeaderId = addTask?.headerId ?? null;
   const [headerModalState, setHeaderModalState] = useState<{
     mode: "add" | "edit";
     headerId?: string;
@@ -476,11 +484,28 @@ function App() {
         ecd: draft.ecd,
       });
       await reloadHeaderTasks(addTaskHeaderId);
-      setAddTaskHeaderId(null);
+      setAddTask(null);
       setActionError(null);
     } catch (err) {
       setActionError((err as Error).message);
     }
+  };
+
+  /**
+   * Replicate a task: open the add-task dialog for its header prefilled with
+   * its name, notes and due date. Saving creates a new, undone task; the
+   * original is untouched. A goal/project task's legacy "Step towards …"
+   * note is left behind, as the edit dialog leaves it out.
+   */
+  const handleCopyTask = (task: Task) => {
+    const notes =
+      originOf(task.headerId) && LEGACY_ORIGIN_NOTE.test(task.notes.trim())
+        ? ""
+        : task.notes;
+    setAddTask({
+      headerId: task.headerId,
+      initial: { name: task.name, notes, ecd: task.ecd },
+    });
   };
 
   /**
@@ -790,7 +815,7 @@ function App() {
               {/* Add task stays visible: it's the section's main action */}
               <button
                 className="readme-heading__add-btn app-add-task-btn"
-                onClick={() => setAddTaskHeaderId(header._id)}
+                onClick={() => setAddTask({ headerId: header._id })}
                 aria-label={`Add task to ${header.name}`}
                 title="Add task"
               >
@@ -827,12 +852,13 @@ function App() {
                   onMoveDown={handleMoveTaskDown(header._id)}
                   onMakeUp={handleMakeUp}
                   onDelete={handleDeleteTask(header._id)}
+                  onCopy={handleCopyTask}
                 />
               ))}
               {visibleTasks.length === 0 && (
                 <button
                   className="app-empty-row"
-                  onClick={() => setAddTaskHeaderId(header._id)}
+                  onClick={() => setAddTask({ headerId: header._id })}
                 >
                   <Icon name="plus" size={14} />
                   <span className="empty-message">No tasks yet — add one!</span>
@@ -898,6 +924,7 @@ function App() {
                     onMoveDown={handleMoveTaskDown(task.headerId)}
                     onMakeUp={handleMakeUp}
                     onDelete={handleDeleteTask(task.headerId)}
+                    onCopy={handleCopyTask}
                   />
                 ))}
               </div>
@@ -1296,9 +1323,11 @@ function App() {
 
       {addTaskHeader && (
         <AddTaskModal
+          key={addTask?.initial ? `copy-${addTaskHeader._id}` : addTaskHeader._id}
           headerName={addTaskHeader.name}
+          initial={addTask?.initial}
           onConfirm={handleAddTask}
-          onCancel={() => setAddTaskHeaderId(null)}
+          onCancel={() => setAddTask(null)}
         />
       )}
 
