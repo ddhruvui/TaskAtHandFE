@@ -387,8 +387,8 @@ test.describe("Integration - Edge Cases", () => {
     await expectRepeats(getTask(page, "Monthly task"), "1st");
     await expectRepeats(getTask(page, "Yearly task"), "1/1/2027");
     await expect(
-      getTask(page, "No date task").getByText("No date", { exact: true }),
-    ).toBeVisible();
+      getTask(page, "No date task").locator(".task-card__ecd"),
+    ).toHaveCount(0);
   });
 });
 

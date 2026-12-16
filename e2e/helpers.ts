@@ -433,12 +433,12 @@ export function calendarMonthLabel(offsetMonths: number): string {
 
 /**
  * TaskCard label for a date ECD on the given day of the month
- * `offsetMonths` from now: "MM/DD", plus "/YY" when not the current year
+ * `offsetMonths` from now: "M/D", plus "/YY" when not the current year
  */
 export function dateEcdLabel(offsetMonths: number, day: number): string {
   const d = monthAt(offsetMonths);
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(day).padStart(2, "0");
+  const mm = String(d.getMonth() + 1);
+  const dd = String(day);
   const yearSuffix =
     d.getFullYear() === new Date().getFullYear()
       ? ""

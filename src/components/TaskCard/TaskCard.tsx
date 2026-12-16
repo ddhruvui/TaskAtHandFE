@@ -28,7 +28,7 @@ interface EcdDisplay {
    date strings, and recurringEcdTitle/yearlyEcdTitle the recurring tooltip. */
 function resolveEcd(task: Task): EcdDisplay {
   if (!task.ecd) {
-    return { label: "No date", recurring: false };
+    return { label: "", recurring: false };
   }
 
   switch (task.ecd.type) {
@@ -36,8 +36,8 @@ function resolveEcd(task: Task): EcdDisplay {
       // Parse date string directly to avoid timezone issues
       const [year, month, day] = task.ecd.value.split("-");
       const currentYear = new Date().getFullYear();
-      const mm = String(parseInt(month, 10)).padStart(2, "0");
-      const dd = String(parseInt(day, 10)).padStart(2, "0");
+      const mm = String(parseInt(month, 10));
+      const dd = String(parseInt(day, 10));
       if (parseInt(year, 10) === currentYear) {
         return { label: `${mm}/${dd}`, recurring: false };
       }
@@ -63,7 +63,7 @@ function resolveEcd(task: Task): EcdDisplay {
     }
 
     default:
-      return { label: "No date", recurring: false };
+      return { label: "", recurring: false };
   }
 }
 
@@ -154,6 +154,7 @@ export default function TaskCard({
             {/* One line — due chip, name, streak (and the header tag in By
                 Date) — with a second line only when there are notes. */}
             <span className="task-card__title-row">
+              {(due || ecdRecurring) && (
               <span
                 className={ecdClass}
                 title={
@@ -173,12 +174,14 @@ export default function TaskCard({
                     </span>{" "}
                   </>
                 )}
-                {ecdLabel}
+                {ecdRecurring && ecdLabel}
               </span>
+              )}
               <span
                 className={`task-card__name${task.done ? " task-card__name--done" : ""}`}
               >
                 {task.name}
+                {!ecdRecurring && ecdLabel && ` (${ecdLabel})`}
               </span>
               {/* Habit streak, same badge the Goals view shows on the step
                   this task belongs to — counted over the days the task is

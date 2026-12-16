@@ -284,7 +284,7 @@ test.describe("Tasks - Read", () => {
     await waitForPageLoad(page);
 
     const task = getTask(page, "Write report");
-    await expect(task.getByText("06/15")).toBeVisible();
+    await expect(task.getByText("(6/15)")).toBeVisible();
   });
 
   test("should show recurring ECD with special icon", async ({ page }) => {
@@ -460,7 +460,7 @@ test.describe("Tasks - Update Edit", () => {
     await reasonInput.fill("blocked on the vendor's reply");
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(task.getByText("09/20")).toBeVisible();
+    await expect(task.getByText("(9/20)")).toBeVisible();
 
     // The reason rides along on the task_rescheduled event for the AI insights.
     const events = await getArchiveEvents("task_rescheduled");
@@ -499,7 +499,7 @@ test.describe("Tasks - Update Edit", () => {
     await expect(page.locator(".edit-modal__reason-input")).toBeVisible();
 
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(task.getByText("09/20")).toBeVisible();
+    await expect(task.getByText("(9/20)")).toBeVisible();
 
     // No reason → the AI treats this postpone as procrastination.
     const events = await getArchiveEvents("task_rescheduled");
@@ -529,7 +529,7 @@ test.describe("Tasks - Update Edit", () => {
     await page.getByRole("button", { name: "None" }).click();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(task.getByText("No date", { exact: true })).toBeVisible();
+    await expect(task.locator(".task-card__ecd")).toHaveCount(0);
   });
 
   test("should show created and updated timestamps in edit modal", async ({
@@ -1032,7 +1032,7 @@ test.describe("Tasks - Display and Styling", () => {
 
     const task = getTask(page, "Completed task");
     await expect(task).toHaveClass(/task-card--done/);
-    await expect(task.getByText("06/15")).toBeVisible();
+    await expect(task.getByText("(6/15)")).toBeVisible();
   });
 });
 
@@ -1151,16 +1151,19 @@ test.describe("Tasks - Edge Cases with Done Tasks", () => {
     await page.reload();
     await waitForPageLoad(page);
 
+    // Wait for each toggle to land instead of a fixed sleep: the PUT plus
+    // list reload can take longer than any fixed timeout on a slow run.
+    const names = () => getTaskNamesInHeader(page, "Work");
+
     // Toggle Task 1 to done
     await toggleTaskDone(page, "Task 1");
-    await page.waitForTimeout(500);
+    await expect.poll(names).toEqual(["Task 2", "Task 3", "Task 4", "Task 1"]);
 
     // Toggle Task 3 to undone
     await toggleTaskDone(page, "Task 3");
-    await page.waitForTimeout(500);
-
-    const tasks = await getTaskNamesInHeader(page, "Work");
-    expect(tasks).toEqual(["Task 2", "Task 3", "Task 4", "Task 1"]);
+    // Same order either way, so wait on Task 3's own state before the order
+    await expect(getTask(page, "Task 3")).not.toHaveClass(/task-card--done/);
+    await expect.poll(names).toEqual(["Task 2", "Task 3", "Task 4", "Task 1"]);
   });
 });
 
@@ -1367,7 +1370,7 @@ test.describe("Tasks - Goal/Project Origin", () => {
 });
 
 test.describe("Tasks - Row Layout", () => {
-  test("should put the due chip left of the name and add a second line only for notes", async ({
+  test("should suffix the date on the name and add a second line only for notes", async ({
     page,
   }) => {
     const header = await createHeader("Work");
@@ -1387,11 +1390,11 @@ test.describe("Tasks - Row Layout", () => {
     await waitForPageLoad(page);
 
     const plain = getTask(page, "Plain task");
-    const chip = await plain.locator(".task-card__ecd").boundingBox();
-    const name = await plain.locator(".task-card__name").boundingBox();
-    expect(chip && name && chip.x < name.x).toBe(true);
-    // Same line: the chip sits beside the name, not under it
-    expect(chip && name && chip.y < name.y + name.height).toBe(true);
+    // A plain future date has no chip; it reads as a "(M/D)" name suffix
+    await expect(plain.locator(".task-card__ecd")).toHaveCount(0);
+    await expect(plain.locator(".task-card__name")).toHaveText(
+      /^Plain task \(\d+\/\d+(\/\d{2})?\)$/,
+    );
     await expect(plain.locator(".task-card__meta")).toHaveCount(0);
 
     const noted = getTask(page, "Noted task");
