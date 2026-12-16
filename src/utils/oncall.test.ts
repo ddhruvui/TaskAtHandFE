@@ -289,12 +289,50 @@ describe("onCallAgenda", () => {
     const { items } = onCallAgenda(
       [
         shift("2026-11-09", "09:00", "22:00"),
-        shift("2026-11-10", "09:00", "22:00"),
+        shift("2026-11-11", "09:00", "22:00"),
       ],
       NOW,
     );
     expect(kinds(items)).toEqual(["shift", "gap", "shift"]);
-    expect(items[1]).toMatchObject({ kind: "gap", minutes: 660 }); // 22:00 → 09:00
+    // Mon 22:00 → Wed 09:00: a whole day off, so the gap shows
+    expect(items[1]).toMatchObject({ kind: "gap", minutes: 1440 + 660 });
+  });
+
+  it("shows no gap for the night between shifts on consecutive dates", () => {
+    const { items, freeAfter } = onCallAgenda(
+      [
+        shift("2026-11-16", "09:00", "22:00"),
+        shift("2026-11-17", "09:00", "22:00"),
+        shift("2026-11-18", "09:00", "24:00"), // ends at midnight…
+        shift("2026-11-19", "10:00", "12:00"), // …so the 19th is the next day
+      ],
+      NOW,
+    );
+    expect(kinds(items)).toEqual(["gap", "shift", "shift", "shift", "shift"]);
+    expect(freeAfter).toEqual(new Date(2026, 10, 19, 12, 0));
+  });
+
+  it("still shows a gap inside one day", () => {
+    const { items } = onCallAgenda(
+      [
+        shift("2026-11-16", "09:00", "12:00"),
+        shift("2026-11-16", "14:00", "18:00"),
+        // An overnight shift ending the next morning, then one that evening
+        shift("2026-11-16", "22:00", "06:00"),
+        shift("2026-11-17", "18:00", "22:00"),
+      ],
+      NOW,
+    );
+    expect(kinds(items)).toEqual([
+      "gap",
+      "shift",
+      "gap",
+      "shift",
+      "gap",
+      "shift",
+      "gap",
+      "shift",
+    ]);
   });
 
   it("treats back-to-back and overlapping shifts as one stretch of cover", () => {
@@ -314,15 +352,15 @@ describe("onCallAgenda", () => {
   it("measures a gap from the end of the longest cover, not the last shift", () => {
     const { items } = onCallAgenda(
       [
-        shift("2026-11-16", "08:00", "20:00"),
+        shift("2026-11-16", "08:00", "15:00"),
         shift("2026-11-16", "09:00", "10:00", "secondary"), // inside the first
-        shift("2026-11-17", "08:00", "12:00"),
+        shift("2026-11-16", "17:00", "20:00"),
       ],
       NOW,
     );
     expect(kinds(items)).toEqual(["gap", "shift", "shift", "gap", "shift"]);
     expect((items[3] as { from: Date }).from).toEqual(
-      new Date(2026, 10, 16, 20, 0),
+      new Date(2026, 10, 16, 15, 0),
     );
   });
 });

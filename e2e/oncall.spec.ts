@@ -277,6 +277,21 @@ test.describe("On-call view", () => {
     ]);
   });
 
+  test("shows no 'Not on call' row for the night between consecutive dates", async ({
+    page,
+  }) => {
+    await createOnCall({ date: dateKey(2), start: "09:00", end: "22:00" });
+    await createOnCall({ date: dateKey(3), start: "09:00", end: "22:00" });
+    await createOnCall({ date: dateKey(3), start: "23:00", end: "24:00" });
+    await openOnCallView(page);
+    await expect(rows(page)).toHaveCount(3);
+    // Only the "now" gap and the hour inside day 3 (22:00 → 23:00)
+    await expect(gaps(page)).toHaveCount(2);
+    await expect(gaps(page).nth(1)).toContainText(
+      `from ${formatMoment(at(dateKey(3), "22:00"), new Date())}`,
+    );
+  });
+
   test("opens with 'Not on call now' when no shift is running", async ({
     page,
   }) => {

@@ -52,13 +52,19 @@ These tests verify that users can open the On-call view, add shifts with the qui
 - **Steps**: Create a `22:00`–`06:00` primary shift two days out via the API, open the view
 - **Expected Output**: The row shows "+1"; the closing line reads "Nothing scheduled after" the next day's 06:00 (e.g. "Thu 11/12 06:00")
 
-### 3. Agenda and gaps (5 tests)
+### 3. Agenda and gaps (6 tests)
 
 #### Test: "shows the gap between shifts as 'Not on call from … to …'"
 
 - **Description**: The time between two shifts is spelled out instead of paged through by week
 - **Steps**: Create `09:00`–`22:00` in two days and `09:00`–`17:00` in ten days via the API, open the view
 - **Expected Output**: Two `.oncall-panel__gap` rows (the "now" gap and the one between); the second reads "Not on call", "from <day+2> 22:00 to <day+10> 09:00" and "7d 11h"; the agenda order is now-gap, shift, gap, shift
+
+#### Test: "shows no 'Not on call' row for the night between consecutive dates"
+
+- **Description**: Being on call on two consecutive dates reads as on call both days; a gap inside one day still shows
+- **Steps**: Create `09:00`–`22:00` shifts 2 and 3 days out, plus `23:00`–`24:00` on day 3, via API; open the view
+- **Expected Output**: 3 rows and only 2 gaps — the "now" gap and the hour on day 3 from 22:00 (no gap for the night between days 2 and 3)
 
 #### Test: "opens with 'Not on call now' when no shift is running"
 
@@ -168,12 +174,12 @@ A shift may span days — one continuous shift with an `endDate` (Fri 18:00 → 
 
 ## Summary
 
-These 21 tests verify that:
+These 22 tests verify that:
 
 1. ✅ The On-call view toggles like every other panel and shows a helpful empty state
 2. ✅ The quick-add shorthand creates a **primary** shift by default and a **secondary** one with `s`
 3. ✅ Overnight shifts are one record, marked "+1", ending the next morning
-4. ✅ The agenda spells out the off-call gaps ("Not on call from … to …", with the span), opens with "Not on call now" when free, keeps back-to-back cover unbroken, and has no week paging
+4. ✅ The agenda spells out the off-call gaps ("Not on call from … to …", with the span), opens with "Not on call now" when free, keeps back-to-back cover unbroken, hides the night between shifts on consecutive dates, and has no week paging
 5. ✅ The backend's overlap rejection is shown to the user
 6. ✅ Shifts can be retyped, copied to another date with the same hours, type and note, and deleted
 7. ✅ A running shift is visible from every view
