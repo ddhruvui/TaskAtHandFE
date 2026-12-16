@@ -100,6 +100,7 @@ export default function TaskCard({
   onMoveUp,
   onMoveDown,
   onDelete,
+  onCopy,
   onMakeUp,
 }: TaskCardProps) {
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -247,6 +248,16 @@ export default function TaskCard({
             >
               <Icon name="pencil" size={15} />
             </button>
+            {onCopy && !goalManaged && (
+              <button
+                className="task-card__action-btn task-card__action-btn--copy"
+                onClick={() => onCopy(task)}
+                aria-label="Copy task"
+                title="Copy"
+              >
+                <Icon name="copy" size={15} />
+              </button>
+            )}
             <button
               className="task-card__action-btn task-card__action-btn--danger"
               onClick={() => onDelete(task._id)}

@@ -445,7 +445,38 @@ These tests verify safe deletion of tasks.
 
 ---
 
-### 7. Tasks - Display and Styling (4 tests)
+### 7. Tasks - Copy (4 tests)
+
+These tests verify the card's **Copy task** button: it opens the add-task dialog for the task's header prefilled with the task's name, notes and ECD, and adding creates a new, undone task while the original stays as it was.
+
+#### Test: "should open Add task prefilled from the copied task and create a new one"
+
+- **Description**: Copy prefills every field and Add task creates a second, identical task
+- **Steps**: Create a "Work" header and a task "Write report" with notes `Ship the **report**` due in 3 days via API; reload; click its "Copy task" button; click Add task
+- **Expected Output**:
+  - The add dialog names "Work", the name field holds "Write report", the notes editor shows "report" in `<b>`, and the **Date** mode is pressed
+  - The dialog closes and two "Write report" cards show
+  - Both stored tasks have the same name, notes and `date` ECD, and `done: false`
+
+#### Test: "should let the copy be edited, and keep a recurring schedule"
+
+- **Description**: The prefilled dialog is editable and a weekly schedule carries over
+- **Steps**: Create a task "Team meeting" repeating Mon, Fri; copy it; the hint reads "Repeats every …"; rename the copy "Team retro"; add
+- **Expected Output**: "Team retro" repeats on Mon and Fri (chip tooltip and stored `day_of_week` ECD); "Team meeting" is still there once
+
+#### Test: "should add nothing on cancel, and open the header's + blank afterwards"
+
+- **Description**: Cancelling a copy creates nothing and doesn't leak the prefill into a later add
+- **Steps**: Create "Write report" with notes; copy it; Cancel; open the header's "Add task" button
+- **Expected Output**: The dialog closes with still one stored task; the new dialog's name field is empty and **None** is the pressed due mode
+
+#### Test: "should offer no copy on a goal-managed habit"
+
+- **Description**: A habit under "One Step At A Time" can't be copied — its goal links to it by name, so a same-named twin would break the link
+- **Steps**: Create the "One Step At A Time" header with a weekly task via API; reload
+- **Expected Output**: The card has its Delete button but no "Copy task" button
+
+### 8. Tasks - Display and Styling (4 tests)
 
 These tests verify that done tasks display correctly with appropriate visual styling.
 
@@ -480,7 +511,7 @@ These tests verify that done tasks display correctly with appropriate visual sty
 
 ---
 
-### 8. Tasks - Edge Cases with Done Tasks (6 tests)
+### 9. Tasks - Edge Cases with Done Tasks (6 tests)
 
 These tests verify complex scenarios involving done tasks.
 
@@ -526,7 +557,7 @@ These tests verify complex scenarios involving done tasks.
 
 ---
 
-### 9. Tasks - Multiple Headers (2 tests)
+### 10. Tasks - Multiple Headers (2 tests)
 
 These tests verify task isolation between different headers.
 
@@ -548,7 +579,7 @@ These tests verify task isolation between different headers.
   2. Create task "Review" in Personal header
 - **Expected Output**: Both "Review" tasks exist independently
 
-### 10. Tasks - Goal-Managed Tasks (3 tests)
+### 11. Tasks - Goal-Managed Tasks (3 tests)
 
 These tests verify that habit tasks under the "One Step At A Time" header — linked to their goal step by name — have name and schedule locked in the edit modal, while notes stay editable. The goal owns the weekday schedule, so the static schedule line is read off the task's ECD: the whole week reads "Every day", anything narrower lists the days.
 
@@ -579,7 +610,7 @@ These tests verify that habit tasks under the "One Step At A Time" header — li
   2. Open the task's edit modal
 - **Expected Output**: The name input is editable (no `readonly`) and all 5 ECD mode buttons render
 
-### 11. Tasks - Goal/Project Origin (3 tests)
+### 12. Tasks - Goal/Project Origin (3 tests)
 
 These tests verify that a task owned by a goal or project is named as such at the top of its edit dialog (in place of the old "Step towards …" note), while the card itself stays plain.
 
@@ -605,7 +636,7 @@ These tests verify that a task owned by a goal or project is named as such at th
 - **Steps**: Create a "Work" header with a task whose notes are `Step towards "something"`; reload; open its edit dialog
 - **Expected Output**: The notes show on the card; the dialog has no `.edit-modal__origin` and the notes field keeps the text
 
-### 12. Tasks - Row Layout (1 test)
+### 13. Tasks - Row Layout (1 test)
 
 #### Test: "should put the due chip left of the name and add a second line only for notes"
 
@@ -615,7 +646,7 @@ These tests verify that a task owned by a goal or project is named as such at th
   - On "Plain task" the `.task-card__ecd` chip sits left of `.task-card__name` on the same line, and there is no `.task-card__meta` line
   - "Noted task" has one `.task-card__meta` line holding "Bring the charger"
 
-### 13. Tasks - Notes Formatting (4 tests)
+### 14. Tasks - Notes Formatting (4 tests)
 
 #### Test: "should bold and underline selected notes text when adding a task"
 
@@ -680,7 +711,7 @@ These tests verify that a task owned by a goal or project is named as such at th
 
 ## Summary
 
-These 70 tests comprehensively verify that:
+These 74 tests comprehensively verify that:
 
 1. ✅ Tasks can be created with various ECD types (date, weekly, monthly, yearly, none)
 2. ✅ Tasks display correctly with all their information
@@ -697,7 +728,8 @@ These 70 tests comprehensively verify that:
 13. ✅ Done status is preserved through edit and reload operations
 14. ✅ Complex scenarios with multiple done/undone toggles work correctly
 15. ✅ Rows are one line (due chip left of the name) with a notes line only when needed; recurring tasks show only the ↻ marker (days in the tooltip); goal/project tasks are named in the edit dialog instead of a "Step towards …" note
-15. ✅ Edge cases like all tasks being done are handled properly
+16. ✅ Edge cases like all tasks being done are handled properly
+17. ✅ A task can be copied: the add dialog opens prefilled with its name, notes and schedule and creates a new task (never for a goal-managed habit)
 16. ✅ Notes can be marked and unmarked bold / underlined (toolbar and ⌘B / ⌘U), are stored as `**…**` / `__…__` markup, render styled on the card and never as HTML
 17. ✅ Goal-managed daily habit tasks ("One Step At A Time") lock name and schedule edits while keeping notes editable, protecting the goal↔todo name link
 
