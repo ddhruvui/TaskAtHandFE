@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Task } from "../../types";
 import type { TaskCardProps } from "./TaskCard.types";
 import { EditNotesModal } from "../EditNotesModal";
+import { FormattedText } from "../FormattedText";
 import { MakeUpModal } from "../MakeUpModal";
 import { Icon } from "../Icon";
 import { daysLabel, makeUpDayLabel } from "../../utils/goalSync";
@@ -212,7 +213,9 @@ export default function TaskCard({
             </span>
             {notes && (
               <span className="task-card__meta">
-                <span className="task-card__notes-text">{notes}</span>
+                <span className="task-card__notes-text">
+                  <FormattedText markup={notes} />
+                </span>
               </span>
             )}
           </div>

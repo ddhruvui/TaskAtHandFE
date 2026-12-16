@@ -615,6 +615,35 @@ These tests verify that a task owned by a goal or project is named as such at th
   - On "Plain task" the `.task-card__ecd` chip sits left of `.task-card__name` on the same line, and there is no `.task-card__meta` line
   - "Noted task" has one `.task-card__meta` line holding "Bring the charger"
 
+### 13. Tasks - Notes Formatting (4 tests)
+
+#### Test: "should bold and underline selected notes text when adding a task"
+
+- **Description**: The add-task dialog's notes editor marks the selected text bold / underlined, it is stored as markup and the card shows it styled
+- **Steps**: Create a "Work" header; open Add task, name it "Write report", fill the notes with "Ship the report today"; select "report" (`selectTextIn`) and click **Bold**, select "today" and click **Underline**; add the task
+- **Expected Output**:
+  - The editor shows `<b>report</b>` and `<u>today</u>` before saving
+  - The stored `notes` is `Ship the **report** __today__`
+  - The card's `.task-card__notes-text` reads "Ship the report today" with "report" in `<b>` and "today" in `<u>`
+
+#### Test: "should unmark bold and underline in the edit dialog"
+
+- **Description**: Styled notes load styled into the edit dialog; the toolbar shows the active style and toggles it off
+- **Steps**: Create a task with notes `**Important** and __later__`; reload; open its edit dialog; select "Important", check **Bold** is pressed, click it; select "later", check **Underline** is pressed, click it; Save
+- **Expected Output**: The buttons flip `aria-pressed` true → false; the editor has no `<b>`/`<u>` left; the stored `notes` is "Important and later" and the card has no styled runs
+
+#### Test: "should toggle bold and underline with the keyboard shortcuts"
+
+- **Description**: ⌘B / ⌘U (Ctrl on other platforms) style the selection like the toolbar buttons
+- **Steps**: Create a task with notes "Plain words"; open its edit dialog; select "Plain" and press `ControlOrMeta+b`; select "words" and press `ControlOrMeta+u`; Save
+- **Expected Output**: The stored `notes` is `**Plain** __words__`
+
+#### Test: "should keep multi-line notes and escape stored HTML"
+
+- **Description**: Stored notes are text, never HTML, and opening + saving the editor doesn't rewrite them
+- **Steps**: Create a task with notes `<img src=x> **one**\ntwo`; reload; check the card; open the edit dialog and Save without editing
+- **Expected Output**: Neither the card nor the editor contains an `<img>`; the card shows the literal `<img src=x>` text and "one" in `<b>`; the stored `notes` is unchanged
+
 ---
 
 ## Test Setup
@@ -637,6 +666,7 @@ These tests verify that a task owned by a goal or project is named as such at th
 - `getTask()`: Gets a task element by name
 - `isTaskDone()`: Checks if task is marked complete
 - `getTaskNamesInHeader()`: Gets list of all task names in a header
+- `selectTextIn()`: Selects a word inside a contenteditable (the notes editor) like a drag-select
 
 ---
 
@@ -650,7 +680,7 @@ These tests verify that a task owned by a goal or project is named as such at th
 
 ## Summary
 
-These 66 tests comprehensively verify that:
+These 70 tests comprehensively verify that:
 
 1. ✅ Tasks can be created with various ECD types (date, weekly, monthly, yearly, none)
 2. ✅ Tasks display correctly with all their information
@@ -668,6 +698,7 @@ These 66 tests comprehensively verify that:
 14. ✅ Complex scenarios with multiple done/undone toggles work correctly
 15. ✅ Rows are one line (due chip left of the name) with a notes line only when needed; recurring tasks show only the ↻ marker (days in the tooltip); goal/project tasks are named in the edit dialog instead of a "Step towards …" note
 15. ✅ Edge cases like all tasks being done are handled properly
-16. ✅ Goal-managed daily habit tasks ("One Step At A Time") lock name and schedule edits while keeping notes editable, protecting the goal↔todo name link
+16. ✅ Notes can be marked and unmarked bold / underlined (toolbar and ⌘B / ⌘U), are stored as `**…**` / `__…__` markup, render styled on the card and never as HTML
+17. ✅ Goal-managed daily habit tasks ("One Step At A Time") lock name and schedule edits while keeping notes editable, protecting the goal↔todo name link
 
 The tests ensure a robust and user-friendly task management experience within the Task At Hand application, with comprehensive coverage of both active and completed task workflows.

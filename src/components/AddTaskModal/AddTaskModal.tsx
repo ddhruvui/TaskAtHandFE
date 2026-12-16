@@ -3,6 +3,7 @@ import type { ECD } from "../../types";
 import { buildEcdFromInputs, todayDateKey } from "../../utils/ecd";
 import { EcdCalendar } from "../DatePicker";
 import { Modal } from "../Modal";
+import { RichNotesField } from "../RichNotesField";
 import "./AddTaskModal.css";
 
 type EcdMode = "date" | "week" | "month" | "year" | "none";
@@ -192,12 +193,12 @@ export default function AddTaskModal({
       </div>
 
       {/* Notes */}
-      <textarea
-        className="textarea add-modal__textarea"
+      <RichNotesField
         value={notes}
-        onChange={(e) => setNotes(e.target.value)}
+        onChange={setNotes}
         placeholder="Notes (optional)…"
-        rows={4}
+        className="add-modal__notes"
+        editorClassName="add-modal__textarea"
       />
 
       <div className="ui-modal__actions add-modal__actions">

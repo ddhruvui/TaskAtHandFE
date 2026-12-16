@@ -21,6 +21,8 @@ import {
   createProject,
   cleanProjects,
   dateKey,
+  getTasks,
+  selectTextIn,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -1316,7 +1318,7 @@ test.describe("Tasks - Goal/Project Origin", () => {
 
     await task.getByTitle("Edit notes").click();
     await expect(page.locator(".edit-modal__origin")).toHaveText("From a goal");
-    await expect(page.getByPlaceholder("Add notes…")).toHaveValue("");
+    await expect(page.getByPlaceholder("Add notes…")).toHaveText("");
   });
 
   test("should name the project in the edit dialog and hide the old Step towards note", async ({
@@ -1341,7 +1343,7 @@ test.describe("Tasks - Goal/Project Origin", () => {
     await expect(page.locator(".edit-modal__origin")).toHaveText(
       "From project Automated Stock Market",
     );
-    await expect(page.getByPlaceholder("Add notes…")).toHaveValue("");
+    await expect(page.getByPlaceholder("Add notes…")).toHaveText("");
   });
 
   test("should show no origin, and keep the notes, under other headers", async ({
@@ -1363,7 +1365,7 @@ test.describe("Tasks - Goal/Project Origin", () => {
 
     await task.getByTitle("Edit notes").click();
     await expect(page.locator(".edit-modal__origin")).toHaveCount(0);
-    await expect(page.getByPlaceholder("Add notes…")).toHaveValue(
+    await expect(page.getByPlaceholder("Add notes…")).toHaveText(
       'Step towards "something"',
     );
   });
@@ -1402,5 +1404,127 @@ test.describe("Tasks - Row Layout", () => {
     await expect(noted.locator(".task-card__notes-text")).toHaveText(
       "Bring the charger",
     );
+  });
+});
+
+test.describe("Tasks - Notes Formatting", () => {
+  test("should bold and underline selected notes text when adding a task", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await page.reload();
+    await waitForPageLoad(page);
+
+    await page
+      .locator(".readme-section", { hasText: "Work" })
+      .getByTitle("Add task")
+      .click();
+    await page.getByPlaceholder("Task name…").fill("Write report");
+    const notes = page.getByPlaceholder("Notes (optional)…");
+    await notes.fill("Ship the report today");
+
+    await selectTextIn(notes, "report");
+    await page.getByRole("button", { name: "Bold", exact: true }).click();
+    await selectTextIn(notes, "today");
+    await page.getByRole("button", { name: "Underline", exact: true }).click();
+    await expect(notes.locator("b")).toHaveText("report");
+    await expect(notes.locator("u")).toHaveText("today");
+
+    await page.getByRole("button", { name: "Add task", exact: true }).click();
+
+    // The card shows the styles, and the plain text reads as before
+    const notesText = getTask(page, "Write report").locator(
+      ".task-card__notes-text",
+    );
+    await expect(notesText).toHaveText("Ship the report today");
+    await expect(notesText.locator("b")).toHaveText("report");
+    await expect(notesText.locator("u")).toHaveText("today");
+
+    // Stored as markup, never HTML
+    const tasks = await getTasks(header._id);
+    expect(tasks[0].notes).toBe("Ship the **report** __today__");
+  });
+
+  test("should unmark bold and underline in the edit dialog", async ({ page }) => {
+    const header = await createHeader("Work");
+    await createTask({
+      name: "Write report",
+      headerId: header._id,
+      notes: "**Important** and __later__",
+    });
+    await page.reload();
+    await waitForPageLoad(page);
+
+    await getTask(page, "Write report").getByTitle("Edit notes").click();
+    const notes = page.getByPlaceholder("Add notes…");
+    await expect(notes.locator("b")).toHaveText("Important");
+
+    // The buttons light up for styled text and toggle it off again
+    const bold = page.getByRole("button", { name: "Bold", exact: true });
+    const underline = page.getByRole("button", { name: "Underline", exact: true });
+    await selectTextIn(notes, "Important");
+    await expect(bold).toHaveAttribute("aria-pressed", "true");
+    await bold.click();
+    await expect(bold).toHaveAttribute("aria-pressed", "false");
+    await selectTextIn(notes, "later");
+    await expect(underline).toHaveAttribute("aria-pressed", "true");
+    await underline.click();
+    await expect(notes.locator("b, u")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Save" }).click();
+
+    // The refreshed card has no styled runs left (wait for it before reading the API)
+    await expect(
+      getTask(page, "Write report").locator(".task-card__notes-text b, .task-card__notes-text u"),
+    ).toHaveCount(0);
+    const tasks = await getTasks(header._id);
+    expect(tasks[0].notes).toBe("Important and later");
+  });
+
+  test("should toggle bold and underline with the keyboard shortcuts", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await createTask({ name: "Write report", headerId: header._id, notes: "Plain words" });
+    await page.reload();
+    await waitForPageLoad(page);
+
+    await getTask(page, "Write report").getByTitle("Edit notes").click();
+    const notes = page.getByPlaceholder("Add notes…");
+    await selectTextIn(notes, "Plain");
+    await page.keyboard.press("ControlOrMeta+b");
+    await selectTextIn(notes, "words");
+    await page.keyboard.press("ControlOrMeta+u");
+    await page.getByRole("button", { name: "Save" }).click();
+
+    const notesText = getTask(page, "Write report").locator(".task-card__notes-text");
+    await expect(notesText.locator("b")).toHaveText("Plain");
+    await expect(notesText.locator("u")).toHaveText("words");
+    const tasks = await getTasks(header._id);
+    expect(tasks[0].notes).toBe("**Plain** __words__");
+  });
+
+  test("should keep multi-line notes and escape stored HTML", async ({ page }) => {
+    const header = await createHeader("Work");
+    await createTask({
+      name: "Write report",
+      headerId: header._id,
+      notes: "<img src=x> **one**\ntwo",
+    });
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const notesText = getTask(page, "Write report").locator(".task-card__notes-text");
+    await expect(notesText.locator("img")).toHaveCount(0);
+    await expect(notesText).toContainText("<img src=x>");
+    await expect(notesText.locator("b")).toHaveText("one");
+
+    // Opening and saving without edits leaves the stored text unchanged
+    await getTask(page, "Write report").getByTitle("Edit notes").click();
+    await expect(page.getByPlaceholder("Add notes…").locator("img")).toHaveCount(0);
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.locator(".edit-modal")).toHaveCount(0);
+    const tasks = await getTasks(header._id);
+    expect(tasks[0].notes).toBe("<img src=x> **one**\ntwo");
   });
 });

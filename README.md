@@ -37,7 +37,13 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   — one per day of the fresh start
 - **Headers & Tasks** — create, rename, reorder, and delete headers; add tasks
   with notes and an optional ECD (one-time date, or recurring by day of week /
-  month / year); toggle done, edit, reorder, delete. Deleting an **undone**
+  month / year); toggle done, edit, reorder, delete. **Notes can be styled**:
+  in the add/edit dialogs (and a project task's dialog) select text and press
+  **B** / **U** (or ⌘B / ⌘U) to mark it bold or underlined, and again to
+  unmark it; with nothing selected the next words typed take the style. Notes
+  are stored as the Journal's `**bold**` / `__underline__` markers (never HTML),
+  so Shleeji shows and edits the same formatting, and the task row shows them
+  styled. Deleting an **undone**
   task asks for a reason (required) which is archived and fed to the AI coach
   as an abandonment signal; deleting a done task doesn't ask. **Postponing** a
   dated task (editing it to a later date) offers an optional reason field — a
@@ -270,6 +276,8 @@ src/
 ├── components/
 │   ├── TodayList/             # Today view: flat checkbox + name list of tasks due today/overdue
 │   ├── TaskCard/  HeaderModal/  AddTaskModal/  ConfirmModal/  EditNotesModal/
+│   ├── RichNotesField/        # Task notes editor: contenteditable + Bold / Underline toolbar
+│   ├── FormattedText/         # Renders **bold** / __underline__ markup as elements (notes on cards)
 │   ├── MakeUpModal/           # Confirms a habit make-up (covering a missed day)
 │   ├── AddButton/             # Shared icon-only "+" button (every view's primary action)
 │   ├── Modal/                 # Shared dialog shell (role=dialog, Escape, focus restore, scroll lock)
@@ -292,7 +300,7 @@ src/
 ├── utils/projectSync.ts       # project task ↔ todo sync helpers
 ├── utils/lifeEventSync.ts     # life event ↔ todo sync helpers
 ├── utils/journal.ts           # journal page dates, sections and save body
-├── utils/journalMarkup.ts     # **bold** / __underline__ / ~~strike~~ markers ↔ runs ↔ HTML
+├── utils/journalMarkup.ts     # **bold** / __underline__ / ~~strike~~ markers ↔ runs ↔ HTML (journal + task notes)
 └── utils/oncall.ts            # on-call shift maths, quick-add parser, agenda + gap wording
 ```
 

@@ -56,7 +56,7 @@ These tests verify project creation, priority ordering and deletion.
 - **Steps**: Create a header + linked todo task + project via API; delete the project via UI and confirm
 - **Expected Output**: The confirm message notes "Tasks already added to the todo stay."; the panel returns to the empty state; the todo task still exists
 
-### 3. Projects - Tasks (18 tests)
+### 3. Projects - Tasks (19 tests)
 
 These tests verify project task CRUD, the done/undone and dated/undated barriers, the notes field, and the two-way todo sync.
 
@@ -87,6 +87,12 @@ These tests verify project task CRUD, the done/undone and dated/undated barriers
 - **Description**: A project task carries free-text notes, like a todo task
 - **Steps**: Add an undated task "deploy to cpu" via the panel with notes "use the v2 API key"
 - **Expected Output**: The row shows the notes text under the task name and the project task's `notes` field is persisted
+
+#### Test: "should bold and underline project task notes and mirror the markup"
+
+- **Description**: The project task dialog has the same notes formatting toolbar as the todo; the markup is stored and mirrored as-is
+- **Steps**: Add a dated task "get data from EODHD" with notes "use the v2 API key"; open "Edit task get data from EODHD"; select "v2" and click **Bold**, select "API key" and click **Underline**; Save
+- **Expected Output**: The row's `.projects-panel__task-notes` shows "v2" in `<b>` and "API key" in `<u>`; both the project task's and the linked todo task's `notes` are `use the **v2** __API key__`
 
 #### Test: "should mirror project task notes onto the linked todo task"
 
@@ -267,4 +273,4 @@ _The ordering itself is enforced by the backend (`POST /headers { projectId }` a
 
 ## Summary
 
-Total: **35 tests** across 6 categories, covering the Projects panel toggle, project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.
+Total: **36 tests** across 6 categories, covering the Projects panel toggle, project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel with their bold / underline formatting, and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.

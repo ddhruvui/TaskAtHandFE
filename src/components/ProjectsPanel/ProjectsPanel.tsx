@@ -8,6 +8,7 @@ import { ProjectTaskModal } from "../ProjectTaskModal";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
+import { FormattedText } from "../FormattedText";
 // Task rows reuse the todo's row styling (.task-card*) so the two lists stay
 // visually identical from one source. Imported explicitly rather than relying
 // on TaskCard being mounted elsewhere in the tree.
@@ -548,7 +549,7 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
                         <span className="task-card__meta">
                           {task.notes && (
                             <span className="task-card__notes-text projects-panel__task-notes">
-                              {task.notes}
+                              <FormattedText markup={task.notes} />
                             </span>
                           )}
                         </span>

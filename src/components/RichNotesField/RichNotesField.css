@@ -1,0 +1,80 @@
+/* Task notes editor: label + B / U toolbar row, then the editable box
+   (which carries the shared `.textarea` look). */
+
+.rich-notes__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rich-notes__toolbar {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.rich-notes__format {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+.rich-notes__format:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.rich-notes__format[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.rich-notes__format--bold {
+  font-weight: 700;
+  font-synthesis: weight;
+}
+
+.rich-notes__format--underline {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rich-notes__editor {
+  overflow-y: auto;
+  max-height: 260px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.rich-notes__editor:focus-within {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.rich-notes__editor:empty::before {
+  content: attr(placeholder);
+  color: var(--text-subtle);
+  pointer-events: none;
+}
+
+.rich-notes__editor b,
+.rich-notes__editor strong {
+  font-weight: 700;
+  font-synthesis: weight;
+}
+
+.rich-notes__editor u {
+  text-underline-offset: 2px;
+}
