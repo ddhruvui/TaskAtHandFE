@@ -11,8 +11,12 @@ import { addDaysToDateKey } from "./ecd";
 
 export const MINUTES_PER_DAY = 24 * 60;
 
-type ShiftTimes = Pick<OnCallShift, "start" | "end">;
-type ShiftWhen = Pick<OnCallShift, "date" | "start" | "end">;
+/** Times, plus the days when known — a multi-day shift needs both. */
+type ShiftTimes = Pick<OnCallShift, "start" | "end"> & {
+  date?: string;
+  endDate?: string | null;
+};
+type ShiftWhen = Pick<OnCallShift, "date" | "start" | "end" | "endDate">;
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -27,18 +31,107 @@ export function endMinutes(value: string): number | null {
   return value === "24:00" ? MINUTES_PER_DAY : startMinutes(value);
 }
 
-/** Shift length in minutes; an end at or before the start wraps past midnight. */
+/** Whole days from one "YYYY-MM-DD" key to another (timezone safe). */
+export function daysBetween(from: string, to: string): number {
+  const utc = (key: string) => {
+    const [y, m, d] = key.split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((utc(to) - utc(from)) / 86_400_000);
+}
+
+/**
+ * Shift length in minutes; 0 when it is not a shift. With `date` and
+ * `endDate` it runs across the days between them (and must end after it
+ * starts); without an `endDate` an end at or before the start wraps past
+ * midnight. Mirrors the backend's `shiftMinutes`.
+ */
 export function shiftMinutes(shift: ShiftTimes): number {
   const start = startMinutes(shift.start);
   const end = endMinutes(shift.end);
-  if (start === null || end === null || start === end) return 0;
+  if (start === null || end === null) return 0;
+  if (shift.endDate && shift.date) {
+    const days = daysBetween(shift.date, shift.endDate);
+    return Math.max(0, days * MINUTES_PER_DAY + end - start);
+  }
+  if (start === end) return 0;
   return end > start ? end - start : end + MINUTES_PER_DAY - start;
 }
 
-/** Whether the shift runs into the next calendar day. */
-export function isOvernight(shift: ShiftTimes): boolean {
+/**
+ * The "YYYY-MM-DD" day a shift ends on: its `endDate`, or for a shift stored
+ * without one, `date` (the next day when it runs past midnight).
+ */
+export function shiftEndDate(shift: ShiftWhen): string {
+  if (shift.endDate) return shift.endDate;
+  const start = startMinutes(shift.start);
+  const end = endMinutes(shift.end);
+  return start !== null && end !== null && end <= start
+    ? addDaysToDateKey(shift.date, 1)
+    : shift.date;
+}
+
+/** How many days after its start day a shift ends ("+1", "+3"); a "24:00" end
+    is still its own day. */
+export function extraDays(shift: ShiftTimes): number {
   const start = startMinutes(shift.start) ?? 0;
-  return start + shiftMinutes(shift) > MINUTES_PER_DAY;
+  const minutes = shiftMinutes(shift);
+  if (minutes === 0) return 0;
+  return Math.floor((start + minutes - 1) / MINUTES_PER_DAY);
+}
+
+/** Whether the shift runs into a later calendar day. */
+export function isOvernight(shift: ShiftTimes): boolean {
+  return extraDays(shift) > 0;
+}
+
+/**
+ * The last day of the date range the add/edit form shows for a shift. An
+ * overnight shift (ending the next morning, before its start time) reads as
+ * one day — its times already say it runs past midnight.
+ */
+export function rangeEndOf(shift: ShiftWhen): string {
+  const endDay = shiftEndDate(shift);
+  const start = startMinutes(shift.start);
+  const end = endMinutes(shift.end);
+  if (
+    endDay === addDaysToDateKey(shift.date, 1) &&
+    start !== null &&
+    end !== null &&
+    end < start
+  ) {
+    return shift.date;
+  }
+  return endDay;
+}
+
+/**
+ * The `endDate` to store for a date range picked in the form: the range's
+ * last day, except that a one-day range whose end time comes before its start
+ * time is an overnight shift ending the next morning.
+ */
+export function endDateFor(
+  date: string,
+  rangeEnd: string,
+  start: string,
+  end: string,
+): string {
+  if (rangeEnd > date) return rangeEnd;
+  const s = startMinutes(start);
+  const e = endMinutes(end);
+  return s !== null && e !== null && e < s ? addDaysToDateKey(date, 1) : date;
+}
+
+/**
+ * Where a copy of a shift starts in the add form: the day after the copied
+ * shift's date range, keeping its length in days — a one-day shift moves to
+ * the next day, a Fri–Sun one to Mon–Wed.
+ */
+export function copyRange(shift: ShiftWhen): { date: string; rangeEnd: string } {
+  const last = rangeEndOf(shift);
+  const span = daysBetween(shift.date, last);
+  const date = addDaysToDateKey(last, 1);
+  return { date, rangeEnd: addDaysToDateKey(date, span) };
 }
 
 /** The local Date a shift starts. */
@@ -92,6 +185,20 @@ export function formatDuration(minutes: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
+/**
+ * When a running shift ends, as the "on call now" banner words it: just the
+ * time ("22:00", "midnight") when that is today, else the day too
+ * ("Tomorrow 06:00", "Mon 12/21 09:00").
+ */
+export function untilLabel(shift: ShiftWhen, now: Date): string {
+  const end = shiftEnd(shift);
+  const lastMinute = new Date(end.getTime() - 60_000);
+  if (dateKeyOf(lastMinute) === dateKeyOf(now)) {
+    return shift.end === "24:00" ? "midnight" : shift.end;
+  }
+  return formatMoment(end, now);
+}
+
 /** Minutes from `now` until a shift ends (floored at 0). */
 export function minutesLeft(shift: ShiftWhen, now: Date): number {
   return Math.max(
@@ -114,55 +221,65 @@ export function dateKeyOf(date: Date): string {
 
 export interface QuickShift {
   date: string;
+  /** The last day of the range typed ("12/18-12/21 …"), else `date`. */
+  rangeEnd: string;
   start: string;
   end: string;
   type: OnCallType;
 }
 
 const QUICK_PATTERN =
-  /^(\d{1,2})\/(\d{1,2})\s+(\d{1,2})(?::(\d{2}))?\s*-\s*(\d{1,2})(?::(\d{2}))?(?:\s+(p|primary|s|sec|secondary))?$/i;
+  /^(\d{1,2})\/(\d{1,2})(?:\s*-\s*(\d{1,2})\/(\d{1,2}))?\s+(\d{1,2})(?::(\d{2}))?\s*-\s*(\d{1,2})(?::(\d{2}))?(?:\s+(p|primary|s|sec|secondary))?$/i;
+
+/** The first M/D on or after a "YYYY-MM-DD" key, or null for e.g. 2/30. */
+function nextOccurrence(month: number, day: number, from: string): string | null {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  let year = Number(from.slice(0, 4));
+  for (let i = 0; i < 2; i++, year++) {
+    const candidate = new Date(year, month - 1, day);
+    if (candidate.getMonth() !== month - 1) return null;
+    if (dateKeyOf(candidate) >= from) return dateKeyOf(candidate);
+  }
+  return null;
+}
 
 /**
- * Parse the quick-add shorthand: "11/16 9-22", "11/12 22:30-6", "11/16 9-22 s".
+ * Parse the quick-add shorthand: "11/16 9-22", "11/12 22:30-6", "11/16 9-22 s",
+ * or a multi-day shift "12/18-12/21 18-9" (Fri 18:00 → Mon 09:00).
  *
  * Month/day with no year picks the next occurrence on or after yesterday
- * (yesterday so an overnight shift that started then can still be logged).
- * Hours are 0–24; "24" is only an end. A trailing `s`/`sec`/`secondary` makes
- * it secondary; anything else is primary.
+ * (yesterday so an overnight shift that started then can still be logged); a
+ * range's second day is the next occurrence on or after the first. Hours are
+ * 0–24; "24" is only an end. A trailing `s`/`sec`/`secondary` makes it
+ * secondary; anything else is primary.
  *
- * @returns the shift, or null when the text doesn't parse or the times are equal
+ * @returns the shift, or null when the text doesn't parse or it never runs
  */
 export function parseQuickAdd(text: string, now: Date): QuickShift | null {
   const match = QUICK_PATTERN.exec(text.trim());
   if (!match) return null;
-  const [, mo, d, sh, sm = "0", eh, em = "0", kind] = match;
-  const month = Number(mo);
-  const day = Number(d);
+  const [, mo, d, mo2, d2, sh, sm = "0", eh, em = "0", kind] = match;
   const startH = Number(sh);
   const endH = Number(eh);
   const startM = Number(sm);
   const endM = Number(em);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
   if (startH > 23 || startM > 59 || endM > 59) return null;
   if (endH > 24 || (endH === 24 && endM !== 0)) return null;
 
   const yesterday = addDaysToDateKey(dateKeyOf(now), -1);
-  let year = now.getFullYear();
-  let candidate = new Date(year, month - 1, day);
-  if (candidate.getMonth() !== month - 1) return null; // e.g. 2/30
-  if (dateKeyOf(candidate) < yesterday) {
-    year += 1;
-    candidate = new Date(year, month - 1, day);
-    if (candidate.getMonth() !== month - 1) return null;
-  }
+  const date = nextOccurrence(Number(mo), Number(d), yesterday);
+  if (!date) return null;
+  const rangeEnd = mo2 ? nextOccurrence(Number(mo2), Number(d2), date) : date;
+  if (!rangeEnd) return null;
 
   const start = toTime(startH * 60 + startM);
   const end = toTime(endH * 60 + endM);
-  if (shiftMinutes({ start, end }) === 0) return null;
+  const endDate = endDateFor(date, rangeEnd, start, end);
+  if (shiftMinutes({ date, endDate, start, end }) === 0) return null;
 
   const type: OnCallType =
     kind && kind.toLowerCase().startsWith("s") ? "secondary" : "primary";
-  return { date: dateKeyOf(candidate), start, end, type };
+  return { date, rangeEnd, start, end, type };
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

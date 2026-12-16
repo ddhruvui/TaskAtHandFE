@@ -251,6 +251,7 @@ export async function cleanOnCall() {
 /** Create an on-call shift via API. `type` defaults to primary server-side. */
 export async function createOnCall(body: {
   date: string;
+  endDate?: string | null;
   start: string;
   end: string;
   type?: "primary" | "secondary";

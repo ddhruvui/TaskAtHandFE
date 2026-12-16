@@ -34,7 +34,12 @@ import * as tasksApi from "./api/tasks";
 import * as vacationsApi from "./api/vacations";
 import * as onCallApi from "./api/oncall";
 import * as restartApi from "./api/restart";
-import { activeShift, formatDuration, minutesLeft } from "./utils/oncall";
+import {
+  activeShift,
+  formatSpan,
+  minutesLeft,
+  untilLabel,
+} from "./utils/oncall";
 import { getEcdDateKey, formatDateKey, todayDateKey } from "./utils/ecd";
 import { todayTasks } from "./utils/today";
 import { restartBanner } from "./utils/restart";
@@ -1191,9 +1196,8 @@ function App() {
                   {currentShift.type === "primary" ? "Primary" : "Secondary"} on
                   call now
                 </strong>{" "}
-                · until{" "}
-                {currentShift.end === "24:00" ? "midnight" : currentShift.end} ·{" "}
-                {formatDuration(minutesLeft(currentShift, clock))} left
+                · until {untilLabel(currentShift, clock)} ·{" "}
+                {formatSpan(minutesLeft(currentShift, clock))} left
               </span>
               {activePanel !== "oncall" && (
                 <button

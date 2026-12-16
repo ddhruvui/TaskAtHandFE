@@ -99,6 +99,13 @@
   box-shadow: inset 0 0 0 1.5px var(--accent-soft);
 }
 
+/* The other days of a multi-day range (on-call): tinted, not selected */
+.ecd-calendar__day--in-range,
+.ecd-calendar__day--in-range:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
 .ecd-calendar__day--selected,
 .ecd-calendar__day--selected:hover {
   background: var(--accent);

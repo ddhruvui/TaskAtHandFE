@@ -199,15 +199,20 @@ Validates the ECD utility functions with a fixed fake system time (40 tests):
 
 ### `src/utils/oncall.test.ts`
 
-Validates on-call shift maths, the quick-add parser and the on-call agenda (shifts with the "Not on call" gaps between them) against a fixed "now" (Mon Nov 9 2026, 17:48 local) (20 tests):
+Validates on-call shift maths (one-day, overnight and multi-day shifts), the quick-add parser and the on-call agenda (shifts with the "Not on call" gaps between them) against a fixed "now" (Mon Nov 9 2026, 17:48 local) (27 tests):
 
 | Function | Coverage |
 | --- | --- |
 | `shiftMinutes` / `isOvernight` / `shiftEnd` | same-day, overnight, `24:00` and empty shifts; an overnight end lands on the next local day |
 | `isActive` / `isEnded` / `minutesLeft` | a running shift and its time left; an ended shift; yesterday's overnight shift survives until 06:00 |
+| `shiftMinutes` / `extraDays` / `shiftEndDate` with an `endDate` | Fri 18:00 → Mon 09:00 runs 2d 15h and ends 3 days later; a same-day `endDate` never wraps; a shift stored without one keeps the overnight rule (end day across New Year; `24:00` stays on its day) |
+| `rangeEndOf` / `endDateFor` | the form's date range for a shift (an overnight shift reads as one day; a 24h shift as two) and the `endDate` a picked range stores |
+| `copyRange` / `daysBetween` | a copy starts the day after the copied range and keeps its length in days |
+| `untilLabel` | the banner's end: `22:00`, `midnight`, `Tomorrow 06:00`, `Thu 11/12 09:00` for a multi-day shift |
+| multi-day `isActive` / `minutesLeft` | a shift that started days ago is on now, with its time left |
 | `upcomingShifts` / `activeShift` | ended shifts dropped, start order; primary wins when two run at once |
 | `formatDuration` | `13h`, `8h 30m`, `45m` |
-| `parseQuickAdd` | `11/16 9-22` → primary; minutes, overnight, `24` end; `s`/`sec`/`secondary` suffix; year roll-over (yesterday kept); malformed/impossible/equal-time input → null |
+| `parseQuickAdd` | `11/16 9-22` → primary; minutes, overnight, `24` end; `s`/`sec`/`secondary` suffix; year roll-over (yesterday kept); a range `12/18-12/21 18-9` (also across New Year); malformed/impossible/equal-time input → null |
 | `formatSpan` / `formatMoment` | spans of a day or more as `7d 11h` / `1d`; moments as `Today 22:00`, `Tomorrow 09:00`, `Tue 11/24 09:00`, `/YY` outside the current year |
 | `onCallAgenda` | empty with nothing upcoming; a "now" gap when not on call, then the gap between shifts (Mon 11/16 22:00 → Tue 11/24 09:00 = 7d 11h) and `freeAfter`; no "now" gap while a shift runs; back-to-back and overlapping shifts are one stretch of cover; a gap is measured from the end of the longest cover, not the last shift |
 

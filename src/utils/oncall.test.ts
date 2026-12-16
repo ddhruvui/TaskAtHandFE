@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   activeShift,
+  copyRange,
+  daysBetween,
+  endDateFor,
+  extraDays,
+  rangeEndOf,
+  shiftEndDate,
+  untilLabel,
   formatDuration,
   formatMoment,
   formatSpan,
@@ -57,6 +64,77 @@ describe("shift arithmetic", () => {
     expect(isEnded(overnight, new Date(2026, 10, 9, 6, 0))).toBe(true);
   });
 
+  it("measures a multi-day shift across the days to its endDate", () => {
+    const weekend = { date: "2026-12-18", endDate: "2026-12-21", start: "18:00", end: "09:00" };
+    expect(shiftMinutes(weekend)).toBe(3 * 1440 - 540);
+    expect(extraDays(weekend)).toBe(3);
+    expect(shiftEndDate(weekend)).toBe("2026-12-21");
+    const end = shiftEnd(weekend);
+    expect([end.getDate(), end.getHours()]).toEqual([21, 9]);
+    // With an endDate on the same day there is no wrap past midnight
+    expect(
+      shiftMinutes({ date: "2026-12-18", endDate: "2026-12-18", start: "22:00", end: "06:00" }),
+    ).toBe(0);
+  });
+
+  it("reads the end day of a shift stored without an endDate", () => {
+    expect(shiftEndDate(shift("2026-11-12", "09:00", "22:00"))).toBe("2026-11-12");
+    expect(shiftEndDate(shift("2026-12-31", "22:00", "06:00"))).toBe("2027-01-01");
+    expect(shiftEndDate(shift("2026-11-12", "09:00", "24:00"))).toBe("2026-11-12");
+    expect(extraDays({ start: "09:00", end: "24:00" })).toBe(0);
+  });
+
+  it("maps a shift to the form's date range and back", () => {
+    // An overnight shift reads as one day; its times say it runs past midnight
+    expect(rangeEndOf(shift("2026-11-12", "22:00", "06:00"))).toBe("2026-11-12");
+    expect(
+      rangeEndOf({ date: "2026-11-12", endDate: "2026-11-13", start: "22:00", end: "06:00" }),
+    ).toBe("2026-11-12");
+    // A 24h shift (same time the next day) is a two-day range
+    expect(
+      rangeEndOf({ date: "2026-11-12", endDate: "2026-11-13", start: "09:00", end: "09:00" }),
+    ).toBe("2026-11-13");
+    expect(
+      rangeEndOf({ date: "2026-12-18", endDate: "2026-12-21", start: "18:00", end: "09:00" }),
+    ).toBe("2026-12-21");
+
+    expect(endDateFor("2026-11-12", "2026-11-12", "22:00", "06:00")).toBe("2026-11-13");
+    expect(endDateFor("2026-11-12", "2026-11-12", "09:00", "22:00")).toBe("2026-11-12");
+    expect(endDateFor("2026-11-12", "2026-11-12", "09:00", "09:00")).toBe("2026-11-12");
+    expect(endDateFor("2026-12-18", "2026-12-21", "18:00", "09:00")).toBe("2026-12-21");
+  });
+
+  it("starts a copy the day after the copied range, keeping its length", () => {
+    expect(copyRange(shift("2026-11-12", "22:00", "06:00"))).toEqual({
+      date: "2026-11-13",
+      rangeEnd: "2026-11-13",
+    });
+    expect(
+      copyRange({ date: "2026-12-18", endDate: "2026-12-20", start: "09:00", end: "22:00" }),
+    ).toEqual({ date: "2026-12-21", rangeEnd: "2026-12-23" });
+    expect(daysBetween("2026-12-30", "2027-01-02")).toBe(3);
+  });
+
+  it("words when a running shift ends: time today, with the day otherwise", () => {
+    expect(untilLabel(shift("2026-11-09", "09:00", "22:00"), NOW)).toBe("22:00");
+    expect(untilLabel(shift("2026-11-09", "09:00", "24:00"), NOW)).toBe("midnight");
+    expect(untilLabel(shift("2026-11-09", "17:00", "06:00"), NOW)).toBe(
+      "Tomorrow 06:00",
+    );
+    expect(
+      untilLabel(
+        { date: "2026-11-07", endDate: "2026-11-12", start: "18:00", end: "09:00" },
+        NOW,
+      ),
+    ).toBe("Thu 11/12 09:00");
+  });
+
+  it("keeps a multi-day shift that started days ago running until its end", () => {
+    const week = { date: "2026-11-05", endDate: "2026-11-10", start: "18:00", end: "09:00" };
+    expect(isActive(week, NOW)).toBe(true);
+    expect(minutesLeft(week, NOW)).toBe(15 * 60 + 12);
+  });
+
   it("upcomingShifts drops ended shifts and sorts by start", () => {
     const list = [
       shift("2026-11-16", "09:00", "22:00"),
@@ -89,6 +167,7 @@ describe("parseQuickAdd", () => {
   it("parses the user's shorthand as a primary shift", () => {
     expect(parseQuickAdd("11/16 9-22", NOW)).toEqual({
       date: "2026-11-16",
+      rangeEnd: "2026-11-16",
       start: "09:00",
       end: "22:00",
       type: "primary",
@@ -116,6 +195,23 @@ describe("parseQuickAdd", () => {
     expect(parseQuickAdd("1/5 9-17", NOW)?.date).toBe("2027-01-05");
     expect(parseQuickAdd("11/8 22-6", NOW)?.date).toBe("2026-11-08");
     expect(parseQuickAdd("11/7 9-17", NOW)?.date).toBe("2027-11-07");
+  });
+
+  it("parses a range of days as one multi-day shift", () => {
+    expect(parseQuickAdd("12/18-12/21 18-9", NOW)).toEqual({
+      date: "2026-12-18",
+      rangeEnd: "2026-12-21",
+      start: "18:00",
+      end: "09:00",
+      type: "primary",
+    });
+    // Same times on both days is fine once it spans days
+    expect(parseQuickAdd("11/20 - 11/22 9-9 s", NOW)).toMatchObject({
+      rangeEnd: "2026-11-22",
+      type: "secondary",
+    });
+    // The second day rolls into the next year when it comes first
+    expect(parseQuickAdd("12/30-1/2 9-17", NOW)?.rangeEnd).toBe("2027-01-02");
   });
 
   it("rejects malformed input, impossible dates and equal times", () => {

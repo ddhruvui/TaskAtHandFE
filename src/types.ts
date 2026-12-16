@@ -187,9 +187,15 @@ export type OnCallType = "primary" | "secondary";
  */
 export interface OnCallShift {
   _id: string;
-  date: string; // "YYYY-MM-DD"
+  date: string; // "YYYY-MM-DD" — the day it starts
   start: string; // "HH:mm", 00:00–23:59
-  end: string; // "HH:mm", 00:00–24:00
+  end: string; // "HH:mm", 00:00–24:00, on endDate
+  /**
+   * "YYYY-MM-DD" day it ends — one continuous shift may span days. null (or
+   * absent) on shifts stored before multi-day shifts: they end on `date`, or
+   * the next day when end ≤ start. Read it through `shiftEndDate`.
+   */
+  endDate?: string | null;
   type: OnCallType;
   note: string;
   createdAt: string;

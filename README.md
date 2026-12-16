@@ -223,20 +223,28 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
 - **On-call view** — on-call shifts (date, start–end, primary or secondary),
   **recorded separately: they never change a task**. One agenda of the upcoming
   shifts (edit/copy/delete on hover, **primary with a solid red edge, secondary a
-  dashed one**, overnight shifts marked "+1") with the **off-call gaps spelled
+  dashed one**, shifts that end on a later day marked "+1", "+3" …) with the
+  **off-call gaps spelled
   out between them** — "Not on call from Mon 11/16 22:00 to Tue 11/24 09:00 ·
   7d 11h" — instead of paging week by week. Back-to-back or overlapping shifts
   count as one stretch of cover; when you're free right now it opens with
-  "Not on call now · until …", and it ends with "Nothing scheduled after …". The add dialog takes the shorthand
+  "Not on call now · until …", and it ends with "Nothing scheduled after …".
+  **A shift can span days** — one continuous shift such as Fri 18:00 → Mon
+  09:00: the dialog's **Starts** / **Ends** buttons choose which day the
+  calendar sets (a new start moves the whole shift and keeps its length; a
+  later end makes it multi-day, with the days between tinted), and the row
+  shows "Fri, Dec 18 → Mon, Dec 21 · 2d 15h". The add dialog takes the shorthand
   `11/16 9-22` (add `s` for secondary; `22-6` runs past midnight; `24` is a
-  legal end) and fills the date/time fields, which stay editable; Primary is
-  the default. **Copy** on a shift opens the add dialog with its start/end,
-  type and note already filled in and the date set to the next day — pick
-  the new date and Add to replicate the shift. Overlapping shifts are
+  legal end; `12/18-12/21 18-9` for several days) and fills the date/time
+  fields, which stay editable; Primary is the default. **Copy** on a shift opens the add dialog with its start/end,
+  type and note already filled in and the date set to the day after it (a
+  multi-day shift keeps its length) — pick the new date and Add to replicate
+  the shift. Overlapping shifts are
   rejected by the backend. Ended shifts
   disappear on your clock the minute they end, and the backend cron deletes
-  them overnight — there is no past list. **A running shift shows an "on call
-  now · Xh left" banner in every view.**
+  them overnight (a multi-day shift is kept while it runs) — there is no past
+  list. **A running shift shows an "on call now · until … · Xh left" banner in
+  every view** (with the day when it ends on another one).
 - **Insights view** — powered by the backend's archive and insights endpoints:
   - Habit cards: completion %, current/best streak, the **all-time** number of
     times the habit has been done, and a dot row of recent scheduled days

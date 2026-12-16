@@ -9,12 +9,13 @@ import { Icon } from "../Icon";
 import { formatDateKey } from "../../utils/ecd";
 import {
   dateKeyOf,
-  formatDuration,
+  extraDays,
   formatMoment,
   formatSpan,
   isActive,
-  isOvernight,
   onCallAgenda,
+  rangeEndOf,
+  shiftEndDate,
   shiftMinutes,
 } from "../../utils/oncall";
 import "./OnCallPanel.css";
@@ -147,7 +148,7 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
           </div>
           {shiftItems.length > 0 && (
             <span className="oncall-panel__totals">
-              {formatDuration(totalMinutes)} on call
+              {formatSpan(totalMinutes)} on call
             </span>
           )}
         </div>
@@ -187,6 +188,8 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
               }
               const { shift } = item;
               const active = isActive(shift, now);
+              const plusDays = extraDays(shift);
+              const multiDay = rangeEndOf(shift) > shift.date;
               return (
                 <li
                   key={shift._id}
@@ -196,8 +199,14 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
                     <div className="oncall-panel__line">
                       <span className="oncall-panel__times">
                         {shift.start} – {shift.end}
-                        {isOvernight(shift) && (
-                          <span className="oncall-panel__plus1"> +1</span>
+                        {plusDays > 0 && (
+                          <span
+                            className="oncall-panel__plus1"
+                            title={`Ends ${plusDays === 1 ? "the next day" : `${plusDays} days later`}`}
+                          >
+                            {" "}
+                            +{plusDays}
+                          </span>
                         )}
                       </span>
                       {shift.type === "secondary" && (
@@ -217,8 +226,11 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
                     </div>
                     <span className="oncall-panel__meta">
                       {shift.date === today ? "Today · " : ""}
-                      {formatDateKey(shift.date)} ·{" "}
-                      {formatDuration(shiftMinutes(shift))}
+                      {formatDateKey(shift.date)}
+                      {multiDay
+                        ? ` → ${formatDateKey(shiftEndDate(shift))}`
+                        : ""}{" "}
+                      · {formatSpan(shiftMinutes(shift))}
                       {shift.note ? ` · ${shift.note}` : ""}
                     </span>
                   </div>
@@ -271,7 +283,11 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
       )}
       {deleteTarget && (
         <ConfirmModal
-          message={`Delete the ${deleteTarget.type} on-call shift on ${formatDateKey(deleteTarget.date)} (${deleteTarget.start}–${deleteTarget.end})?`}
+          message={
+            rangeEndOf(deleteTarget) > deleteTarget.date
+              ? `Delete the ${deleteTarget.type} on-call shift from ${formatDateKey(deleteTarget.date)} ${deleteTarget.start} to ${formatDateKey(shiftEndDate(deleteTarget))} ${deleteTarget.end}?`
+              : `Delete the ${deleteTarget.type} on-call shift on ${formatDateKey(deleteTarget.date)} (${deleteTarget.start}–${deleteTarget.end})?`
+          }
           onConfirm={handleDelete}
           onCancel={() => setDeleteTarget(null)}
         />
