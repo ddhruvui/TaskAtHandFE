@@ -490,8 +490,8 @@ test.describe("Projects - Tasks", () => {
     );
     // Done task re-sorted to the bottom of the project
     await expect(page.locator(".projects-panel__task-name")).toHaveText([
-      "get data from Nasdaq",
-      "get data from EODHD",
+      /^get data from Nasdaq( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,
     ]);
   });
 
@@ -509,9 +509,9 @@ test.describe("Projects - Tasks", () => {
       .getByRole("button", { name: "Move task get data from Nasdaq up" })
       .click();
     await expect(page.locator(".projects-panel__task-name")).toHaveText([
-      "get data from Nasdaq",
-      "get data from EODHD",
-      "deploy to cpu",
+      /^get data from Nasdaq( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^deploy to cpu( \(\d+\/\d+(\/\d+)?\))?$/,
     ]);
 
     // The last undone task cannot move down into the done zone,
@@ -545,9 +545,9 @@ test.describe("Projects - Tasks", () => {
     await openProjectsView(page);
 
     await expect(page.locator(".projects-panel__task-name")).toHaveText([
-      "get data from EODHD",
-      "deploy to cpu",
-      "write the README",
+      /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^deploy to cpu( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^write the README( \(\d+\/\d+(\/\d+)?\))?$/,
     ]);
   });
 
@@ -580,10 +580,10 @@ test.describe("Projects - Tasks", () => {
       .getByRole("button", { name: "Move task get data from Nasdaq up" })
       .click();
     await expect(page.locator(".projects-panel__task-name")).toHaveText([
-      "get data from Nasdaq",
-      "get data from EODHD",
-      "deploy to cpu",
-      "write the README",
+      /^get data from Nasdaq( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^deploy to cpu( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^write the README( \(\d+\/\d+(\/\d+)?\))?$/,
     ]);
 
     // …but the last dated task can't move down into the undated zone,
@@ -618,9 +618,9 @@ test.describe("Projects - Tasks", () => {
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect(page.locator(".projects-panel__task-name")).toHaveText([
-      "deploy to cpu",
-      "get data from EODHD",
-      "get data from Nasdaq",
+      /^deploy to cpu( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^get data from Nasdaq( \(\d+\/\d+(\/\d+)?\))?$/,
     ]);
   });
 
@@ -652,9 +652,9 @@ test.describe("Projects - Tasks", () => {
     // undated group, so it keeps its position relative to "deploy to cpu"
     // rather than being pushed to the end of the list.
     await expect(page.locator(".projects-panel__task-name")).toHaveText([
-      "get data from Nasdaq",
-      "get data from EODHD",
-      "deploy to cpu",
+      /^get data from Nasdaq( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^deploy to cpu( \(\d+\/\d+(\/\d+)?\))?$/,
     ]);
     // Losing the date also removed its todo entry
     await expect
@@ -881,8 +881,8 @@ test.describe("Projects - Todo edit & order sync", () => {
       .getByRole("button", { name: "Move task get data from Nasdaq up" })
       .click();
     await expect(page.locator(".projects-panel__task-name")).toHaveText([
-      "get data from Nasdaq",
-      "get data from EODHD",
+      /^get data from Nasdaq( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,
     ]);
 
     // The linked todo tasks swapped priorities too

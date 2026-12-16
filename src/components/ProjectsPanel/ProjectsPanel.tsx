@@ -31,7 +31,7 @@ function sameMoveGroup(a: ProjectTask, b: ProjectTask): boolean {
 /** `MM/DD` like the todo's date display; adds `/YY` when not the current year. */
 function formatTaskDate(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
-  const label = `${String(m).padStart(2, "0")}/${String(d).padStart(2, "0")}`;
+  const label = `${m}/${d}`;
   return y === new Date().getFullYear()
     ? label
     : `${label}/${String(y % 100).padStart(2, "0")}`;
@@ -532,26 +532,20 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
                           className={`task-card__name projects-panel__task-name${task.done ? " task-card__name--done" : ""}`}
                         >
                           {task.name}
-                        </span>
-                        <span className="task-card__meta">
-                          {/* Same chip the todo uses for the ECD; only a
-                              dated task carries the panel's date hook. */}
-                          {task.date ? (
+                          {task.date && (
                             <span
-                              className="task-card__ecd projects-panel__task-date"
+                              className="projects-panel__task-date"
                               title={
                                 task.done
                                   ? `Was due ${task.date}`
                                   : `In the todo under "${project.name}" — due ${task.date}`
                               }
                             >
-                              {formatTaskDate(task.date)}
-                            </span>
-                          ) : (
-                            <span className="task-card__ecd task-card__ecd--none">
-                              No date
+                              {` (${formatTaskDate(task.date)})`}
                             </span>
                           )}
+                        </span>
+                        <span className="task-card__meta">
                           {task.notes && (
                             <span className="task-card__notes-text projects-panel__task-notes">
                               {task.notes}
