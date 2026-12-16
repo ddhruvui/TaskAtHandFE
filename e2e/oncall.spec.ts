@@ -230,6 +230,86 @@ test.describe("On-call view", () => {
     );
   });
 
+  test("copies a shift's hours, type and note to the next day", async ({
+    page,
+  }) => {
+    const day = dateKey(6);
+    const next = dateKey(7);
+    await createOnCall({
+      date: day,
+      start: "09:00",
+      end: "22:00",
+      type: "secondary",
+      note: "handover",
+    });
+    await openOnCallView(page);
+    await page
+      .getByRole("button", { name: `Copy on-call shift ${day} 09:00` })
+      .click();
+
+    const modal = page.locator(".oncall-modal");
+    await expect(modal.locator(".oncall-modal__title")).toHaveText(
+      "Add On-call Shift",
+    );
+    await expect(modal.locator(".oncall-modal__copied")).toContainText(
+      "pick the new date",
+    );
+    await expect(modal.locator(".ecd-calendar__day--selected")).toHaveText(
+      String(Number(next.slice(8))),
+    );
+    await expect(modal.getByLabel("Start time")).toHaveValue("09:00");
+    await expect(modal.getByLabel("End time")).toHaveValue("22:00");
+    await expect(modal.getByLabel("Note")).toHaveValue("handover");
+    await expect(modal.getByRole("radio", { name: "Secondary" })).toBeChecked();
+
+    await modal.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    await expect(rows(page)).toHaveCount(2);
+    const all = await getOnCall();
+    const copy = all.find((x: { date: string }) => x.date === next);
+    expect(copy).toMatchObject({
+      start: "09:00",
+      end: "22:00",
+      type: "secondary",
+      note: "handover",
+    });
+  });
+
+  test("a copied shift can go on any date picked in the calendar", async ({
+    page,
+  }) => {
+    const day = dateKey(6);
+    await createOnCall({ date: day, start: "22:00", end: "06:00" });
+    await openOnCallView(page);
+    await page
+      .getByRole("button", { name: `Copy on-call shift ${day} 22:00` })
+      .click();
+
+    // Pick a day two away from the prefilled one, inside the month on show.
+    const prefilled = Number(dateKey(7).slice(8));
+    const offset = prefilled <= 26 ? 9 : 5;
+    const target = dateKey(offset);
+    await page
+      .locator(".oncall-modal .ecd-calendar__day", {
+        hasText: new RegExp(`^${Number(target.slice(8))}$`),
+      })
+      .click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+
+    await expect(rows(page)).toHaveCount(2);
+    const all = await getOnCall();
+    expect(all.find((x: { date: string }) => x.date === target)).toMatchObject({
+      start: "22:00",
+      end: "06:00",
+      type: "primary",
+    });
+    // The original is untouched.
+    expect(all.find((x: { date: string }) => x.date === day)).toMatchObject({
+      start: "22:00",
+      end: "06:00",
+    });
+  });
+
   test("deletes a shift after confirming", async ({ page }) => {
     const day = dateKey(6);
     await createOnCall({ date: day, start: "09:00", end: "22:00" });

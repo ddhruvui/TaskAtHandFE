@@ -12,7 +12,7 @@ The view is one **agenda** of upcoming shifts with the off-call gaps between the
 
 ## Purpose
 
-These tests verify that users can open the On-call view, add shifts with the quick-add shorthand (primary by default, secondary with `s`), see overnight shifts marked "+1", read the off-call gaps between shifts, get the backend's overlap rejection surfaced, edit and delete shifts, see a running shift from every view, and that none of this ever touches the todo.
+These tests verify that users can open the On-call view, add shifts with the quick-add shorthand (primary by default, secondary with `s`), see overnight shifts marked "+1", read the off-call gaps between shifts, get the backend's overlap rejection surfaced, edit, copy and delete shifts, see a running shift from every view, and that none of this ever touches the todo.
 
 ---
 
@@ -84,7 +84,7 @@ These tests verify that users can open the On-call view, add shifts with the qui
 - **Steps**: Create a shift, open the view
 - **Expected Output**: No "Next week" / "Previous week" buttons
 
-### 4. Validation, editing and deleting (3 tests)
+### 4. Validation, editing, copying and deleting (5 tests)
 
 #### Test: "shows an overlap error from the server"
 
@@ -97,6 +97,21 @@ These tests verify that users can open the On-call view, add shifts with the qui
 - **Description**: A primary shift can be switched to secondary
 - **Steps**: Click the shift's edit button, choose Secondary, click Save
 - **Expected Output**: The row now carries the secondary class
+
+#### Test: "copies a shift's hours, type and note to the next day"
+
+- **Description**: Copy opens the add dialog prefilled from the shift, dated the following day
+- **Steps**: Create a secondary 09:00–22:00 shift with note "handover" 6 days out via API; open the view; click the shift's "Copy on-call shift …" button; click Add
+- **Expected Output**:
+  - The dialog is titled "Add On-call Shift" with a "Same hours as the … shift — pick the new date" hint
+  - The calendar's selected day is the next day; Start is 09:00, End 22:00, Note "handover", and Secondary is checked
+  - After Add, two rows show and the API has a shift on the next day with the same start, end, type and note
+
+#### Test: "a copied shift can go on any date picked in the calendar"
+
+- **Description**: The prefilled date is only a starting point
+- **Steps**: Create an overnight 22:00–06:00 primary shift 6 days out; copy it; click another day in the dialog's calendar (in the month on show); Add
+- **Expected Output**: Two rows show; the API has the copy on the picked date with 22:00–06:00 primary, and the original shift is unchanged
 
 #### Test: "deletes a shift after confirming"
 
@@ -122,14 +137,14 @@ These tests verify that users can open the On-call view, add shifts with the qui
 
 ## Summary
 
-These 15 tests verify that:
+These 17 tests verify that:
 
 1. ✅ The On-call view toggles like every other panel and shows a helpful empty state
 2. ✅ The quick-add shorthand creates a **primary** shift by default and a **secondary** one with `s`
 3. ✅ Overnight shifts are one record, marked "+1", ending the next morning
 4. ✅ The agenda spells out the off-call gaps ("Not on call from … to …", with the span), opens with "Not on call now" when free, keeps back-to-back cover unbroken, and has no week paging
 5. ✅ The backend's overlap rejection is shown to the user
-6. ✅ Shifts can be retyped and deleted
+6. ✅ Shifts can be retyped, copied to another date with the same hours, type and note, and deleted
 7. ✅ A running shift is visible from every view
 8. ✅ On-call never changes a task
 

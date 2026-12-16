@@ -11,7 +11,11 @@ import {
   startMinutes,
   endMinutes,
 } from "../../utils/oncall";
-import { formatDateKey, todayDateKey } from "../../utils/ecd";
+import {
+  addDaysToDateKey,
+  formatDateKey,
+  todayDateKey,
+} from "../../utils/ecd";
 import "./OnCallModal.css";
 
 export interface OnCallDraft {
@@ -24,6 +28,11 @@ export interface OnCallDraft {
 
 interface OnCallModalProps {
   shift?: OnCallShift; // If provided, we're editing; otherwise adding
+  /**
+   * Adding a copy of this shift: the form starts with its times, type and
+   * note on the following day, ready for a new date.
+   */
+  copyOf?: OnCallShift;
   onConfirm: (draft: OnCallDraft) => void;
   onCancel: () => void;
 }
@@ -38,15 +47,20 @@ interface OnCallModalProps {
  */
 export default function OnCallModal({
   shift,
+  copyOf,
   onConfirm,
   onCancel,
 }: OnCallModalProps) {
+  const from = shift ?? copyOf;
   const [quick, setQuick] = useState("");
-  const [date, setDate] = useState(shift?.date ?? todayDateKey());
-  const [start, setStart] = useState(shift?.start ?? "09:00");
-  const [end, setEnd] = useState(shift?.end ?? "22:00");
-  const [type, setType] = useState<OnCallType>(shift?.type ?? "primary");
-  const [note, setNote] = useState(shift?.note ?? "");
+  const [date, setDate] = useState(
+    shift?.date ??
+      (copyOf ? addDaysToDateKey(copyOf.date, 1) : todayDateKey()),
+  );
+  const [start, setStart] = useState(from?.start ?? "09:00");
+  const [end, setEnd] = useState(from?.end ?? "22:00");
+  const [type, setType] = useState<OnCallType>(from?.type ?? "primary");
+  const [note, setNote] = useState(from?.note ?? "");
   const [formError, setFormError] = useState<string | null>(null);
   const quickRef = useRef<HTMLInputElement>(null);
 
@@ -103,6 +117,12 @@ export default function OnCallModal({
       <h3 id="oncall-modal-title" className="ui-modal__title oncall-modal__title">
         {shift ? "Edit On-call Shift" : "Add On-call Shift"}
       </h3>
+      {copyOf && !shift && (
+        <p className="field__hint oncall-modal__copied">
+          Same hours as the {formatDateKey(copyOf.date)} shift — pick the new
+          date.
+        </p>
+      )}
 
       <div className="field oncall-modal__quick">
         <label className="field__label oncall-modal__label" htmlFor="oncall-modal-quick">
