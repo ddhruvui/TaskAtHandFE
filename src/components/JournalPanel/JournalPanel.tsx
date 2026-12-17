@@ -20,13 +20,18 @@ import {
   monthBounds,
   pageStamp,
   pageBody,
+  splitIndent,
+  joinIndent,
+  lineMarkers,
+  shiftIndent,
 } from "../../utils/journal";
 import { htmlToMarkup, isBlankMarkup, markupToHtml } from "../../utils/journalMarkup";
 import "./JournalPanel.css";
 
 /* ═══════════════════════════════════════════════════════════════════════
    Journal: one ruled paper page per local day — Habits, Short tasks and
-   Long tasks as "–" pointer lines, then free-form Notes. Every day starts
+   Long tasks as "–" pointer lines (nested lines numbered "1." then "a.",
+   moved in and out with Tab / Shift+Tab), then free-form Notes. Every day starts
    blank; nothing carries over. Lines are contenteditable and stored as
    marked-up text (**bold**, __underline__, ~~strike~~). Edits are kept
    locally and saved after a short pause; turning the page animates a leaf.
@@ -35,6 +40,8 @@ import "./JournalPanel.css";
 interface Line {
   id: string;
   text: string;
+  /** Nesting under the line above: 0 "–", 1 "1.", 2 "a." (see utils/journal) */
+  level: number;
 }
 
 interface PageModel {
@@ -57,10 +64,16 @@ const FORMATS: { cmd: FormatCommand; label: string; letter: string; shortcut: st
 ];
 
 let lineSeq = 0;
-const newLine = (text = ""): Line => ({ id: `jl${++lineSeq}`, text });
+const newLine = (text = "", level = 0): Line => ({ id: `jl${++lineSeq}`, text, level });
 
 function toModel(page: JournalPage): PageModel {
-  const lines = (list: string[]) => (list.length ? list.map((t) => newLine(t)) : [newLine()]);
+  const lines = (list: string[]) =>
+    list.length
+      ? list.map((stored) => {
+          const { level, text } = splitIndent(stored);
+          return newLine(text, level);
+        })
+      : [newLine()];
   return {
     habits: lines(page.habits),
     shortTasks: lines(page.shortTasks),
@@ -72,9 +85,9 @@ function toModel(page: JournalPage): PageModel {
 
 function toBody(model: PageModel) {
   return pageBody({
-    habits: model.habits.map((l) => l.text),
-    shortTasks: model.shortTasks.map((l) => l.text),
-    longTasks: model.longTasks.map((l) => l.text),
+    habits: model.habits.map((l) => joinIndent(l.level, l.text)),
+    shortTasks: model.shortTasks.map((l) => joinIndent(l.level, l.text)),
+    longTasks: model.longTasks.map((l) => joinIndent(l.level, l.text)),
     notes: model.notes,
   });
 }
@@ -116,6 +129,9 @@ interface EditableProps {
   onChange: (text: string) => void;
   onEnter?: () => void;
   onRemoveEmpty?: () => void;
+  /** Tab (1) / Shift+Tab (-1): move the line in or out one level */
+  onIndent?: (delta: 1 | -1) => void;
+  onFocus?: () => void;
 }
 
 function Editable({
@@ -129,6 +145,8 @@ function Editable({
   onChange,
   onEnter,
   onRemoveEmpty,
+  onIndent,
+  onFocus,
 }: EditableProps) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -167,7 +185,10 @@ function Editable({
       return;
     }
     if (multiline || e.nativeEvent.isComposing) return;
-    if (e.key === "Enter") {
+    if (e.key === "Tab" && onIndent && !mod && !e.altKey) {
+      e.preventDefault();
+      onIndent(e.shiftKey ? -1 : 1);
+    } else if (e.key === "Enter") {
       e.preventDefault();
       onEnter?.();
     } else if (e.key === "Backspace" && (ref.current?.textContent ?? "") === "" && onRemoveEmpty) {
@@ -195,6 +216,7 @@ function Editable({
       data-placeholder={placeholder}
       spellCheck={multiline}
       onInput={emit}
+      onFocus={onFocus}
       onKeyDown={onKeyDown}
       onPaste={onPaste}
     />
@@ -214,6 +236,8 @@ interface SheetProps {
   onLineChange?: (sec: JournalSectionKey, id: string, text: string) => void;
   onLineEnter?: (sec: JournalSectionKey, id: string) => void;
   onLineRemove?: (sec: JournalSectionKey, id: string) => void;
+  onLineIndent?: (sec: JournalSectionKey, id: string, delta: 1 | -1) => void;
+  onLineFocus?: (sec: JournalSectionKey, id: string) => void;
   onAddLine?: (sec: JournalSectionKey) => void;
   onNotesChange?: (text: string) => void;
   onTurn?: (days: number) => void;
@@ -232,6 +256,8 @@ function JournalSheet({
   onLineChange,
   onLineEnter,
   onLineRemove,
+  onLineIndent,
+  onLineFocus,
   onAddLine,
   onNotesChange,
   onTurn,
@@ -317,35 +343,55 @@ function JournalSheet({
             </ul>
           </section>
         )}
-        {JOURNAL_SECTIONS.map((section) => (
+        {JOURNAL_SECTIONS.map((section) => {
+          const markers = lineMarkers(page[section.key].map((l) => l.level));
+          return (
           <section key={section.key} className="journal-section" data-section={section.key}>
             <h3 className="journal-section__title">{section.title}</h3>
             <ul className="journal-section__list">
               {page[section.key].map((line, i) => (
-                <li key={line.id} className="journal-line">
+                <li
+                  key={line.id}
+                  className={`journal-line journal-line--level-${line.level}`}
+                  data-level={line.level}
+                  style={{ "--journal-level": line.level } as React.CSSProperties}
+                >
                   <span className="journal-line__dash" aria-hidden="true">
-                    –
+                    {line.level === 0 ? "–" : ""}
                   </span>
-                  {live ? (
-                    <Editable
-                      text={line.text}
-                      className="journal-line__text"
-                      placeholder={i === 0 ? section.placeholder : ""}
-                      label={`${section.title} line ${i + 1}`}
-                      focusRequested={focusId === line.id}
-                      onFocusHandled={onFocusHandled}
-                      onChange={(t) => onLineChange?.(section.key, line.id, t)}
-                      onEnter={() => onLineEnter?.(section.key, line.id)}
-                      onRemoveEmpty={
-                        page[section.key].length > 1 ? () => onLineRemove?.(section.key, line.id) : undefined
-                      }
-                    />
-                  ) : (
-                    <div
-                      className="journal-line__text"
-                      dangerouslySetInnerHTML={{ __html: markupToHtml(line.text) }}
-                    />
-                  )}
+                  <div className="journal-line__body">
+                    {line.level > 0 && (
+                      <span className="journal-line__marker" aria-hidden="true">
+                        {markers[i]}
+                      </span>
+                    )}
+                    {live ? (
+                      <Editable
+                        text={line.text}
+                        className="journal-line__text"
+                        placeholder={i === 0 ? section.placeholder : ""}
+                        label={`${section.title} line ${i + 1}${line.level > 0 ? `, point ${markers[i]}` : ""}`}
+                        focusRequested={focusId === line.id}
+                        onFocusHandled={onFocusHandled}
+                        onFocus={() => onLineFocus?.(section.key, line.id)}
+                        onChange={(t) => onLineChange?.(section.key, line.id, t)}
+                        onEnter={() => onLineEnter?.(section.key, line.id)}
+                        onIndent={(delta) => onLineIndent?.(section.key, line.id, delta)}
+                        onRemoveEmpty={
+                          line.level > 0
+                            ? () => onLineIndent?.(section.key, line.id, -1)
+                            : page[section.key].length > 1
+                              ? () => onLineRemove?.(section.key, line.id)
+                              : undefined
+                        }
+                      />
+                    ) : (
+                      <div
+                        className="journal-line__text"
+                        dangerouslySetInnerHTML={{ __html: markupToHtml(line.text) }}
+                      />
+                    )}
+                  </div>
                   {live && !isBlankMarkup(line.text) && (
                     <button
                       type="button"
@@ -369,7 +415,8 @@ function JournalSheet({
               + {section.addLabel}
             </button>
           </section>
-        ))}
+          );
+        })}
 
         <section className="journal-section journal-notes" data-section="notes">
           <h3 className="journal-section__title">Notes</h3>
@@ -658,7 +705,8 @@ export default function JournalPanel() {
     const cur = pageRef.current;
     if (!cur) return;
     const idx = cur[sec].findIndex((l) => l.id === id);
-    const line = newLine();
+    // A new line sits at the same level as the one Enter was pressed on.
+    const line = newLine("", cur[sec][idx]?.level ?? 0);
     const lines = [...cur[sec]];
     lines.splice(idx + 1, 0, line);
     updateSection(sec, lines);
@@ -673,6 +721,36 @@ export default function JournalPanel() {
     if (!lines.length) lines = [newLine()];
     updateSection(sec, lines);
     setFocusId(lines[Math.max(0, idx - 1)].id);
+  };
+
+  const onLineIndent = (sec: JournalSectionKey, id: string, delta: 1 | -1) => {
+    const cur = pageRef.current;
+    if (!cur) return;
+    const idx = cur[sec].findIndex((l) => l.id === id);
+    if (idx < 0) return;
+    const level = shiftIndent(
+      cur[sec].map((l) => l.level),
+      idx,
+      delta,
+    );
+    if (level === cur[sec][idx].level) return;
+    updateSection(
+      sec,
+      cur[sec].map((l) => (l.id === id ? { ...l, level } : l)),
+    );
+  };
+
+  // The line the caret was last in, for the toolbar's indent buttons.
+  const lastLine = useRef<{ sec: JournalSectionKey; id: string } | null>(null);
+  const onLineFocus = (sec: JournalSectionKey, id: string) => {
+    lastLine.current = { sec, id };
+  };
+
+  const indentFromToolbar = (delta: 1 | -1) => {
+    const editor = selectionEditor();
+    const target = lastLine.current;
+    if (!editor?.classList.contains("journal-line__text") || !target) return;
+    onLineIndent(target.sec, target.id, delta);
   };
 
   const onAddLine = (sec: JournalSectionKey) => {
@@ -881,6 +959,28 @@ export default function JournalPanel() {
         <div className="journal-panel__group" role="group" aria-label="Text style">
           {formatButtons("toolbar")}
         </div>
+        <div className="journal-panel__group" role="group" aria-label="Nesting">
+          <button
+            type="button"
+            className="icon-btn journal-panel__outdent"
+            aria-label="Move line out"
+            title="Move line out (⇧Tab)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => indentFromToolbar(-1)}
+          >
+            <Icon name="outdent" />
+          </button>
+          <button
+            type="button"
+            className="icon-btn journal-panel__indent"
+            aria-label="Move line in"
+            title="Move line in (Tab)"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => indentFromToolbar(1)}
+          >
+            <Icon name="indent" />
+          </button>
+        </div>
         <div className="journal-panel__group" role="group" aria-label="Pages">
           <button
             type="button"
@@ -968,6 +1068,8 @@ export default function JournalPanel() {
               onLineChange={onLineChange}
               onLineEnter={onLineEnter}
               onLineRemove={onLineRemove}
+              onLineIndent={onLineIndent}
+              onLineFocus={onLineFocus}
               onAddLine={onAddLine}
               onNotesChange={onNotesChange}
               onTurn={turn}

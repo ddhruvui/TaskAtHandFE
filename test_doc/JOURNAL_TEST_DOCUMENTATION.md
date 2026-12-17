@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the end-to-end (E2E) tests for the Journal view in the Task At Hand application. The Journal is one ruled paper page per local day with four sections — **Habits**, **Short tasks** and **Long tasks** (each line a "–" pointer) and free-form **Notes**. Every page starts blank and nothing written carries over between days; tasks ticked done in the app are added to that day's page (repeating tasks and Goal habits to Habits, anything else into a "short or long?" tray). Text can be made bold, underlined or struck through; it is stored on the backend (`/journal/:date`) as `**bold**`, `__underline__` and `~~strike~~` markers. Turning to another day animates a page turn.
+This document describes the end-to-end (E2E) tests for the Journal view in the Task At Hand application. The Journal is one ruled paper page per local day with four sections — **Habits**, **Short tasks** and **Long tasks** (each line a "–" pointer) and free-form **Notes**. Every page starts blank and nothing written carries over between days; tasks ticked done in the app are added to that day's page (repeating tasks and Goal habits to Habits, anything else into a "short or long?" tray). Lines nest under the line above as an outline ("1.", then "a."), stored as leading tabs. Text can be made bold, underlined or struck through; it is stored on the backend (`/journal/:date`) as `**bold**`, `__underline__` and `~~strike~~` markers. Turning to another day animates a page turn.
 
 ## Test File Location
 
@@ -85,7 +85,41 @@ These tests verify typing, adding and removing lines, and saving.
 - **Steps**: Seed short tasks `["Call"]`; delete that line
 - **Expected Output**: `GET /journal/:date` returns the blank page (`_id: null`)
 
-### 3. Journal - Formatting (3 tests)
+### 3. Journal - Nesting (5 tests)
+
+These tests verify outline nesting: a line moved in under the one above is numbered "1.", "2.", one level further lettered "a.", "b.", and the level is stored as leading tabs on the line.
+
+#### Test: "should show stored nested lines as 1. and a. under their pointer"
+
+- **Description**: Verifies stored levels render as an outline whose numbering restarts under each parent
+- **Steps**: Seed short tasks `["Project", "\tWeb", "\t\tDates", "\t\tCopy", "\tPhone", "Other", "\tSheet"]`; open the Journal
+- **Expected Output**: Pointers read `– 1. a. b. 2. – 1.`; line 3's accessible name is "Short tasks line 3, point a."
+
+#### Test: "should move a line in with Tab and out with Shift+Tab"
+
+- **Description**: Verifies the keyboard nesting flow and that Enter keeps the level
+- **Steps**: Type "Task At Hand", Enter, Tab, "Web", Enter, Tab, "Dates", Enter, Shift+Tab, "Phone"
+- **Expected Output**: Pointers `– 1. a. 2.`; stored short tasks are `["Task At Hand", "\tWeb", "\t\tDates", "\tPhone"]`
+
+#### Test: "should never go more than one level below the line above"
+
+- **Description**: Verifies the nesting limits
+- **Steps**: Seed habits `["Walk", "Read"]`; Tab on line 1; Tab twice on line 2
+- **Expected Output**: Pointers `– 1.` (the first line stays a "–", the second goes only one level in); stored habits `["Walk", "\tRead"]`
+
+#### Test: "should move the focused line from the toolbar buttons"
+
+- **Description**: Verifies the toolbar's "Move line in" / "Move line out" buttons act on the line being edited
+- **Steps**: Seed long tasks `["Tax", "Forms"]`; click line 2; click "Move line in", then "Move line out"
+- **Expected Output**: The line keeps focus; pointers go `– 1.` then back to `– –`
+
+#### Test: "should move an empty nested line out before Backspace removes it"
+
+- **Description**: Verifies Backspace on an empty nested line moves it out first
+- **Steps**: Seed habits `["Walk", "\tFar"]`; Enter at the end of line 2 (a new "2." line); Backspace; Backspace
+- **Expected Output**: After the first Backspace the pointers are `– 1. –`; after the second the third line is gone
+
+### 4. Journal - Formatting (3 tests)
 
 These tests verify bold, underline and strikethrough.
 
@@ -109,7 +143,7 @@ These tests verify bold, underline and strikethrough.
 - **Steps**: Seed long tasks `["Garage"]`; select the whole line; press Cmd/Ctrl+Shift+X
 - **Expected Output**: The stored line becomes `~~Garage~~`
 
-### 4. Journal - Pages (6 tests)
+### 5. Journal - Pages (6 tests)
 
 These tests verify turning between days, the calendar and persistence.
 
@@ -152,7 +186,7 @@ These tests verify turning between days, the calendar and persistence.
 - **Steps**: Type "Pay bill" in the first short-task line; wait for the save; reload and reopen the Journal
 - **Expected Output**: The line still reads "Pay bill"
 
-### 5. Journal - Done tasks (4 tests)
+### 6. Journal - Done tasks (4 tests)
 
 These tests verify that tasks ticked done in the Tasks view land in the journal.
 
@@ -186,4 +220,4 @@ These tests verify that tasks ticked done in the Tasks view land in the journal.
 
 ## Summary
 
-Total: **22 tests** — Page (3), Writing (6), Formatting (3), Pages (6), Done tasks (4).
+Total: **27 tests** — Page (3), Writing (6), Nesting (5), Formatting (3), Pages (6), Done tasks (4).
