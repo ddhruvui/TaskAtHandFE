@@ -19,6 +19,7 @@ import {
   toggleTaskDone,
   runCron,
   expectRepeats,
+  getArchiveEvents,
 } from "./helpers";
 
 const ONE_STEP_HEADER = "One Step At A Time";
@@ -1189,6 +1190,111 @@ test.describe("Goals - Habit streak", () => {
     await expect(page.locator(".makeup-modal")).toHaveCount(0);
     await expect(card.locator(".task-card__streak")).toHaveText("🔥 0");
     await expect(card.locator(".task-card__makeup")).toBeVisible();
+  });
+
+  /**
+   * A daily habit straight under "One Step At A Time" that last night's run
+   * scored as a miss. Named uniquely: streaks are matched by name and the
+   * archive outlives cleanDatabase.
+   */
+  async function missedHabitTask(base: string) {
+    const name = `${base} ${Date.now()}`;
+    const header = await createHeader("One Step At A Time");
+    const task = await createTask({
+      name,
+      headerId: header._id,
+      ecd: {
+        type: "day_of_week",
+        value: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+      },
+    });
+    await runCron();
+    return { name, header, task };
+  }
+
+  const makeUpsFor = async (taskId: string) =>
+    (await getArchiveEvents("habit_makeup")).filter(
+      (e: { taskId: string }) => e.taskId === taskId,
+    );
+
+  test("should ask to make up the missed day when ticking the habit on Tasks", async ({
+    page,
+  }) => {
+    const { name, header, task } = await missedHabitTask("Tick makeup habit");
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const card = getTask(page, name);
+    await expect(card.locator(".task-card__streak")).toHaveText("🔥 0");
+    await toggleTaskDone(page, name);
+    const dialog = page.locator(".makeup-modal");
+    await expect(dialog.locator("#makeup-modal-title")).toHaveText(
+      /^Did you do (yesterday|\w{3})'s too\?$/,
+    );
+    await dialog.getByRole("button", { name: /^Yes, I did both/ }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(card).toHaveClass(/task-card--done/);
+    await expect(card.locator(".task-card__streak")).toHaveText("🔥 1");
+    await expect(card.locator(".task-card__makeup")).toHaveCount(0);
+    const [stored] = await getTasks(header._id);
+    expect(stored.done).toBe(true);
+    expect(await makeUpsFor(task._id)).toHaveLength(1);
+  });
+
+  test("should tick only today on No, just today and keep the make-up open", async ({
+    page,
+  }) => {
+    const { name, task } = await missedHabitTask("Tick decline habit");
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const card = getTask(page, name);
+    await toggleTaskDone(page, name);
+    await page
+      .locator(".makeup-modal")
+      .getByRole("button", { name: /^No, just today/ })
+      .click();
+
+    await expect(card).toHaveClass(/task-card--done/);
+    await expect(card.locator(".task-card__makeup")).toBeVisible();
+    expect(await makeUpsFor(task._id)).toHaveLength(0);
+  });
+
+  test("should leave the habit unticked when the tick's dialog is dismissed", async ({
+    page,
+  }) => {
+    const { name, task } = await missedHabitTask("Tick dismiss habit");
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const card = getTask(page, name);
+    await toggleTaskDone(page, name);
+    await expect(page.locator(".makeup-modal")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await expect(page.locator(".makeup-modal")).toHaveCount(0);
+    await expect(card).not.toHaveClass(/task-card--done/);
+    expect(await makeUpsFor(task._id)).toHaveLength(0);
+  });
+
+  test("should ask on the tick in By date too", async ({ page }) => {
+    const { name, task } = await missedHabitTask("Bydate makeup habit");
+    await page.reload();
+    await waitForPageLoad(page);
+    await page.locator(".bydate-toggle-btn").click();
+
+    await toggleTaskDone(page, name);
+    await page
+      .locator(".makeup-modal")
+      .getByRole("button", { name: /^Yes, I did both/ })
+      .click();
+
+    await expect(page.locator(".makeup-modal")).toHaveCount(0);
+    // The make-up is sent after the tick settles: poll rather than race it
+    await expect
+      .poll(async () => (await makeUpsFor(task._id)).length)
+      .toBe(1);
   });
 
   test("should not offer a make-up when the habit was done", async ({

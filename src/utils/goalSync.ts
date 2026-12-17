@@ -85,6 +85,21 @@ export function makeUpDayLabel(dueDate: string): string {
 }
 
 /**
+ * How a make-up dialog names the missed day: "yesterday" when it was, which
+ * for a daily habit it always is, else its weekday ("Mon"). `now` is the
+ * local date to measure from (tests pin it).
+ */
+export function makeUpDayPhrase(dueDate: string, now = new Date()): string {
+  const [y, m, d] = dueDate.split("-").map(Number);
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  return yesterday.getFullYear() === y &&
+    yesterday.getMonth() === m - 1 &&
+    yesterday.getDate() === d
+    ? "yesterday"
+    : makeUpDayLabel(dueDate);
+}
+
+/**
  * Habit streaks for everything under "One Step At A Time", from the same
  * archive stats the Insights view reads. The archive only records a result on
  * days the task's ECD covers, so a streak counts scheduled days: a Mon/Wed/Fri

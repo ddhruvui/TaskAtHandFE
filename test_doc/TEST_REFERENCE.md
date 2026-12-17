@@ -304,6 +304,9 @@ Validates the habit-streak lookup the todo card and Goals view share (mocks `ins
 | skips habits outside the One Step At A Time header | Only that header's habits are in the map |
 | returns null on failure so the badge simply hides | A failed stats fetch is swallowed |
 | names the weekday of a YYYY-MM-DD date without a timezone shift | `makeUpDayLabel("2026-11-30") === "Mon"` (component-wise parse) |
+| says yesterday for the day before now | `makeUpDayPhrase("2026-12-16", Dec 17)` → `"yesterday"` — the tick dialog's and Today tag's wording |
+| names the weekday for any other day | `makeUpDayPhrase("2026-12-14", Dec 17)` → `"Mon"` |
+| crosses a month boundary | `makeUpDayPhrase("2026-11-30", Dec 1)` → `"yesterday"` |
 
 ### `src/utils/projectSync.test.ts`
 

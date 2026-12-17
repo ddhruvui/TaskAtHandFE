@@ -5,7 +5,8 @@
  * task name; ticking it marks the task done and drops it from the list.
  * After a history wipe (POST /restart) a "Restarted from <date>" line with a
  * day count and that day's encouragement sits above the list. A standing
- * quote heads the page every day.
+ * quote heads the page every day. Ticking a habit whose missed day is still
+ * open for a make-up first asks "Make up <day> too?".
  */
 
 import { test, expect, type Page } from "@playwright/test";
@@ -14,9 +15,11 @@ import {
   createHeader,
   createTask,
   dateKey,
+  getArchiveEvents,
   getTasks,
   restartDateLabel,
   restartHistory,
+  runCron,
   waitForPageLoad,
 } from "./helpers";
 
@@ -206,6 +209,138 @@ test.describe("Today - Mark done", () => {
       "aria-pressed",
       "false",
     );
+  });
+});
+
+test.describe("Today - Make-up", () => {
+  /**
+   * A daily "One Step At A Time" habit that last night's run scored as a
+   * miss: created today, never ticked, then cron archives yesterday. Cron
+   * resets it, so it is due and undone on Today with yesterday open.
+   */
+  async function missedHabit(name: string) {
+    const header = await createHeader("One Step At A Time");
+    const task = await createTask({
+      name,
+      headerId: header._id,
+      ecd: { type: "day_of_week", value: [...WEEKDAYS] },
+    });
+    await runCron();
+    return { header, task };
+  }
+
+  // Streaks are matched by name and the archive outlives cleanDatabase, so a
+  // name reused by an earlier run could surface that run's habit instead.
+  const unique = (name: string) => `${name} ${Date.now()}`;
+  // Cron dates are UTC: the miss it archived is yesterday in UTC.
+  const utcYesterday = () =>
+    new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+
+  const makeUpsFor = async (taskId: string) =>
+    (await getArchiveEvents("habit_makeup")).filter(
+      (e: { taskId: string }) => e.taskId === taskId,
+    );
+
+  test("should show the miss on the row, ask on the tick and record the make-up", async ({
+    page,
+  }) => {
+    const name = unique("Today makeup habit");
+    const { header, task } = await missedHabit(name);
+    await openToday(page);
+
+    // The row says so before the tick: its streak and the open miss
+    const row = todayRows(page).filter({ hasText: name });
+    await expect(row.locator(".today-list__streak")).toHaveText("🔥 0");
+    await expect(row.locator(".today-list__missed")).toHaveText(
+      /^Missed (yesterday|\w{3})$/,
+    );
+
+    await page
+      .getByRole("button", { name: `Mark "${name}" as done` })
+      .click();
+    const dialog = page.locator(".makeup-modal");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(name);
+    await expect(dialog.locator("#makeup-modal-title")).toHaveText(
+      /^Did you do (yesterday|\w{3})'s too\?$/,
+    );
+
+    await dialog.getByRole("button", { name: /^Yes, I did both/ }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(todayRows(page)).toHaveCount(0);
+
+    const [stored] = await getTasks(header._id);
+    expect(stored.done).toBe(true);
+    // The make-up is sent after the tick settles: poll rather than race it
+    await expect
+      .poll(async () => (await makeUpsFor(task._id)).length)
+      .toBe(1);
+    const makeUps = await makeUpsFor(task._id);
+    expect(makeUps[0].dueDate).toBe(utcYesterday());
+  });
+
+  test("should tick only today on No, just today", async ({
+    page,
+  }) => {
+    const name = unique("Today decline habit");
+    const { header, task } = await missedHabit(name);
+    await openToday(page);
+
+    await page
+      .getByRole("button", { name: `Mark "${name}" as done` })
+      .click();
+    await page
+      .locator(".makeup-modal")
+      .getByRole("button", { name: /^No, just today/ })
+      .click();
+
+    await expect(page.locator(".makeup-modal")).toHaveCount(0);
+    await expect(todayRows(page)).toHaveCount(0);
+    const [stored] = await getTasks(header._id);
+    expect(stored.done).toBe(true);
+    expect(await makeUpsFor(task._id)).toHaveLength(0);
+  });
+
+  test("should leave the habit untouched when the dialog is dismissed", async ({
+    page,
+  }) => {
+    const name = unique("Today dismiss habit");
+    const { header, task } = await missedHabit(name);
+    await openToday(page);
+
+    await page
+      .getByRole("button", { name: `Mark "${name}" as done` })
+      .click();
+    await expect(page.locator(".makeup-modal")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await expect(page.locator(".makeup-modal")).toHaveCount(0);
+    await expect(todayNames(page)).toHaveText([name]);
+    const [stored] = await getTasks(header._id);
+    expect(stored.done).toBe(false);
+    expect(await makeUpsFor(task._id)).toHaveLength(0);
+  });
+
+  test("should not ask when the habit has no missed day open", async ({
+    page,
+  }) => {
+    const name = unique("Today fresh habit");
+    const header = await createHeader("One Step At A Time");
+    await createTask({
+      name,
+      headerId: header._id,
+      ecd: { type: "day_of_week", value: [...WEEKDAYS] },
+    });
+    await openToday(page);
+
+    await expect(
+      todayRows(page).filter({ hasText: name }).locator(".today-list__missed"),
+    ).toHaveCount(0);
+    await page
+      .getByRole("button", { name: `Mark "${name}" as done` })
+      .click();
+    await expect(todayRows(page)).toHaveCount(0);
+    await expect(page.locator(".makeup-modal")).toHaveCount(0);
   });
 });
 

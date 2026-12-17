@@ -1,12 +1,28 @@
-import type { Task } from "../../types";
+import { useState } from "react";
+import type { HabitMakeUp, Task } from "../../types";
+import { makeUpDayPhrase, type HabitStreak } from "../../utils/goalSync";
 import { TODAY_QUOTE, type RestartBanner } from "../../utils/restart";
 import { Icon } from "../Icon";
+import { MakeUpModal } from "../MakeUpModal";
 import "../TaskCard/TaskCard.css";
 import "./TodayList.css";
 
 interface TodayListProps {
   tasks: Task[];
-  onToggleDone: (task: Task) => void;
+  /**
+   * Marks the task done. `alsoMakeUp` is true when the user also chose to
+   * cover the habit's open missed day (`POST /tasks/:id/makeup`).
+   */
+  onToggleDone: (task: Task, alsoMakeUp?: boolean) => void;
+  /**
+   * The habit's streak (`streakFor` in goalSync), or undefined for a task
+   * that is not a goal habit. A habit row shows its 🔥 count, and while its
+   * latest missed day is still open (`streak.makeUp`) a "Missed yesterday"
+   * tag — ticking it then asks "Did you do yesterday's too?" before marking
+   * it done. Today is where a habit gets ticked, so it is where the make-up
+   * has to be visible, or the window closes unnoticed tonight.
+   */
+  streakFor?: (task: Task) => HabitStreak | undefined;
   /** The latest restart, from `restartBanner()`; null hides the line. */
   restart?: RestartBanner | null;
 }
@@ -31,14 +47,35 @@ function RestartLine({ restart }: { restart: RestartBanner }) {
 /**
  * Today: one flat list — no headers, dates, edit, delete, move or repeat
  * info. Each row is a checkbox and the task name; ticking it marks the task
- * done, and the refetch drops it from the list. Rows reuse the todo's
+ * done, and the refetch drops it from the list. A goal habit also shows its
+ * 🔥 streak, plus "Missed <day>" while that day can still be made up —
+ * ticking it then first asks whether that day was done too. Rows reuse the todo's
  * `.task-card*` markup (TaskCard.css) so the two lists look alike.
  */
 export default function TodayList({
   tasks,
   onToggleDone,
+  streakFor,
   restart = null,
 }: TodayListProps) {
+  const [asking, setAsking] = useState<{
+    task: Task;
+    makeUp: HabitMakeUp;
+  } | null>(null);
+
+  const tick = (task: Task) => {
+    const makeUp = streakFor?.(task)?.makeUp ?? null;
+    if (makeUp) setAsking({ task, makeUp });
+    else onToggleDone(task);
+  };
+
+  const answer = (alsoMakeUp: boolean) => {
+    if (!asking) return;
+    const { task } = asking;
+    setAsking(null);
+    onToggleDone(task, alsoMakeUp);
+  };
+
   const intro = (
     <>
       <blockquote className="today-list__quote">“{TODAY_QUOTE}”</blockquote>
@@ -68,23 +105,55 @@ export default function TodayList({
       {intro}
       <section className="readme-section today-list" aria-label="Today's tasks">
       <ul className="readme-tasks today-list__items">
-        {tasks.map((task) => (
+        {tasks.map((task) => {
+          const streak = streakFor?.(task);
+          const missed = streak?.makeUp
+            ? makeUpDayPhrase(streak.makeUp.dueDate)
+            : null;
+          return (
           <li key={task._id} className="task-card today-list__row">
             <div className="task-card__header today-list__row-inner">
               <button
                 className="task-card__checkbox"
-                onClick={() => onToggleDone(task)}
+                onClick={() => tick(task)}
                 aria-label={`Mark "${task.name}" as done`}
                 title="Mark as done"
               />
               <span className="task-card__name today-list__name">
                 {task.name}
               </span>
+              {streak && (
+                <span
+                  className="task-card__streak today-list__streak"
+                  title={`Current streak: ${streak.current} in a row (best ${streak.longest})`}
+                >
+                  🔥 {streak.current}
+                </span>
+              )}
+              {missed && (
+                <span
+                  className="today-list__missed"
+                  title={`Tick it to cover ${missed} as well and keep a ${streak?.makeUp?.restores}-day streak`}
+                >
+                  Missed {missed}
+                </span>
+              )}
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
       </section>
+      {asking && (
+        <MakeUpModal
+          taskName={asking.task.name}
+          dayLabel={makeUpDayPhrase(asking.makeUp.dueDate)}
+          restores={asking.makeUp.restores}
+          onConfirm={() => answer(true)}
+          onDecline={() => answer(false)}
+          onCancel={() => setAsking(null)}
+        />
+      )}
     </>
   );
 }

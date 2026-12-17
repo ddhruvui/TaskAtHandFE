@@ -48,7 +48,7 @@ export interface TaskCardProps {
    * replaced the old "Step towards …" note).
    */
   origin?: TaskOrigin;
-  onToggleDone: (id: string) => void;
+  onToggleDone: (id: string) => void | Promise<void>;
   onEdit: (id: string, payload: EditPayload) => void;
   onMoveUp: (id: string) => void;
   onMoveDown: (id: string) => void;
@@ -63,7 +63,8 @@ export interface TaskCardProps {
   /**
    * Cover the habit's open missed day (after the card's own confirm dialog).
    * The "Make up" button shows only when this is passed and `streak.makeUp`
-   * is set.
+   * is set — and then ticking the habit done asks "Make up <day> too?"
+   * first ("Just today" ticks only; Escape does nothing).
    */
-  onMakeUp?: (id: string) => void;
+  onMakeUp?: (id: string) => void | Promise<void>;
 }

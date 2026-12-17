@@ -5,7 +5,11 @@ import { EditNotesModal } from "../EditNotesModal";
 import { FormattedText } from "../FormattedText";
 import { MakeUpModal } from "../MakeUpModal";
 import { Icon } from "../Icon";
-import { daysLabel, makeUpDayLabel } from "../../utils/goalSync";
+import {
+  daysLabel,
+  makeUpDayLabel,
+  makeUpDayPhrase,
+} from "../../utils/goalSync";
 import { getEcdDateKey, todayDateKey } from "../../utils/ecd";
 import { LEGACY_ORIGIN_NOTE } from "../../utils/projectSync";
 import "./TaskCard.css";
@@ -104,7 +108,10 @@ export default function TaskCard({
   onMakeUp,
 }: TaskCardProps) {
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [makeUpOpen, setMakeUpOpen] = useState(false);
+  // Which make-up question is open: "button" (the card's Make up button —
+  // make up only) or "tick" (ticking the habit done while a miss is open —
+  // "Make up <day> too?", answered with or without the make-up).
+  const [makeUpAsk, setMakeUpAsk] = useState<"button" | "tick" | null>(null);
   // A missed habit day still open for a make-up — "skipped Mon, doing it
   // twice today" keeps the streak.
   const makeUp = onMakeUp ? (streak?.makeUp ?? null) : null;
@@ -142,7 +149,11 @@ export default function TaskCard({
         <div className="task-card__header">
           <button
             className={`task-card__checkbox${task.done ? " task-card__checkbox--checked" : ""}`}
-            onClick={() => onToggleDone(task._id)}
+            onClick={() =>
+              !task.done && makeUp
+                ? setMakeUpAsk("tick")
+                : onToggleDone(task._id)
+            }
             aria-label={task.done ? "Mark as not done" : "Mark as done"}
           >
             {task.done && (
@@ -200,7 +211,7 @@ export default function TaskCard({
                 <button
                   type="button"
                   className="task-card__makeup"
-                  onClick={() => setMakeUpOpen(true)}
+                  onClick={() => setMakeUpAsk("button")}
                   aria-label={`Make up ${makeUpDay} to keep a ${makeUp.restores}-day streak`}
                   title={`Missed ${makeUpDay}? Do an extra session and keep your ${makeUp.restores}-day streak.`}
                 >
@@ -287,16 +298,28 @@ export default function TaskCard({
         />
       )}
 
-      {makeUpOpen && makeUp && makeUpDay && onMakeUp && (
+      {makeUpAsk && makeUp && makeUpDay && onMakeUp && (
         <MakeUpModal
           taskName={task.name}
-          dayLabel={makeUpDay}
+          dayLabel={
+            makeUpAsk === "tick" ? makeUpDayPhrase(makeUp.dueDate) : makeUpDay
+          }
           restores={makeUp.restores}
-          onConfirm={() => {
-            setMakeUpOpen(false);
-            onMakeUp(task._id);
+          onConfirm={async () => {
+            const ticking = makeUpAsk === "tick";
+            setMakeUpAsk(null);
+            if (ticking) await onToggleDone(task._id);
+            await onMakeUp(task._id);
           }}
-          onCancel={() => setMakeUpOpen(false)}
+          onDecline={
+            makeUpAsk === "tick"
+              ? () => {
+                  setMakeUpAsk(null);
+                  onToggleDone(task._id);
+                }
+              : undefined
+          }
+          onCancel={() => setMakeUpAsk(null)}
         />
       )}
     </>
