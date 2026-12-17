@@ -11,16 +11,15 @@
  *   GET    /journal/:date     – the day's page (blank if none)
  *   PUT    /journal/:date     – save { habits?, shortTasks?, longTasks?, notes? }
  *   POST   /journal/:date/sort – file an unsorted done task { taskId, to }
- *   POST   /journal/:date/summary – AI summary of every unsorted done task
  *   DELETE /journal/:date     – clear the day's page
  *
  * See: API_REFERENCE.md
  */
 
 import { apiFetch } from "./client";
-import type { JournalPage, JournalSummaryResult } from "../types";
+import type { JournalPage } from "../types";
 
-export type { JournalPage, JournalSummaryResult };
+export type { JournalPage };
 
 export interface SaveJournalPageBody {
   habits?: string[];
@@ -73,16 +72,6 @@ export const sort = (date: string, taskId: string, to: JournalSortTarget): Promi
     method: "POST",
     body: JSON.stringify({ taskId, to }),
   });
-
-/**
- * POST /journal/:date/summary — have the AI summarise every done task in the
- * page's unsorted tray, grouped by header/project, in a few plain-language
- * lines appended to `shortTasks`; the summarised tasks leave the tray.
- * Rejects when nothing is waiting (400) or the model is unavailable (503) —
- * the page is unchanged in both cases. Slow: 45 s–2 min as a rule, ~3.5 min at worst.
- */
-export const summarise = (date: string): Promise<JournalSummaryResult> =>
-  apiFetch<JournalSummaryResult>(`/journal/${date}/summary`, { method: "POST" });
 
 /** DELETE /journal/:date — clear the day's page */
 export const remove = (date: string): Promise<DeleteJournalPageResponse> =>

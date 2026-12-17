@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the end-to-end (E2E) tests for the Journal view in the Task At Hand application. The Journal is one ruled paper page per local day with four sections — **Habits**, **Short tasks** and **Long tasks** (each line a "–" pointer) and free-form **Notes**. Every page starts blank and nothing written carries over between days; tasks ticked done in the app are added to that day's page (repeating tasks and Goal habits to Habits, anything else into a "short or long?" tray, which **Summarise all** can turn into an AI summary grouped by header/project). Text can be made bold, underlined or struck through; it is stored on the backend (`/journal/:date`) as `**bold**`, `__underline__` and `~~strike~~` markers. Turning to another day animates a page turn.
+This document describes the end-to-end (E2E) tests for the Journal view in the Task At Hand application. The Journal is one ruled paper page per local day with four sections — **Habits**, **Short tasks** and **Long tasks** (each line a "–" pointer) and free-form **Notes**. Every page starts blank and nothing written carries over between days; tasks ticked done in the app are added to that day's page (repeating tasks and Goal habits to Habits, anything else into a "short or long?" tray). Text can be made bold, underlined or struck through; it is stored on the backend (`/journal/:date`) as `**bold**`, `__underline__` and `~~strike~~` markers. Turning to another day animates a page turn.
 
 ## Test File Location
 
@@ -13,8 +13,6 @@ This document describes the end-to-end (E2E) tests for the Journal view in the T
 These tests verify that users can open the Journal, write in every section, format text, turn between days, and that what they write is saved to the backend in the shared marker format.
 
 Each test starts with `cleanDatabase()` and `cleanJournal()` (every header and stored page deleted via the API). `expectSaved` polls `GET /journal/:date` until the stored page matches, because edits are saved after a short pause rather than immediately. Dates are computed from the real system date, never hardcoded.
-
-The AI is the backend's business and is never called from e2e: the "AI summary" tests `page.route` `POST /journal/:date/summary` and answer it with `fileJournalSummary(date, lines)` from `e2e/helpers.ts`, which does on the real server what the endpoint does (lines appended to Short tasks, tray emptied) and returns its `{ page, lines }` body.
 
 ---
 
@@ -184,41 +182,8 @@ These tests verify that tasks ticked done in the Tasks view land in the journal.
 - **Steps**: Seed and tick "Call the bank"; open the Journal; type "Groceries" in Short tasks line 1; immediately file "Call the bank" as short
 - **Expected Output**: Short tasks read "Groceries" then "Call the bank"
 
-### 6. Journal - AI summary (4 tests)
-
-These tests verify the tray's **Summarise all** button (`aria-label` "Summarise done tasks with AI"). Each seeds a "Home" header with two tasks, ticks both done and routes the summary endpoint.
-
-#### Test: "should replace the tray with a summary under an underlined header"
-
-- **Description**: One click turns the whole tray into the summary the server filed
-- **Steps**: Tick "Call the bank" and "Finish tax documents"; route the summary call to file `["__Home__:", "Called the bank and finished the tax documents."]`; open the Journal; check the button reads "Summarise all"; click it
-- **Expected Output**:
-  - The tray disappears
-  - Short tasks line 1 reads "Home:" with "Home" underlined (`<u>`); line 2 is the sentence
-  - Exactly one `POST` was made, and the stored page has those short tasks and an empty tray
-
-#### Test: "should save what was just written before summarising, and keep it"
-
-- **Description**: Unsaved writing reaches the server before the summary is requested, and later edits build on the summary
-- **Steps**: Type "Groceries" in Short tasks line 1 and click Summarise all at once (the route handler asserts the stored short tasks are already `["Groceries"]`); then press Enter on line 3 and type "Walk"
-- **Expected Output**: Short tasks read "Groceries", "Home:", the sentence; after the edit the stored page is `["Groceries", "__Home__:", "<sentence>", "Walk"]`
-
-#### Test: "should hold the page still while the summary is being written"
-
-- **Description**: Nothing can be edited or turned while the request is out
-- **Steps**: Route the summary call to wait on a promise; click Summarise all; inspect the page; press →; release the promise
-- **Expected Output**:
-  - While waiting: the button reads "Summarising…" and is disabled; the live sheet has `aria-busy="true"` and `inert`; the toolbar's previous/next buttons are disabled; → does not turn the page
-  - After the answer: the tray is gone, the sheet is no longer busy, Next day is enabled and line 1 reads "Home:"
-
-#### Test: "should keep the tray and say why when the summary fails"
-
-- **Description**: A failed summary changes nothing and explains itself
-- **Steps**: Route the summary call to answer 503 `{ error: "The AI model is busy right now — nothing was changed. Try again in a minute." }`; click Summarise all; then file "Call the bank" as short by hand
-- **Expected Output**: An alert reads "Couldn't summarise: The AI model is busy right now — nothing was changed. Try again in a minute."; both tasks are still in the tray; the button is enabled and reads "Summarise all" again; filing by hand still works
-
 ---
 
 ## Summary
 
-Total: **26 tests** — Page (3), Writing (6), Formatting (3), Pages (6), Done tasks (4), AI summary (4).
+Total: **22 tests** — Page (3), Writing (6), Formatting (3), Pages (6), Done tasks (4).
