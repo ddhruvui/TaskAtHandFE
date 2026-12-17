@@ -367,6 +367,25 @@ export async function getJournalPage(date: string) {
 }
 
 /**
+ * What `POST /journal/:date/summary` does on the server, minus the AI: the
+ * given lines are appended to Short tasks and every done task waiting in the
+ * tray leaves it. Returns the endpoint's `{ page, lines }` body, so a spec
+ * can `page.route` the summary call and still leave the real page consistent.
+ */
+export async function fileJournalSummary(date: string, lines: string[]) {
+  const before = await getJournalPage(date);
+  await saveJournalPage(date, { shortTasks: [...(before.shortTasks as string[]), ...lines] });
+  for (const entry of before.unsorted as { taskId: string }[]) {
+    await fetch(`${API_BASE}/journal/${date}/sort`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taskId: entry.taskId, to: "skip" }),
+    });
+  }
+  return { page: await getJournalPage(date), lines };
+}
+
+/**
  * Clean all calls from the database
  */
 export async function cleanCalls() {
