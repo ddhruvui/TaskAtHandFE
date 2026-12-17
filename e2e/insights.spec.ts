@@ -92,14 +92,65 @@ const insightWithCalls = {
   },
 };
 
+/** Nothing done yet today — the Journal's empty state. */
+const emptyDay = {
+  date: "2026-12-16",
+  timeZone: "America/New_York",
+  taskCount: 0,
+  groups: [],
+  summary: null,
+  stale: false,
+};
+
+/** A day with work under two projects, before any summary was written. */
+const busyDay = {
+  ...emptyDay,
+  taskCount: 3,
+  groups: [
+    {
+      name: "Task At Hand",
+      tasks: [
+        { taskId: "t1", name: "Duplicate a task with one click" },
+        { taskId: "t2", name: "Readable dates on the web" },
+      ],
+    },
+    { name: "I-140", tasks: [{ taskId: "t3", name: "Email BAL" }] },
+  ],
+};
+
+/** The same day after "Summarize". */
+const summarizedDay = {
+  ...busyDay,
+  summary: {
+    generatedAt: "2026-12-16T22:00:00.000Z",
+    model: "gemini-3.7-flash",
+    groups: [
+      {
+        name: "Task At Hand",
+        lines: ["Web: dates are easier to read, and any task can be duplicated with one click."],
+      },
+      {
+        name: "I-140",
+        lines: ["Contacted BAL about premium processing."],
+      },
+    ],
+  },
+};
+
 async function mockInsights(
   page: Page,
   opts: {
     stats?: object;
     statsError?: string;
     latest?: object | null;
+    journal?: object;
   },
 ) {
+  await page.route("**/insights/journal*", (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ json: opts.journal ?? emptyDay })
+      : route.fallback(),
+  );
   await page.route("**/insights/stats*", (route) =>
     opts.statsError
       ? route.fulfill({ status: 500, json: { error: opts.statsError } })
@@ -336,5 +387,148 @@ test.describe("Insights - Coach report", () => {
       page.getByText("You are mostly on track this month."),
     ).toBeVisible();
     await expect(page.getByText("No AI report yet")).not.toBeVisible();
+  });
+});
+
+test.describe("Insights - Journal", () => {
+  /** Answer POST /insights/journal; returns the bodies it was sent. */
+  async function mockSummarize(
+    page: Page,
+    reply: { status?: number; json: object } | "hang",
+  ) {
+    const posted: unknown[] = [];
+    await page.route("**/insights/journal", (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      posted.push(route.request().postDataJSON());
+      if (reply === "hang") return; // never answers — the request stays out
+      return route.fulfill({ status: reply.status ?? 201, json: reply.json });
+    });
+    return posted;
+  }
+
+  test("should show the empty state when nothing was done today", async ({
+    page,
+  }) => {
+    await mockInsights(page, { stats: emptyStats, latest: null });
+    const posted = await mockSummarize(page, { json: summarizedDay });
+    await openInsightsView(page);
+
+    await expect(page.getByRole("heading", { name: "Journal" })).toBeVisible();
+    await expect(page.getByText("Nothing ticked off yet today")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Summarize" }),
+    ).not.toBeVisible();
+    expect(posted).toHaveLength(0);
+  });
+
+  test("should ask the server for the browser's local day and time zone", async ({
+    page,
+  }) => {
+    await mockInsights(page, { stats: emptyStats, latest: null });
+    const request = page.waitForRequest("**/insights/journal*");
+    await openInsightsView(page);
+
+    const url = new URL((await request).url());
+    expect(url.searchParams.get("date")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(url.searchParams.get("tz")).toBeTruthy();
+  });
+
+  test("should list today's done tasks under project headings while the summary is written", async ({
+    page,
+  }) => {
+    await mockInsights(page, { stats: emptyStats, latest: null, journal: busyDay });
+    await mockSummarize(page, "hang");
+    await openInsightsView(page);
+
+    const journal = page.locator(".insights-journal");
+    await expect(journal.locator(".readme-heading__count")).toHaveText("3");
+    await expect(
+      journal.locator(".insights-journal__name"),
+    ).toHaveText(["Task At Hand", "I-140"]);
+    await expect(journal.getByText("Email BAL")).toBeVisible();
+    await expect(
+      journal.getByText("Writing today's summary — this can take a minute."),
+    ).toBeVisible();
+    await expect(journal.getByRole("button", { name: "Summarizing…" })).toBeDisabled();
+  });
+
+  test("should write the summary on its own and show it", async ({ page }) => {
+    await mockInsights(page, { stats: emptyStats, latest: null, journal: busyDay });
+    const posted = await mockSummarize(page, { json: summarizedDay });
+    await openInsightsView(page);
+
+    const journal = page.locator(".insights-journal");
+    await expect(
+      journal.getByText("Contacted BAL about premium processing."),
+    ).toBeVisible();
+    await expect(journal.getByText("Email BAL")).not.toBeVisible();
+    await expect(journal.getByRole("button", { name: "Refresh" })).toBeVisible();
+    expect(posted).toHaveLength(1);
+    expect(posted[0]).toMatchObject({ date: expect.any(String), tz: expect.any(String) });
+  });
+
+  test("should show a stored summary without writing a new one", async ({
+    page,
+  }) => {
+    await mockInsights(page, {
+      stats: emptyStats,
+      latest: null,
+      journal: summarizedDay,
+    });
+    const posted = await mockSummarize(page, { json: summarizedDay });
+    await openInsightsView(page);
+
+    await expect(
+      page.getByText("Contacted BAL about premium processing."),
+    ).toBeVisible();
+    expect(posted).toHaveLength(0);
+  });
+
+  test("should rewrite a summary that is out of date", async ({ page }) => {
+    await mockInsights(page, {
+      stats: emptyStats,
+      latest: null,
+      journal: { ...summarizedDay, stale: true },
+    });
+    const posted = await mockSummarize(page, { json: summarizedDay });
+    await openInsightsView(page);
+
+    await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
+    expect(posted).toHaveLength(1);
+    await expect(
+      page.getByText("You've ticked off more since this was written"),
+    ).not.toBeVisible();
+  });
+
+  test("should rewrite on Refresh", async ({ page }) => {
+    await mockInsights(page, {
+      stats: emptyStats,
+      latest: null,
+      journal: summarizedDay,
+    });
+    const posted = await mockSummarize(page, { json: summarizedDay });
+    await openInsightsView(page);
+
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
+    expect(posted).toHaveLength(1);
+  });
+
+  test("should show why the summary failed and keep the task list", async ({
+    page,
+  }) => {
+    await mockInsights(page, { stats: emptyStats, latest: null, journal: busyDay });
+    await mockSummarize(page, {
+      status: 503,
+      json: { error: "The AI model is busy right now. Try again in a minute." },
+    });
+    await openInsightsView(page);
+
+    await expect(
+      page.getByText("Journal error: The AI model is busy right now."),
+    ).toBeVisible();
+    await expect(page.getByText("Email BAL")).toBeVisible();
+    await expect(page.getByText("not summarized yet")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Summarize" })).toBeEnabled();
   });
 });

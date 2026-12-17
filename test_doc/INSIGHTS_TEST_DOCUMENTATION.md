@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the end-to-end (E2E) tests for the Insights functionality in the Task At Hand application. The Insights view shows exact habit/task stats computed from the backend's TaskArchive, plus the latest AI coaching report (summary, habits on track/slipping, task insights, procrastination flags, calls to make, suggestions) with an on-demand "Generate now" button.
+This document describes the end-to-end (E2E) tests for the Insights functionality in the Task At Hand application. The Insights view shows exact habit/task stats computed from the backend's TaskArchive, plus the latest AI coaching report (summary, habits on track/slipping, task insights, procrastination flags, calls to make, suggestions) with an on-demand "Generate now" button, and the Journal: today's done tasks grouped by project/header, written up in plain language on request.
 
 Unlike the other e2e suites, these tests do not exercise the real insights endpoints: the archive is written by the nightly cron and cannot be seeded through the public API. Every `/insights*` request is mocked at the network layer with `page.route`, so each state (empty, rich, error, report/no report) is deterministic.
 
@@ -112,6 +112,58 @@ These tests verify the AI report rendering, including the calls-to-make section 
 - **Steps**: Mock rich stats, no stored report, and a successful `/insights/generate` response; open the Insights view; click "Generate now"
 - **Expected Output**: "No AI report yet" is shown before the click and disappears after; the generated report's summary is visible
 
+### 5. Insights - Journal (8 tests)
+
+These tests verify the Journal section: today's done tasks grouped by project/header, and the plain-language summary that writes itself when the day has done tasks and no summary (or an out-of-date one). `/insights/journal` is mocked: GET returns an empty day by default, and each test answers the POST itself.
+
+#### Test: "should show the empty state when nothing was done today"
+
+- **Description**: With no done tasks today, the Journal says so, offers no Summarize button and asks for no summary
+- **Steps**: Mock an empty day; open the Insights view
+- **Expected Output**: The "Journal" heading and "Nothing ticked off yet today" are visible; no "Summarize" button; no POST was sent
+
+#### Test: "should ask the server for the browser's local day and time zone"
+
+- **Description**: The GET carries the browser's local `date` and its IANA `tz`
+- **Steps**: Wait for the `/insights/journal` request while opening the Insights view
+- **Expected Output**: `date` is YYYY-MM-DD and `tz` is set
+
+#### Test: "should list today's done tasks under project headings while the summary is written"
+
+- **Description**: While the automatic summary is being written, the task names show under each group's underlined heading
+- **Steps**: Mock a day with three tasks under "Task At Hand" and "I-140" and a POST that never answers; open the Insights view
+- **Expected Output**: Count pill "3", headings "Task At Hand" and "I-140" in order, "Email BAL" visible, the "Writing today's summary" status shown and the button disabled as "Summarizing…"
+
+#### Test: "should write the summary on its own and show it"
+
+- **Description**: A day with done tasks and no summary asks for one at once and replaces the task names with its lines
+- **Steps**: Mock the day and a 201 POST with a summary; open the Insights view
+- **Expected Output**: The summary line is visible, the raw task name is gone, the button reads "Refresh", and exactly one POST carried `date` and `tz`
+
+#### Test: "should show a stored summary without writing a new one"
+
+- **Description**: An up-to-date stored summary is shown as is
+- **Steps**: Mock a summarized, non-stale day; open the Insights view
+- **Expected Output**: The summary line is visible and no POST was sent
+
+#### Test: "should rewrite a summary that is out of date"
+
+- **Description**: A stale summary (tasks ticked since) is rewritten on its own
+- **Steps**: Mock a summarized day with `stale: true` and a 201 POST; open the Insights view
+- **Expected Output**: One POST was sent and the "ticked off more" note is gone
+
+#### Test: "should rewrite on Refresh"
+
+- **Description**: Refresh asks for a fresh summary
+- **Steps**: Mock a summarized, non-stale day; open the Insights view; click "Refresh"
+- **Expected Output**: One POST was sent
+
+#### Test: "should show why the summary failed and keep the task list"
+
+- **Description**: A failed automatic summary shows the server's reason and leaves the list and a way to retry
+- **Steps**: Mock the day and a 503 POST; open the Insights view
+- **Expected Output**: "Journal error: The AI model is busy right now." is visible, "Email BAL" still shows, "not summarized yet" is shown and "Summarize" is enabled
+
 ---
 
 ## Summary
@@ -122,4 +174,5 @@ These tests verify the AI report rendering, including the calls-to-make section 
 | Insights - Empty states   | 2      |
 | Insights - Stats display  | 3      |
 | Insights - Coach report   | 4      |
-| **Total**                 | **13** |
+| Insights - Journal        | 8      |
+| **Total**                 | **21** |
