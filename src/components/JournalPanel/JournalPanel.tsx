@@ -219,6 +219,9 @@ interface SheetProps {
   onTurn?: (days: number) => void;
   onSort?: (taskId: string, to: journalApi.JournalSortTarget) => void;
   sorting?: string | null;
+  onSummarise?: () => void;
+  /** The AI summary is being written: the whole page waits for it */
+  summarising?: boolean;
 }
 
 function JournalSheet({
@@ -237,6 +240,8 @@ function JournalSheet({
   onTurn,
   onSort,
   sorting,
+  onSummarise,
+  summarising = false,
 }: SheetProps) {
   const date = dateFromKey(dateKey);
   const weekday = date.toLocaleDateString("en-GB", { weekday: "long" });
@@ -246,8 +251,13 @@ function JournalSheet({
 
   return (
     <article
-      className={`journal-sheet${live ? " journal-sheet--live" : ""}`}
+      className={`journal-sheet${live ? " journal-sheet--live" : ""}${summarising ? " journal-sheet--busy" : ""}`}
       aria-label={live ? `Journal page for ${weekday} ${fullDate}` : undefined}
+      aria-busy={summarising || undefined}
+      // Nothing on the page can be edited or filed while the summary is being
+      // written: the server appends it to Short tasks, and a save typed in
+      // the meantime would overwrite that list.
+      inert={summarising || undefined}
     >
       <header className="journal-sheet__head">
         <div className="journal-sheet__meta">
@@ -263,9 +273,23 @@ function JournalSheet({
       <div className="journal-sheet__lines">
         {page.unsorted.length > 0 && (
           <section className="journal-tray" aria-label="Done tasks to file">
-            <h3 className="journal-tray__title">
-              Done {stamp === "Today" ? "today" : "this day"} — short or long?
-            </h3>
+            <div className="journal-tray__head">
+              <h3 className="journal-tray__title">
+                Done {stamp === "Today" ? "today" : "this day"} — short or long?
+              </h3>
+              <button
+                type="button"
+                className="journal-tray__btn journal-tray__summarise"
+                tabIndex={live ? 0 : -1}
+                disabled={summarising || sorting != null}
+                aria-label="Summarise done tasks with AI"
+                title="Group these by header or project and write a short, plain summary into Short tasks"
+                onClick={() => onSummarise?.()}
+              >
+                <Icon name="sparkles" size={14} />
+                {summarising ? "Summarising…" : "Summarise all"}
+              </button>
+            </div>
             <ul className="journal-tray__list">
               {page.unsorted.map((t) => {
                 const plain = t.text.replace(/\\(.)/g, "$1");
@@ -539,6 +563,8 @@ export default function JournalPanel() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [sortError, setSortError] = useState<string | null>(null);
   const [sorting, setSorting] = useState<string | null>(null);
+  const [summarising, setSummarising] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
   // Bumped when the page is replaced from the server, so the uncontrolled
   // line editors remount with the new text.
   const [revision, setRevision] = useState(0);
@@ -561,6 +587,8 @@ export default function JournalPanel() {
   const saveTimer = useRef<number | undefined>(undefined);
   const saveChain = useRef<Promise<unknown>>(Promise.resolve());
   const flipTimer = useRef<number | undefined>(undefined);
+  // True while the AI summary is out: the page must not turn under it.
+  const summarisingRef = useRef(false);
 
   /* ── Loading ── */
 
@@ -722,6 +750,36 @@ export default function JournalPanel() {
     }
   };
 
+  /* ── Summarising the tray with AI ── */
+
+  // Every done task in the tray becomes a few plain lines per header/project
+  // in Short tasks. The model can take a while, so the page is held still
+  // (inert, no page turns) until the answer is filed — the server appends to
+  // Short tasks, and a save sent from here in the meantime would undo it.
+  const onSummarise = async () => {
+    if (summarisingRef.current) return;
+    const key = dateRef.current;
+    summarisingRef.current = true;
+    setSummarising(true);
+    setSummaryError(null);
+    setSortError(null);
+    setBubble(null);
+    flushSave();
+    try {
+      await saveChain.current;
+      const model = toModel((await journalApi.summarise(key)).page);
+      pageRef.current = model;
+      cache.current.set(key, model);
+      setPage(model);
+      setRevision((r) => r + 1);
+    } catch (err) {
+      setSummaryError((err as Error).message);
+    } finally {
+      summarisingRef.current = false;
+      setSummarising(false);
+    }
+  };
+
   /* ── Turning pages ── */
 
   const finishFlip = useCallback((dir: 1 | -1, target: string, model: PageModel) => {
@@ -739,7 +797,7 @@ export default function JournalPanel() {
   const goTo = useCallback(
     async (target: string) => {
       const from = dateRef.current;
-      if (target === from || turning || flip) return;
+      if (target === from || turning || flip || summarisingRef.current) return;
       setCalendarOpen(false);
       setBubble(null);
       flushSave();
@@ -887,7 +945,7 @@ export default function JournalPanel() {
             className="icon-btn journal-panel__prev"
             aria-label="Previous day"
             title="Previous day"
-            disabled={turning}
+            disabled={turning || summarising}
             onClick={() => turn(-1)}
           >
             <Icon name="chevron-left" />
@@ -895,7 +953,7 @@ export default function JournalPanel() {
           <button
             type="button"
             className="btn btn--ghost btn--sm journal-panel__today"
-            disabled={turning || dateKey === todayKey}
+            disabled={turning || summarising || dateKey === todayKey}
             onClick={goToday}
           >
             Today
@@ -905,7 +963,7 @@ export default function JournalPanel() {
             className="icon-btn journal-panel__next"
             aria-label="Next day"
             title="Next day"
-            disabled={turning}
+            disabled={turning || summarising}
             onClick={() => turn(1)}
           >
             <Icon name="chevron-right" />
@@ -916,6 +974,7 @@ export default function JournalPanel() {
             aria-label="Pick a page"
             title="Pick a page"
             aria-expanded={calendarOpen}
+            disabled={summarising}
             onClick={() => setCalendarOpen((o) => !o)}
           >
             <Icon name="calendar" />
@@ -951,6 +1010,13 @@ export default function JournalPanel() {
         </div>
       )}
 
+      {summaryError && (
+        <div className="alert alert--danger journal-panel__error" role="alert">
+          <Icon name="alert" />
+          <span>Couldn't summarise: {summaryError}</span>
+        </div>
+      )}
+
       {!page && !loadError && <p className="empty-message">Opening your journal…</p>}
 
       {page && (
@@ -973,6 +1039,8 @@ export default function JournalPanel() {
               onTurn={turn}
               onSort={onSort}
               sorting={sorting}
+              onSummarise={onSummarise}
+              summarising={summarising}
             />
             {flip && (
               <div

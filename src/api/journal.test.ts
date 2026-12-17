@@ -74,6 +74,16 @@ describe("journalApi", () => {
     });
   });
 
+  it("summarise calls POST /journal/:date/summary and returns the page with the lines added", async () => {
+    const result = {
+      page: { ...page, shortTasks: ["__Home__:", "Called the bank."] },
+      lines: ["__Home__:", "Called the bank."],
+    };
+    apiFetchMock.mockResolvedValue(result);
+    expect(await journalApi.summarise("2026-12-04")).toEqual(result);
+    expect(apiFetchMock).toHaveBeenCalledWith("/journal/2026-12-04/summary", { method: "POST" });
+  });
+
   it("remove calls DELETE /journal/:date", async () => {
     apiFetchMock.mockResolvedValue({ deleted: "2026-12-04" });
     expect(await journalApi.remove("2026-12-04")).toEqual({ deleted: "2026-12-04" });

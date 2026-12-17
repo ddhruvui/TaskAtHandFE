@@ -290,7 +290,52 @@
   padding-bottom: var(--journal-line);
 }
 
+/* The title and the AI summary button share the tray's first ruled line. */
+.journal-tray__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--journal-line);
+  padding-right: 12px;
+}
+
+.journal-tray__summarise {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+/* On a phone the title fills the line: the button takes the next ruled line,
+   exactly one line tall so the rules below stay in step. */
+@media (max-width: 720px) {
+  .journal-tray__head {
+    display: block;
+    padding-right: 0;
+  }
+
+  .journal-tray__title {
+    white-space: nowrap;
+  }
+
+  .journal-tray__summarise {
+    display: flex;
+    width: max-content;
+    margin: calc((var(--journal-line) - 24px) / 2) 0 calc((var(--journal-line) - 24px) / 2)
+      calc(var(--journal-margin) + 10px);
+  }
+}
+
+/* While the summary is being written the page is inert: say so visually. */
+.journal-sheet--busy .journal-tray__list,
+.journal-sheet--busy .journal-section {
+  opacity: 0.5;
+  transition: opacity var(--duration-fast) var(--ease);
+}
+
 .journal-tray__title {
+  min-width: 0;
   height: var(--journal-line);
   margin: 0;
   padding-left: calc(var(--journal-margin) + 10px);

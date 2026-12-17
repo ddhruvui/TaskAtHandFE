@@ -110,7 +110,7 @@ Validates frontend wrapper methods for the Affirmations collection (4 tests):
 
 ### `src/api/journal.test.ts`
 
-Validates frontend wrapper methods for the Journal (7 tests):
+Validates frontend wrapper methods for the Journal (8 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -120,6 +120,7 @@ Validates frontend wrapper methods for the Journal (7 tests):
 | save calls PUT `/journal/:date` with the body | Body is serialized with `method: "PUT"` |
 | save passes keepalive when asked | `{ keepalive: true }` is forwarded so a save sent on page close completes |
 | sort calls POST `/journal/:date/sort` with taskId and target | Files an unsorted done task: `{ taskId, to }` |
+| summarise calls POST `/journal/:date/summary` and returns the page with the lines added | No body is sent; the `{ page, lines }` result is passed through |
 | remove calls DELETE `/journal/:date` | Delete request maps to the date route |
 
 ### `src/api/calls.test.ts`
