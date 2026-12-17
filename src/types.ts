@@ -140,10 +140,6 @@ export interface Affirmation {
 export interface JournalUnsortedTask {
   taskId: string;
   text: string; // marked-up line (marker characters in the name are escaped)
-  /** The header it was done under — what the AI summary groups by (absent on older entries) */
-  header?: string | null;
-  /** The task's notes when it was ticked — context for the AI summary */
-  notes?: string;
 }
 
 export interface JournalPage {
@@ -159,13 +155,6 @@ export interface JournalPage {
   capturedTaskIds: string[];
   createdAt: string | null;
   updatedAt: string | null;
-}
-
-/** POST /journal/:date/summary — the page after the AI summary was filed. */
-export interface JournalSummaryResult {
-  page: JournalPage;
-  /** The lines appended to `shortTasks`: a `__Header__:` line, then its sentences */
-  lines: string[];
 }
 
 // ── Calls (people to call biweekly or monthly) ──────────────────────────────

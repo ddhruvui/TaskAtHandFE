@@ -185,18 +185,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   habits are added to Habits as ordinary lines; anything else waits at the top
   of the page under "Done today — short or long?" with Short / Long / leave-out
   buttons. Every tick sends the local day (`journalDate`, added in
-  `src/api/tasks.ts`), and un-ticking a task leaves its line alone.
-  **Summarise all** (the ✨ button beside that heading) hands the whole tray
-  to the backend's AI instead of filing tasks one by one: the done tasks are
-  grouped by header or project and written under Short tasks as an underlined
-  header line followed by a few concise, plain-language lines
-  (`POST /journal/:date/summary`), and the tray empties. Goal habits ("One
-  Step At A Time") and repeating tasks are never in the tray, so they are
-  never summarised. It is slow — usually 45 seconds to 2 minutes, and up
-  to about three and a half before it gives up when the model is busy; meanwhile the page is held
-  still (inert, dimmed, no page turns) so nothing typed can overwrite the
-  lines the server is adding. A failure ("Couldn't summarise: …") leaves the
-  tray exactly as it was
+  `src/api/tasks.ts`), and un-ticking a task leaves its line alone
 - **Affirmations view** — a flat list of short lines the user reads daily
   (e.g. "Thank you blessing"), sorted by creation time. Add, edit, and delete
   (with confirmation) — nothing to do with headers or tasks
@@ -299,7 +288,7 @@ src/
 │   ├── goals.ts               # /goals CRUD (habit backlogs)
 │   ├── projects.ts            # /projects CRUD (long term projects)
 │   ├── affirmations.ts        # /affirmations CRUD (short daily lines)
-│   ├── journal.ts             # /journal/:date pages (get, save, sort, AI summary, clear, range)
+│   ├── journal.ts             # /journal/:date pages (get, save, clear, range)
 │   ├── calls.ts               # /calls CRUD (people to call biweekly/monthly)
 │   ├── vacations.ts           # /vacations CRUD + /status + the re-date task list
 │   ├── oncall.ts              # /oncall CRUD (on-call shifts; never affects tasks)
