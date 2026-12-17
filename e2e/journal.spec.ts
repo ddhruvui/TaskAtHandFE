@@ -178,6 +178,81 @@ test.describe("Journal - Writing", () => {
   });
 });
 
+test.describe("Journal - Nesting", () => {
+  const markers = (page: Page, section: string) =>
+    liveSheet(page)
+      .locator(`[data-section="${section}"] .journal-line`)
+      .evaluateAll((lis) =>
+        lis.map((li) => li.querySelector(".journal-line__marker")?.textContent || li.querySelector(".journal-line__dash")?.textContent),
+      );
+
+  test("should show stored nested lines as 1. and a. under their pointer", async ({ page }) => {
+    await saveJournalPage(dateKey(0), {
+      shortTasks: ["Project", "\tWeb", "\t\tDates", "\t\tCopy", "\tPhone", "Other", "\tSheet"],
+    });
+    await openJournal(page);
+    await expect(line(page, "Short tasks", 7)).toHaveText("Sheet");
+    await expect.poll(() => markers(page, "shortTasks")).toEqual(["–", "1.", "a.", "b.", "2.", "–", "1."]);
+    await expect(line(page, "Short tasks", 3)).toHaveAccessibleName("Short tasks line 3, point a.");
+  });
+
+  test("should move a line in with Tab and out with Shift+Tab", async ({ page }) => {
+    await openJournal(page);
+    await line(page, "Short tasks", 1).click();
+    await page.keyboard.type("Task At Hand");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("Web");
+    await page.keyboard.press("Enter"); // a new line keeps the level
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("Dates");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.type("Phone");
+    await expect(line(page, "Short tasks", 4)).toBeFocused();
+    await expect.poll(() => markers(page, "shortTasks")).toEqual(["–", "1.", "a.", "2."]);
+    await expectSaved(
+      dateKey(0),
+      (p) => JSON.stringify(p.shortTasks) === JSON.stringify(["Task At Hand", "\tWeb", "\t\tDates", "\tPhone"]),
+    );
+  });
+
+  test("should never go more than one level below the line above", async ({ page }) => {
+    await saveJournalPage(dateKey(0), { habits: ["Walk", "Read"] });
+    await openJournal(page);
+    await line(page, "Habits", 1).click();
+    await page.keyboard.press("Tab"); // the first line stays a pointer
+    await line(page, "Habits", 2).click();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect.poll(() => markers(page, "habits")).toEqual(["–", "1."]);
+    await expectSaved(dateKey(0), (p) => JSON.stringify(p.habits) === JSON.stringify(["Walk", "\tRead"]));
+  });
+
+  test("should move the focused line from the toolbar buttons", async ({ page }) => {
+    await saveJournalPage(dateKey(0), { longTasks: ["Tax", "Forms"] });
+    await openJournal(page);
+    await line(page, "Long tasks", 2).click();
+    await page.getByRole("button", { name: "Move line in" }).click();
+    await expect(line(page, "Long tasks", 2)).toBeFocused();
+    await expect.poll(() => markers(page, "longTasks")).toEqual(["–", "1."]);
+    await page.getByRole("button", { name: "Move line out" }).click();
+    await expect.poll(() => markers(page, "longTasks")).toEqual(["–", "–"]);
+  });
+
+  test("should move an empty nested line out before Backspace removes it", async ({ page }) => {
+    await saveJournalPage(dateKey(0), { habits: ["Walk", "\tFar"] });
+    await openJournal(page);
+    await line(page, "Habits", 2).click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Backspace");
+    await expect.poll(() => markers(page, "habits")).toEqual(["–", "1.", "–"]);
+    await page.keyboard.press("Backspace");
+    await expect(line(page, "Habits", 3)).toHaveCount(0);
+  });
+});
+
 test.describe("Journal - Formatting", () => {
   test("should bold, underline and strike through from the toolbar", async ({ page }) => {
     await saveJournalPage(dateKey(0), { habits: ["Dhun - 100ct"] });

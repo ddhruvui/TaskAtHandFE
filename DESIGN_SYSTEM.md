@@ -8,7 +8,7 @@ How the TaskAtHandFE UI is put together, so new views look like they belong. The
 | --- | --- | --- |
 | Tokens | `src/index.css` | Every colour, shadow, radius, type size, motion value. Light/dark pairs via `light-dark()`. |
 | Primitives | `src/styles/ui.css` | `.btn`, `.icon-btn`, `.input`/`.textarea`/`.field`, `.chip`, `.segmented`, `.card`, `.alert`, `.empty-message`, the shared section card (`.readme-section`…), modal (`.ui-modal*`), page header (`.page-header*`). |
-| Components | `src/components/*` | `Modal` (dialog behaviour), `Icon` (stroke icon set), `AddButton` (the view's "+"), `TaskCard`. |
+| Components | `src/components/*` | `Modal` (dialog behaviour), `Icon` (stroke icon set — includes `indent` / `outdent` for the Journal's nesting buttons), `AddButton` (the view's "+"), `TaskCard`. |
 | Feature CSS | `src/components/<X>/<X>.css` | Only layout specific to that component. **No hex colours, no `@media (prefers-color-scheme)` blocks** — use tokens. |
 
 ## Tokens (use these names, never raw values)

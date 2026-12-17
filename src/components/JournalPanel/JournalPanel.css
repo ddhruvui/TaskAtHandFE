@@ -403,6 +403,38 @@
   color: var(--accent-text);
 }
 
+/* Nested lines: the "–" margin stays empty and a "1." / "a." pointer sits
+   inside the page, one step further in per level (--journal-level, 1–2). */
+.journal-line__body {
+  display: flex;
+  align-items: start;
+  min-width: 0;
+}
+
+.journal-line__body > .journal-line__text {
+  flex: 1;
+}
+
+.journal-line__marker {
+  flex: none;
+  min-width: 2.4em;
+  margin-left: calc((var(--journal-level, 1) - 1) * 2.2em);
+  padding-left: 10px;
+  font-size: 20px;
+  line-height: var(--journal-line);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.journal-line__marker + .journal-line__text {
+  padding-left: 2px;
+}
+
+.journal-line:focus-within .journal-line__marker {
+  color: var(--accent-text);
+}
+
 .journal-line__text,
 .journal-notes__text {
   min-width: 0;
@@ -735,6 +767,11 @@
   .journal-line__text,
   .journal-notes__text {
     font-size: 18px;
+  }
+
+  .journal-line__marker {
+    font-size: 18px;
+    margin-left: calc((var(--journal-level, 1) - 1) * 1.6em);
   }
 
   .journal-notes__text {

@@ -221,7 +221,7 @@ Validates on-call shift maths (one-day, overnight and multi-day shifts), the qui
 
 ### `src/utils/journal.test.ts`
 
-Journal page dates and the save body (9 tests):
+Journal page dates, the save body and line nesting (15 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -234,6 +234,12 @@ Journal page dates and the save body (9 tests):
 | pageStamp | "Today", "Yesterday", and no stamp for any other day (future included) |
 | drops blank lines and blank notes | `pageBody` filters whitespace-only and marker-only lines |
 | isPageEmpty | Blank lines count as empty; a real line or note does not |
+| splitIndent reads leading tabs as the level, capped at MAX_INDENT | `"\tWeb"` is level 1; four tabs read as level 2; markers in the text untouched |
+| joinIndent writes the level back as tabs | Level 2 → two tabs; out-of-range levels clamped to 0–2 |
+| lineMarkers: – at the top, 1. 2. under it, a. b. one deeper, restarting per parent | `[0,1,2,2,1,0,1,2]` → `– 1. a. b. 2. – 1. a.` |
+| lineMarkers letters past z run on as aa, ab | The 27th level-2 line is "aa." |
+| shiftIndent stays within 0..MAX_INDENT and one below the line above | The first line never moves in; never deeper than the line above + 1 or 2; out stops at 0 |
+| pageBody drops a nested line with no text | A tabs-only line is blank and not saved |
 
 ### `src/utils/journalMarkup.test.ts`
 

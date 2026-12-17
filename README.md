@@ -174,7 +174,13 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   line a "–" pointer in the red margin — then free-form **Notes**. Every page
   starts blank; nothing carries over from the day before. Click a line and
   type; Enter adds the next pointer, Backspace on an empty one removes it,
-  and each section has a "+ Add …" row. **Bold / underline / strikethrough**
+  and each section has a "+ Add …" row. **Lines nest like a book's outline**:
+  Tab (or the toolbar's move-in button) puts a line under the one above,
+  numbered "1.", "2."; one more level is lettered "a.", "b." (numbering
+  restarts under each parent). Shift+Tab or move-out brings it back; Enter
+  keeps the level and Backspace on an empty nested line moves it out first.
+  The level is stored as leading tabs on the line, so Shleeji shows the same
+  outline. **Bold / underline / strikethrough**
   from the toolbar, a bubble over any selection, or ⌘B / ⌘U / ⌘⇧X; formatting
   is stored as `**…**` / `__…__` / `~~…~~` markers (`src/utils/journalMarkup.ts`),
   so Shleeji reads the same pages. Edits save after a short pause ("Saving…" /

@@ -66,6 +66,8 @@ const PATHS = {
   "arrow-down": ["M12 5v14", "m19 12-7 7-7-7"],
   "chevron-left": ["m15 18-6-6 6-6"],
   "chevron-right": ["m9 18 6-6-6-6"],
+  indent: ["m3 8 4 4-4 4", "M21 12H11", "M21 6H11", "M21 18H11"],
+  outdent: ["m7 8-4 4 4 4", "M21 12H11", "M21 6H11", "M21 18H11"],
   "chevron-down": ["m6 9 6 6 6-6"],
   repeat: [
     "m17 2 4 4-4 4",
