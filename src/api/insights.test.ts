@@ -74,4 +74,27 @@ describe("insightsApi", () => {
       body: JSON.stringify({}),
     });
   });
+
+  it("getJournal calls GET /insights/journal with the day and time zone", async () => {
+    const view = { date: "2026-12-16", taskCount: 0, groups: [], summary: null, stale: false };
+    apiFetchMock.mockResolvedValue(view);
+
+    const result = await insightsApi.getJournal("2026-12-16", "America/New_York");
+
+    expect(apiFetchMock).toHaveBeenCalledWith(
+      "/insights/journal?date=2026-12-16&tz=America%2FNew_York",
+    );
+    expect(result).toEqual(view);
+  });
+
+  it("generateJournal calls POST /insights/journal with the day and time zone", async () => {
+    apiFetchMock.mockResolvedValue({ date: "2026-12-16" });
+
+    await insightsApi.generateJournal("2026-12-16", "America/New_York");
+
+    expect(apiFetchMock).toHaveBeenCalledWith("/insights/journal", {
+      method: "POST",
+      body: JSON.stringify({ date: "2026-12-16", tz: "America/New_York" }),
+    });
+  });
 });

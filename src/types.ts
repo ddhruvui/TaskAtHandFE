@@ -413,3 +413,22 @@ export interface Insight {
   model?: string;
   report: InsightReport;
 }
+
+/**
+ * The Insights Journal view of one day (`GET/POST /insights/journal`): the
+ * one-time tasks done that day grouped by header/project, and the stored AI
+ * write-up of them, if one has been made.
+ */
+export interface DaySummaryView {
+  date: string;
+  timeZone: string;
+  taskCount: number;
+  groups: { name: string; tasks: { taskId: string; name: string }[] }[];
+  summary: {
+    generatedAt: string;
+    model: string | null;
+    groups: { name: string; lines: string[] }[];
+  } | null;
+  /** Tasks were ticked or unticked since the summary was written */
+  stale: boolean;
+}

@@ -1,7 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   Insights view: three section cards (Habits, Tasks, Coach). The section
+   Insights view: four section cards (Habits, Tasks, Coach, Journal). The section
    card, alert, chips and buttons come from styles/ui.css; this file only
-   lays out the habit tiles, the task figures and the coach report.
+   lays out the habit tiles, the task figures, the coach report and the
+   day's journal.
    ═══════════════════════════════════════════════════════════════════════ */
 
 .insights-panel {
@@ -366,6 +367,76 @@
   }
 
   .insights-report {
+    padding: 14px 14px 16px;
+  }
+}
+
+/* ── Journal: today's done work, grouped like the journal page ── */
+.insights-journal__error {
+  align-items: center;
+  margin: 12px 16px 0;
+}
+
+.insights-journal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 16px 18px;
+}
+
+.insights-journal__note {
+  font-size: var(--text-xs);
+  color: var(--text-subtle);
+}
+
+.insights-journal__note--stale {
+  color: var(--warning-text);
+}
+
+.insights-journal__group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* "Task At Hand:" — underlined name, plain colon, as on the journal page */
+.insights-journal__heading {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.insights-journal__name {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.insights-journal__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+}
+
+.insights-journal__lines li {
+  position: relative;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.insights-journal__lines li::before {
+  content: "–";
+  position: absolute;
+  left: -14px;
+  color: var(--text-subtle);
+}
+
+@media (max-width: 640px) {
+  .insights-journal__body {
     padding: 14px 14px 16px;
   }
 }

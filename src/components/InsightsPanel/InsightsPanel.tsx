@@ -1,12 +1,15 @@
-import { useState, useEffect } from "react";
-import type { Insight, InsightStats } from "../../types";
+import { useState, useEffect, useCallback, useRef } from "react";
+import type { DaySummaryView, Insight, InsightStats } from "../../types";
 import * as insightsApi from "../../api/insights";
+import { todayDateKey } from "../../utils/ecd";
 import { Icon, type IconName } from "../Icon";
 import "./InsightsPanel.css";
 
 /**
  * Insights view: exact habit/task stats from the archive, plus the latest
- * AI coaching report with an on-demand "Generate now" button.
+ * AI coaching report with an on-demand "Generate now" button, and the
+ * Journal: what got done today, grouped by header/project and written up in
+ * plain language on request.
  */
 export function InsightsPanel() {
   const [stats, setStats] = useState<InsightStats | null>(null);
@@ -27,6 +30,47 @@ export function InsightsPanel() {
       .then(setInsight, () => setInsight(null))
       .finally(() => setLoading(false));
   }, []);
+
+  // ── Journal: today's done tasks + the stored write-up ──
+  // Loaded on its own so a failure here never hides the stats above. The day
+  // is the browser's local day, read in the browser's own time zone.
+  const [day, setDay] = useState<DaySummaryView | null>(null);
+  const [dayError, setDayError] = useState<string | null>(null);
+  const [summarizing, setSummarizing] = useState(false);
+  // One write-up at a time: a second request (the effect running twice, or a
+  // click while the automatic one is out) would only race the first.
+  const summarizingRef = useRef(false);
+
+  const handleSummarize = useCallback(async () => {
+    if (summarizingRef.current) return;
+    summarizingRef.current = true;
+    setSummarizing(true);
+    setDayError(null);
+    try {
+      setDay(
+        await insightsApi.generateJournal(todayDateKey(), browserTimeZone()),
+      );
+    } catch (err) {
+      setDayError((err as Error).message);
+    }
+    summarizingRef.current = false;
+    setSummarizing(false);
+  }, []);
+
+  useEffect(() => {
+    // The summary writes itself: when today has done tasks and no write-up
+    // yet (or one written before more was ticked off), ask for it straight
+    // away — once per visit; "Refresh" asks again.
+    insightsApi.getJournal(todayDateKey(), browserTimeZone()).then(
+      (view) => {
+        setDay(view);
+        if (view.taskCount > 0 && (!view.summary || view.stale)) {
+          void handleSummarize();
+        }
+      },
+      (err: Error) => setDayError(err.message),
+    );
+  }, [handleSummarize]);
 
   const handleGenerate = async () => {
     setGenerating(true);
@@ -366,7 +410,128 @@ export function InsightsPanel() {
           </p>
         )}
       </section>
+
+      {/* ── Journal: what got done today ── */}
+      <JournalSection
+        day={day}
+        error={dayError}
+        summarizing={summarizing}
+        onSummarize={handleSummarize}
+      />
     </div>
+  );
+}
+
+/** The browser's IANA time zone, so the server reads "today" the same way. */
+function browserTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
+}
+
+/**
+ * Today's done tasks grouped by header/project — each group an underlined
+ * "Name:" line, like a heading in the journal — with the AI's plain-language
+ * lines once written, or the task names until then.
+ */
+function JournalSection({
+  day,
+  error,
+  summarizing,
+  onSummarize,
+}: {
+  day: DaySummaryView | null;
+  error: string | null;
+  summarizing: boolean;
+  onSummarize: () => void;
+}) {
+  const hasTasks = day !== null && day.taskCount > 0;
+  const summary = day?.summary ?? null;
+  // The stored write-up wins; until there is one, the plain task names
+  const groups = summary
+    ? summary.groups
+    : (day?.groups ?? []).map((g) => ({
+        name: g.name,
+        lines: g.tasks.map((t) => t.name),
+      }));
+
+  return (
+    <section
+      className="readme-section insights-section insights-journal"
+      aria-label="Journal"
+    >
+      <div className="readme-heading">
+        <div className="readme-heading__title">
+          <h2 className="readme-heading__text">Journal</h2>
+          {hasTasks && (
+            <span className="readme-heading__count">{day.taskCount}</span>
+          )}
+        </div>
+        {hasTasks && (
+          <button
+            className="btn btn--secondary btn--sm insights-generate-btn"
+            onClick={onSummarize}
+            disabled={summarizing}
+            title="Write today's summary in plain language with AI"
+          >
+            <Icon name="sparkles" size={14} />
+            {summarizing ? "Summarizing…" : summary ? "Refresh" : "Summarize"}
+          </button>
+        )}
+      </div>
+
+      {error && (
+        <div className="alert alert--danger insights-journal__error" role="alert">
+          <Icon name="alert" />
+          <span>Journal error: {error}</span>
+        </div>
+      )}
+
+      {day === null && !error ? (
+        <p className="empty-message">Loading today's work…</p>
+      ) : !hasTasks ? (
+        day !== null && (
+          <p className="empty-message">
+            Nothing ticked off yet today. Tasks you mark done show up here,
+            grouped by project.
+          </p>
+        )
+      ) : (
+        <div className="insights-journal__body">
+          {summarizing && (
+            <p className="insights-journal__note" role="status">
+              Writing today's summary — this can take a minute.
+            </p>
+          )}
+          {!summary && !summarizing && (
+            <p className="insights-journal__note">
+              Done today — not summarized yet. Click "Summarize" to try again.
+            </p>
+          )}
+          {summary && day.stale && !summarizing && (
+            <p className="insights-journal__note insights-journal__note--stale">
+              You've ticked off more since this was written — click "Refresh"
+              to include it.
+            </p>
+          )}
+          {groups.map((g) => (
+            <div key={g.name} className="insights-journal__group">
+              <h3 className="insights-journal__heading">
+                <span className="insights-journal__name">{g.name}</span>:
+              </h3>
+              <ul className="insights-journal__lines">
+                {g.lines.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {summary && (
+            <p className="insights-report__meta">
+              Written {new Date(summary.generatedAt).toLocaleString()}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 

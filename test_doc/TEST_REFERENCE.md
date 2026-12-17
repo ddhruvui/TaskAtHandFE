@@ -172,7 +172,7 @@ Validates frontend wrapper methods for the restart endpoints (3 tests):
 
 ### `src/api/insights.test.ts`
 
-Validates frontend wrapper methods for the Insights endpoints (5 tests):
+Validates frontend wrapper methods for the Insights endpoints (7 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -181,6 +181,8 @@ Validates frontend wrapper methods for the Insights endpoints (5 tests):
 | getLatest calls GET `/insights/latest` | Wrapper maps to the correct endpoint |
 | generate posts `{ days }` when given | POST body includes the period |
 | generate posts `{}` when days is omitted | POST body defaults to empty object |
+| getJournal calls GET `/insights/journal` with the day and time zone | `date` and URL-encoded `tz` in the query |
+| generateJournal calls POST `/insights/journal` with the day and time zone | POST body is `{ date, tz }` |
 
 ### `src/utils/ecd.test.ts`
 

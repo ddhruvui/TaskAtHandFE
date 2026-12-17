@@ -267,6 +267,15 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
     reports generated after the Calls feature. The backend generates a report
     on its own **once per day**; "Generate now" is not limited by that, except
     while on vacation, when reports are paused and the button is disabled
+  - Journal: what you got done **today**, grouped by project/header — each
+    group an underlined "Name:" heading with its lines below, like a page of
+    the journal. It lists the one-time tasks ticked done today (habits left
+    out), and AI writes them up **on its own** as a few short plain-language
+    lines per project from each task's name and notes ("Reached out to Olena
+    and BAL about premium processing"). The write-up is stored, so it shows at
+    once next time; it is rewritten when you have ticked off more since, and
+    **Refresh** rewrites it on demand. Read-only — it never writes to the
+    Journal page
   - A vacation notice when relevant: that the numbers are frozen and as of
     which day, a welcome-back line after a trip, or how many vacation days in
     the period were excluded from the rates
@@ -304,7 +313,7 @@ src/
 │   ├── Modal/                 # Shared dialog shell (role=dialog, Escape, focus restore, scroll lock)
 │   ├── Icon/                  # Shared stroke icon set
 │   ├── DatePicker/            # EcdCalendar — shared ECD date/recurrence picker
-│   ├── InsightsPanel/         # Insights view (stats + AI report)
+│   ├── InsightsPanel/         # Insights view (stats + AI report + today's Journal)
 │   ├── EventsPanel/  EventModal/  ScheduleEventModal/   # Events view
 │   ├── LifeEventsPanel/  LifeEventModal/                # Life Events view
 │   ├── GoalsPanel/  GoalModal/  AddStepModal/  StepDaysModal/  # Goals view
