@@ -29,7 +29,11 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   repeat info or sorting — just each task's name and a checkbox, in the todo's
   own order (header order, then task order). Ticking a task marks it done
   (with the same project / life-event sync as the Tasks page) and drops it
-  from the list; its sidebar item counts what is left. Undated and future
+  from the list. A goal habit's row also shows its 🔥 streak and, while a
+  missed day can still be covered, a **Missed yesterday** tag; ticking it asks
+  **Did you do yesterday's too?** — **Yes, I did both** keeps the streak,
+  **No, just today** only ticks it (the miss can only be covered until
+  midnight); its sidebar item counts what is left. Undated and future
   tasks stay on the Tasks page only. The page opens with a standing quote
   ("If you want to be a lawn mower, be the best lawn mower") and, once the
   history has been wiped with `POST /restart`, a **Restarted from <date>**
@@ -122,8 +126,10 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   the habit's latest day is a miss, its todo card shows **Make up <day>**: do
   an extra session, confirm the dialog, and the streak keeps going
   (`POST /tasks/:id/makeup`). Only the latest missed day can be covered —
-  never a vacation day, never two misses in a row — and the day still counts
-  as missed in the completion rate. **Pause** takes the step out of progress: the task is removed (its
+  never a vacation day, never two misses in a row — and the covered day then
+  counts as kept. Ticking the habit done — on Today, the todo list or By
+  date — asks the same as a plain question first: **Did you do yesterday's
+  too?** (**Yes, I did both** / **No, just today**). **Pause** takes the step out of progress: the task is removed (its
   days are kept for the next start) and the step returns to the backlog. The badge (e.g. "1/4 under progress") rises on
   Start and falls on Pause. Goals are ordered with move up/down arrows on the
   goal heading (a server-side contiguous priority, like headers and

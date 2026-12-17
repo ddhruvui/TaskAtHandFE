@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the end-to-end (E2E) tests for the **Today** view — the page the app opens on. It is one flat list of the open tasks that need doing today or earlier: undone tasks dated today or in the past, plus recurring tasks whose pattern hits today. There are no headers, dates, edit, delete, move or repeat info and no re-sorting — each row is a checkbox and the task name, in the todo's own order (header order, then task order). Ticking a row marks the task done and drops it from the list.
+This document describes the end-to-end (E2E) tests for the **Today** view — the page the app opens on. It is one flat list of the open tasks that need doing today or earlier: undone tasks dated today or in the past, plus recurring tasks whose pattern hits today. There are no headers, dates, edit, delete, move or repeat info and no re-sorting — each row is a checkbox and the task name, in the todo's own order (header order, then task order). Ticking a row marks the task done and drops it from the list. A "One Step At A Time" habit row also shows its `🔥 N` streak and, while its missed day is still open for a make-up, a **Missed yesterday** (or weekday) tag; ticking it first asks **Did you do yesterday's too?** — "Yes, I did both" ticks it and records the make-up, "No, just today" only ticks it, Escape leaves it untouched.
 
 ## Test File Location
 
@@ -68,7 +68,37 @@ Tests create tasks relative to the real system date via `dateKey(offset)` and to
 
 ---
 
-### 4. Today - Restart line (3 tests)
+### 4. Today - Make-up (4 tests)
+
+Each missed-day test builds a daily habit under "One Step At A Time" (name suffixed with `Date.now()`, since streaks are matched by name and the archive outlives `cleanDatabase`) and calls `runCron()`, which archives yesterday as a miss and leaves the habit due and undone today.
+
+#### Test: "should show the miss on the row, ask on the tick and record the make-up"
+
+- **Description**: The row shows the streak and the open miss; ticking asks, and "Yes, I did both" does both
+- **Steps**: Create the missed habit; open Today; check the row; tick it; click "Yes, I did both"
+- **Expected Output**: `.today-list__streak` reads "🔥 0" and `.today-list__missed` reads "Missed yesterday" (or a weekday); `.makeup-modal` shows the habit name and the title "Did you do yesterday's too?" (or a weekday); after confirming the dialog and the row are gone; the API reports the task `done: true`; exactly one `habit_makeup` archive event exists for the task (polled), with `dueDate` = yesterday (UTC)
+
+#### Test: "should tick only today on No, just today"
+
+- **Description**: "No, just today" ticks the habit without covering the miss
+- **Steps**: Create the missed habit; open Today; tick it; click "No, just today"
+- **Expected Output**: Dialog and row gone; the task is `done: true`; no `habit_makeup` event for the task
+
+#### Test: "should leave the habit untouched when the dialog is dismissed"
+
+- **Description**: Escape cancels the tick altogether
+- **Steps**: Create the missed habit; open Today; tick it; press Escape
+- **Expected Output**: Dialog gone; the habit is still listed and `done: false`; no `habit_makeup` event
+
+#### Test: "should not ask when the habit has no missed day open"
+
+- **Description**: A habit with nothing to cover ticks straight away
+- **Steps**: Create a daily habit under "One Step At A Time" with no cron run; open Today; tick it
+- **Expected Output**: The row has no `.today-list__missed` tag; after the tick the row is gone and no `.makeup-modal` ever appears
+
+---
+
+### 5. Today - Restart line (3 tests)
 
 #### Test: "should show the restart date in bold after a restart"
 
@@ -96,6 +126,8 @@ Tests create tasks relative to the real system date via `dateKey(offset)` and to
 - `createHeader(name)` / `createTask({...})` — API-level data setup (`done: true` supported)
 - `getTasks(headerId)` — reads a header's tasks from the API
 - `dateKey(offset)` — YYYY-MM-DD relative to the real system date
+- `runCron()` — `POST /cron/run { skipInsights: true }`, scores yesterday for the make-up tests
+- `getArchiveEvents(type)` — reads `GET /archive?type=…` (the make-up tests check `habit_makeup`)
 - `restartHistory()` — `POST /restart { confirm: true }` on the e2e backend (wipes its history collections)
 - `restartDateLabel(key)` — "Mon D, YYYY", the restart line's date label
 - `waitForPageLoad(page, { view: "today" })` — waits for the brand `h1` and for "Loading…" to clear, staying on Today
@@ -106,4 +138,4 @@ Tests create tasks relative to the real system date via `dateKey(offset)` and to
 
 ## Summary
 
-10 tests total: 3 landing-page tests (opens on Today, the standing quote, empty state), 2 which-tasks tests (today/overdue/recurring-due-today only, in todo order with the sidebar and header counts; rows show only name and checkbox) and 2 mark-done tests (done persists and drops the row; Today reachable from Tasks and from a panel) and 3 restart-line tests (bold restart date after a real restart; day count and message; no line without a restart).
+14 tests total: 3 landing-page tests (opens on Today, the standing quote, empty state), 2 which-tasks tests (today/overdue/recurring-due-today only, in todo order with the sidebar and header counts; rows show only name and checkbox) and 2 mark-done tests (done persists and drops the row; Today reachable from Tasks and from a panel), 4 make-up tests (row shows streak and miss, accept records the tick and the make-up; "No, just today" ticks only; Escape changes nothing; no dialog without an open miss) and 3 restart-line tests (bold restart date after a real restart; day count and message; no line without a restart).

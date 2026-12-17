@@ -345,7 +345,7 @@ These tests verify the day picker that Start opens, and the schedule it writes o
 
 ---
 
-### 8. Goals - Habit streak (9 tests)
+### 8. Goals - Habit streak (13 tests)
 
 These tests verify the `🔥 N` badge on an under-progress row. Streaks come from the nightly archive (`GET /insights/stats`), which only records a result on days the task's ECD covers, so these tests run the cron once via `runCron()` to produce yesterday's outcome. Step names are unique per test because the archive is not wiped between tests and habits are matched by name.
 
@@ -391,6 +391,32 @@ These tests verify the `🔥 N` badge on an under-progress row. Streaks come fro
 - **Steps**: Start a step; run the cron (a miss); reload; open the make-up dialog and click Cancel
 - **Expected Output**: The dialog closes, the badge still reads "🔥 0" and the make-up button is still shown
 
+The four tick tests below build a daily habit straight under "One Step At A Time" (named with a `Date.now()` suffix — streaks are matched by name and the archive outlives `cleanDatabase`) and run the cron, so yesterday is an open miss.
+
+#### Test: "should ask to make up the missed day when ticking the habit on Tasks"
+
+- **Description**: Ticking a habit with an open miss asks first, and "Yes, I did both" does both
+- **Steps**: Create the missed habit; reload; tick its card; click "Yes, I did both"
+- **Expected Output**: The badge reads "🔥 0" before; the dialog title matches "Did you do yesterday's too?" (or a weekday); after it the card is done, the badge reads "🔥 1", no `.task-card__makeup` remains, the API task is `done: true` and one `habit_makeup` event exists for it
+
+#### Test: "should tick only today on No, just today and keep the make-up open"
+
+- **Description**: Declining ticks the habit without covering the miss
+- **Steps**: Create the missed habit; tick its card; click "No, just today"
+- **Expected Output**: The card is done, its "Make up <day>" button is still there, and no `habit_makeup` event exists
+
+#### Test: "should leave the habit unticked when the tick's dialog is dismissed"
+
+- **Description**: Escape cancels the tick altogether
+- **Steps**: Create the missed habit; tick its card; press Escape
+- **Expected Output**: The dialog is gone, the card is not done and no `habit_makeup` event exists
+
+#### Test: "should ask on the tick in By date too"
+
+- **Description**: By date renders the same card, so the same question
+- **Steps**: Create the missed habit; switch to By date; tick it; click "Yes, I did both"
+- **Expected Output**: The dialog closes and (polled) one `habit_makeup` event exists for the task
+
 #### Test: "should not offer a make-up when the habit was done"
 
 - **Description**: Only a missed day can be made up
@@ -431,7 +457,7 @@ These tests verify the `🔥 N` badge on an under-progress row. Streaks come fro
 
 ## Summary
 
-These 51 tests comprehensively verify that:
+These 55 tests comprehensively verify that:
 
 1. ✅ Goals can be created (with or without steps) with proper validation
 2. ✅ Steps can be added one at a time from the goal heading's `+`, exactly as tasks are added to a header — appended in order, validated against blank names, submitted on Enter and discarded on Escape
@@ -446,6 +472,6 @@ These 51 tests comprehensively verify that:
 11. ✅ Start opens a day picker defaulting to the whole week, with weekday/weekend presets, that refuses an empty selection and starts nothing when cancelled; the chosen days drive both the step badge and its task's `day_of_week` ECD, survive a reload and are remembered across a pause
 12. ✅ An under-progress step can be rescheduled from its own row (the only way in, since the todo locks a goal-managed task's ECD), rewriting the goal and the task together
 13. ✅ The `🔥 N` streak badge on an under-progress row reflects the archived results for that habit — 0 after a missed day, 1 after a completed one — and never appears on a pending step or an ordinary task; the habit's todo card shows the same number in both the list and By Date
-14. ✅ A habit missed yesterday offers "Make up <day>" on its todo card; confirming the dialog keeps the streak (🔥 1 in both views) and removes the offer, cancelling changes nothing, and a completed day offers no make-up
+14. ✅ A habit missed yesterday offers "Make up <day>" on its todo card; confirming the dialog keeps the streak (🔥 1 in both views) and removes the offer, cancelling changes nothing, and a completed day offers no make-up; ticking a habit with an open miss — in the list or By date — asks "Did you do yesterday's too?" first: "Yes, I did both" ticks and makes up, "No, just today" only ticks, Escape leaves it unticked
 
 The tests ensure the "one step at a time" habit-building flow works end to end against the real backend.

@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchOneStepStreaks, makeUpDayLabel, streakFor } from "./goalSync";
+import {
+  fetchOneStepStreaks,
+  makeUpDayLabel,
+  makeUpDayPhrase,
+  streakFor,
+} from "./goalSync";
 import * as insightsApi from "../api/insights";
 import type { HabitStat, InsightStats } from "../types";
 
@@ -70,5 +75,24 @@ describe("makeUpDayLabel", () => {
   it("names the weekday of a YYYY-MM-DD date without a timezone shift", () => {
     expect(makeUpDayLabel("2026-11-30")).toBe("Mon");
     expect(makeUpDayLabel("2026-03-08")).toBe("Sun");
+  });
+});
+
+describe("makeUpDayPhrase", () => {
+  // Local Dec 17 2026, a Thursday
+  const now = new Date(2026, 11, 17, 12);
+
+  it("says yesterday for the day before now", () => {
+    expect(makeUpDayPhrase("2026-12-16", now)).toBe("yesterday");
+  });
+
+  it("names the weekday for any other day", () => {
+    expect(makeUpDayPhrase("2026-12-14", now)).toBe("Mon");
+  });
+
+  it("crosses a month boundary", () => {
+    expect(makeUpDayPhrase("2026-11-30", new Date(2026, 11, 1, 9))).toBe(
+      "yesterday",
+    );
   });
 });
