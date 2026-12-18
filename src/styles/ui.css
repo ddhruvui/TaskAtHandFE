@@ -417,6 +417,28 @@
   flex-direction: column;
 }
 
+/* A collapsed section (SectionToggle) hides its body with [hidden], which
+   the display above would otherwise override */
+.readme-tasks[hidden] {
+  display: none;
+}
+
+/* Collapsed: the heading is the whole card, so it needs no rule under it */
+.readme-section--collapsed .readme-heading {
+  border-bottom: 0;
+}
+
+/* One quiet line under a collapsed heading naming what's inside */
+.readme-section__preview {
+  margin: -6px 0 0;
+  padding: 0 16px 12px 36px;
+  font-size: var(--text-sm);
+  color: var(--text-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .readme-tasks > .empty-message {
   padding: 18px 16px;
 }

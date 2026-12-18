@@ -6,6 +6,8 @@ import { test, expect } from "@playwright/test";
 import {
   cleanDatabase,
   createHeader,
+  createTask,
+  getTask,
   waitForPageLoad,
   addHeaderViaUI,
   deleteHeaderViaUI,
@@ -117,6 +119,64 @@ test.describe("Headers - Read", () => {
 
     const header = page.locator(".readme-section", { hasText: "Work" });
     await expect(header.getByText("No tasks yet — add one!")).toBeVisible();
+  });
+});
+
+test.describe("Headers - Collapse", () => {
+  test("should start every header open", async ({ page }) => {
+    const work = await createHeader("Work");
+    const home = await createHeader("Home");
+    await createTask({ name: "Write report", headerId: work._id });
+    await createTask({ name: "Fix sink", headerId: home._id });
+
+    await page.reload();
+    await waitForPageLoad(page);
+
+    for (const name of ["Work", "Home"]) {
+      await expect(
+        page.getByRole("button", { name, exact: true }),
+      ).toHaveAttribute("aria-expanded", "true");
+    }
+    await expect(getTask(page, "Write report")).toBeVisible();
+    await expect(getTask(page, "Fix sink")).toBeVisible();
+  });
+
+  test("should collapse a header to a preview of its open tasks and expand it again", async ({
+    page,
+  }) => {
+    const work = await createHeader("Work");
+    const home = await createHeader("Home");
+    await createTask({ name: "Write report", headerId: work._id });
+    await createTask({ name: "Plan sprint", headerId: work._id });
+    await createTask({ name: "Old task", headerId: work._id, done: true });
+    await createTask({ name: "Fix sink", headerId: home._id });
+
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const toggle = page.getByRole("button", { name: "Work", exact: true });
+    const section = page.locator(".readme-section", { has: toggle });
+    await toggle.click();
+
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(section).toHaveClass(/readme-section--collapsed/);
+    await expect(getTask(page, "Write report")).toBeHidden();
+    await expect(getTask(page, "Old task")).toBeHidden();
+    // The open tasks, in order, on one line under the heading
+    await expect(section.locator(".readme-section__preview")).toHaveText(
+      "Write report · Plan sprint",
+    );
+    // The heading keeps its count and actions; other headers stay open
+    await expect(section.locator(".readme-heading__count")).toHaveText("2");
+    await expect(
+      page.getByRole("button", { name: "Add task to Work" }),
+    ).toBeVisible();
+    await expect(getTask(page, "Fix sink")).toBeVisible();
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(getTask(page, "Write report")).toBeVisible();
+    await expect(section.locator(".readme-section__preview")).toHaveCount(0);
   });
 });
 

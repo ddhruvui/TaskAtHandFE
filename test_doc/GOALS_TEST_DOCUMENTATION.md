@@ -38,7 +38,19 @@ These tests verify the Goals view toggle and empty state.
   - After the first click `aria-pressed` is "true", the button gets the active style, and the panel is visible
   - After the second click `aria-pressed` is "false" and the panel is hidden
 
-### 2. Goals - Create (10 tests)
+### 2. Goals - Collapse (1 test)
+
+#### Test: "should start open and collapse to a preview of its steps"
+
+- **Description**: A goal's heading folds its steps away like an Events card; goals start open
+- **Steps**:
+  1. Create "Improve Health" (two steps) and "Learn Spanish" (one step); open Goals
+  2. Click the "Improve Health" heading button, then click it again
+- **Expected Output**: It starts `aria-expanded="true"` with steps visible; collapsed, its steps are hidden, the preview reads "Walk 20 min · Sleep by 11", the "0/2 under progress" badge and "Add step to Improve Health" stay, and "Learn Spanish" stays open; expanding shows the steps again
+
+---
+
+### 3. Goals - Create (10 tests)
 
 These tests verify goal creation through the modal and step creation from the goal heading.
 
@@ -110,7 +122,7 @@ These tests verify goal creation through the modal and step creation from the go
 - **Steps**: Open the add goal modal, press Escape in the name field
 - **Expected Output**: The modal closes without creating a goal
 
-### 3. Goals - Ordering (9 tests)
+### 4. Goals - Ordering (9 tests)
 
 These tests verify goal-level and step-level reordering, the under-progress-first step sort with its move barrier, and that the Edit control is gone.
 
@@ -170,7 +182,7 @@ These tests verify goal-level and step-level reordering, the under-progress-firs
 - **Steps**: Seed a goal and look for an "Edit goal …" button
 - **Expected Output**: No such button exists
 
-### 4. Goals - Delete goal (2 tests)
+### 5. Goals - Delete goal (2 tests)
 
 #### Test: "should delete a goal with confirmation"
 
@@ -186,7 +198,7 @@ These tests verify goal-level and step-level reordering, the under-progress-firs
 - **Steps**: Seed a goal, click its delete button, click Cancel
 - **Expected Output**: The goal section is still visible
 
-### 5. Goals - Delete step (3 tests)
+### 6. Goals - Delete step (3 tests)
 
 These tests verify per-step deletion, including the todo cleanup it must perform.
 
@@ -211,7 +223,7 @@ These tests verify per-step deletion, including the todo cleanup it must perform
   - The goal falls back to "No steps yet — add one!"
   - The "One Step At A Time" header holds no tasks
 
-### 6. Goals - One Step At A Time (6 tests)
+### 7. Goals - One Step At A Time (6 tests)
 
 These tests verify the step lifecycle side effects on the todo, in both directions.
 
@@ -272,7 +284,7 @@ These tests verify the step lifecycle side effects on the todo, in both directio
 
 ---
 
-### 7. Goals - Habit days (10 tests)
+### 8. Goals - Habit days (10 tests)
 
 These tests verify the day picker that Start opens, and the schedule it writes onto both the step and its todo task.
 
@@ -345,7 +357,7 @@ These tests verify the day picker that Start opens, and the schedule it writes o
 
 ---
 
-### 8. Goals - Habit streak (13 tests)
+### 9. Goals - Habit streak (13 tests)
 
 These tests verify the `🔥 N` badge on an under-progress row. Streaks come from the nightly archive (`GET /insights/stats`), which only records a result on days the task's ECD covers, so these tests run the cron once via `runCron()` to produce yesterday's outcome. Step names are unique per test because the archive is not wiped between tests and habits are matched by name.
 
@@ -457,11 +469,11 @@ The four tick tests below build a daily habit straight under "One Step At A Time
 
 ## Summary
 
-These 55 tests comprehensively verify that:
+These 56 tests comprehensively verify that:
 
 1. ✅ Goals can be created (with or without steps) with proper validation
 2. ✅ Steps can be added one at a time from the goal heading's `+`, exactly as tasks are added to a header — appended in order, validated against blank names, submitted on Enter and discarded on Escape
-3. ✅ Goals display correctly with empty states and ordered steps carrying the todo's row markup and status badges
+3. ✅ Goals display correctly with empty states and ordered steps carrying the todo's row markup and status badges; every goal starts open and collapses to a one-line preview of its steps
 4. ✅ Goals are ordered by a persisted priority (not by name) and reorder with heading arrows, which are disabled at the ends of the list and survive a reload
 5. ✅ Steps reorder within their goal with per-step arrows, disabled at the ends of the step list; under-progress steps always sort above the pending backlog (starting a step lifts it to the top group, persisted across reloads) and moves never cross that barrier
 6. ✅ There is no Edit control on a goal heading — a goal's name and starting steps are fixed at creation
