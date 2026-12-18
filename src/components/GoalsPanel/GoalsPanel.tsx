@@ -21,6 +21,7 @@ import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
 import { GripButton } from "../GripButton";
 import { ReorderableList } from "../ReorderableList";
+import { targetPriority } from "../../utils/reorder";
 import { SectionToggle } from "../SectionToggle";
 import {
   previewNames,
@@ -148,9 +149,11 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
   };
 
   /** Reorder goals; the server shifts the others to keep 0..n-1 contiguous. */
-  const handleMoveGoal = async (goal: Goal, delta: -1 | 1) => {
+  /** A goal card dropped (grip drag or keyboard) at `priority`: one save —
+      the server shifts the others — then reload. */
+  const handleMoveGoal = async (goal: Goal, priority: number) => {
     try {
-      await goalsApi.update(goal._id, { priority: goal.priority + delta });
+      await goalsApi.update(goal._id, { priority });
       await loadGoals();
       setError(null);
     } catch (err) {
@@ -402,7 +405,24 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
         </div>
       )}
 
-      {goals.map((goal, idx) => {
+      {/* Goal cards reorder by the grip in their heading, like the
+          todo's headers */}
+      <ReorderableList
+        className="goals-panel__list"
+        items={goals}
+        getId={(goal) => goal._id}
+        getLabel={(goal) => goal.name}
+        onMove={(goal, to) =>
+          handleMoveGoal(
+            goal,
+            targetPriority(
+              goals.map((x) => x.priority),
+              to,
+            ),
+          )
+        }
+      >
+      {(goal, _idx, sectionReorder) => {
         // Anything non-pending counts (covers legacy statuses from old data)
         const underProgressCount = goal.steps.filter(
           (s) => s.status !== "pending",
@@ -413,9 +433,15 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
         return (
           <section
             key={goal._id}
-            className={`readme-section${sections.isOpen(goal._id) ? "" : " readme-section--collapsed"}`}
+            className={`readme-section readme-section--sortable${sections.isOpen(goal._id) ? "" : " readme-section--collapsed"}${sectionReorder.lifted ? " readme-section--lifted" : ""}`}
+            {...sectionReorder.rowProps}
           >
             <div className="readme-heading">
+              <GripButton
+                handle={sectionReorder}
+                label={`Reorder goal ${goal.name}`}
+                className="readme-heading__grip"
+              />
               {/* Progress stays outside the <h2> — e2e reads the heading
                   text as exactly the goal name. */}
               <div className="readme-heading__title">
@@ -430,28 +456,9 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
                 )}
               </div>
 
-              {/* Goal order is manual, like todo headers and projects — the
-                  server shifts the neighbours to keep priorities contiguous.
-                  Quiet until the section is hovered or focused. */}
+              {/* Delete stays quiet until the section is hovered or focused;
+                  the goal's order is changed by the grip at the left */}
               <div className="readme-heading__actions readme-heading__actions--reveal">
-                <button
-                  className="readme-heading__add-btn"
-                  onClick={() => handleMoveGoal(goal, -1)}
-                  disabled={idx === 0}
-                  aria-label={`Move goal ${goal.name} up`}
-                  title="Move goal up"
-                >
-                  <Icon name="arrow-up" size={15} />
-                </button>
-                <button
-                  className="readme-heading__add-btn"
-                  onClick={() => handleMoveGoal(goal, 1)}
-                  disabled={idx === goals.length - 1}
-                  aria-label={`Move goal ${goal.name} down`}
-                  title="Move goal down"
-                >
-                  <Icon name="arrow-down" size={15} />
-                </button>
                 <button
                   className="readme-heading__add-btn icon-btn--danger"
                   onClick={() => setDeleteTarget(goal)}
@@ -630,7 +637,8 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
             </ReorderableList>
           </section>
         );
-      })}
+      }}
+      </ReorderableList>
 
       {goals.length === 0 && (
         <div className="goals-panel__empty">

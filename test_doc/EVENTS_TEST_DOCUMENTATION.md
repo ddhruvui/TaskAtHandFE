@@ -160,7 +160,17 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 
 ---
 
-### 8. Events - Date shortcuts and notice (2 tests)
+### 8. Events - Reorder events (1 test)
+
+#### Test: "should reorder event cards by their grip, and keep the order"
+
+- **Description**: Events carry a collection-wide priority (no longer sorted by name); the grip in a card's head moves it
+- **Steps**: Create Taco Night, Burger Night, Pizza Night (in that order) via API; open Events; drag Pizza Night's card grip onto Taco Night; move Taco Night down one with the keyboard on its grip; reload
+- **Expected Output**: Initial order is creation order (not alphabetical); Pizza Night, Taco Night, Burger Night after the drag; Pizza Night, Burger Night, Taco Night after the keyboard move and after the reload
+
+---
+
+### 9. Events - Date shortcuts and notice (2 tests)
 
 #### Test: "should schedule for tomorrow with the date shortcut"
 
@@ -187,5 +197,6 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 | Events - Add to todo                | 6      |
 | Events - Accordion                  | 2      |
 | Events - Reorder tasks              | 1      |
+| Events - Reorder events             | 1      |
 | Events - Date shortcuts and notice  | 2      |
-| **Total**                           | **21** |
+| **Total**                           | **22** |

@@ -6,9 +6,9 @@
  * chosen date — the template itself is never consumed.
  *
  * Endpoints:
- *   GET    /events           – get all events sorted by name ASC
+ *   GET    /events           – get all events sorted by priority ASC
  *   POST   /events           – create new event
- *   PUT    /events/:id       – update event name and/or task list
+ *   PUT    /events/:id       – update event name, task list and/or priority
  *   DELETE /events/:id       – delete event template
  *
  * See: API_REFERENCE.md
@@ -29,6 +29,7 @@ export interface CreateEventBody {
 export interface UpdateEventBody {
   name?: string; // Optional, non-empty string
   tasks?: string[]; // Optional, non-empty array of non-empty strings
+  priority?: number; // 0-based; the server shifts the events in between
 }
 
 export interface DeleteEventResponse {

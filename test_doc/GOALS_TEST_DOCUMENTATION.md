@@ -126,24 +126,24 @@ These tests verify goal creation through the modal and step creation from the go
 
 These tests verify goal-level and step-level reordering, the under-progress-first step sort with its move barrier, and that the Edit control is gone.
 
-#### Test: "should move a goal up and down like a todo header"
+#### Test: "should move a goal by its grip like a todo header"
 
-- **Description**: Verifies the heading arrows reorder goals and that goals sort by priority, not name
-- **Steps**: Create "Improve Health" then "Better Finances"; move the second up, then back down
+- **Description**: Goal cards reorder by the grip-vertical handle in their heading, and goals sort by priority, not name
+- **Steps**: Create "Improve Health", "Better Finances", "Learn Spanish"; drag Learn Spanish's card grip onto Improve Health; move Learn Spanish down one with the keyboard on its grip
 - **Expected Output**:
-  - Initial order is creation order ("Improve Health", "Better Finances") — proving the sort is by priority, not alphabetical
-  - Moving up swaps them; moving down restores the original order
+  - Initial order is creation order — proving the sort is by priority, not alphabetical
+  - After the drag: Learn Spanish, Improve Health, Better Finances; after the keyboard move: Improve Health, Learn Spanish, Better Finances
 
-#### Test: "should disable the move arrows at the ends of the goal list"
+#### Test: "should show a grip on every goal, and no goal arrows"
 
-- **Description**: Guards against moves that would fall outside `0..n-1`
-- **Steps**: Create two goals and inspect the first goal's up arrow and the last goal's down arrow
-- **Expected Output**: Both are disabled
+- **Description**: The heading's move arrows were replaced by a grip
+- **Steps**: Create two goals and open Goals
+- **Expected Output**: Each goal has a visible "Reorder goal <name>" grip; no "Move goal …" button exists
 
 #### Test: "should keep the new goal order after a reload"
 
 - **Description**: Confirms the reorder is persisted server-side rather than held in component state
-- **Steps**: Move a goal up, reload the page, reopen the Goals view
+- **Steps**: Drag the second goal's grip onto the first, reload the page, reopen the Goals view
 - **Expected Output**: The moved order survives the reload
 
 #### Test: "should move a step up and down within its goal"
@@ -474,7 +474,7 @@ These 56 tests comprehensively verify that:
 1. ✅ Goals can be created (with or without steps) with proper validation
 2. ✅ Steps can be added one at a time from the goal heading's `+`, exactly as tasks are added to a header — appended in order, validated against blank names, submitted on Enter and discarded on Escape
 3. ✅ Goals display correctly with empty states and ordered steps carrying the todo's row markup and status badges; every goal starts open and collapses to a one-line preview of its steps
-4. ✅ Goals are ordered by a persisted priority (not by name) and reorder with heading arrows, which are disabled at the ends of the list and survive a reload
+4. ✅ Goals are ordered by a persisted priority (not by name) and reorder by the grip in their heading (drag or keyboard), surviving a reload
 5. ✅ Steps reorder within their goal by their grip-vertical handle (drag or keyboard), one save per drop; under-progress steps always sort above the pending backlog (starting a step lifts it to the top group, persisted across reloads) and moves never cross that barrier
 6. ✅ There is no Edit control on a goal heading — a goal's name and starting steps are fixed at creation
 7. ✅ Individual steps can be deleted with confirmation, and deleting an under-progress step also removes its "One Step At A Time" daily task so no orphan habit is left behind

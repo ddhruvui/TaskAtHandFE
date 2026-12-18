@@ -454,6 +454,39 @@ test.describe("Events - Reorder tasks", () => {
   });
 });
 
+test.describe("Events - Reorder events", () => {
+  test("should reorder event cards by their grip, and keep the order", async ({
+    page,
+  }) => {
+    // Created out of alphabetical order: events are listed by priority now
+    await createEvent("Taco Night", ["Shells"]);
+    await createEvent("Burger Night", ["Buns"]);
+    await createEvent("Pizza Night", ["Dough"]);
+    await openEventsView(page);
+
+    const names = page.locator(".events-panel__event-name");
+    await expect(names).toHaveText(["Taco Night", "Burger Night", "Pizza Night"]);
+    const card = (name: string) =>
+      page.locator(".events-panel__event", { hasText: name });
+    await expect(
+      card("Pizza Night").getByRole("button", { name: "Reorder event Pizza Night" }),
+    ).toBeVisible();
+
+    // One drag moves Pizza Night to the top
+    await dragRowOnto(page, card("Pizza Night"), card("Taco Night"));
+    await expect(names).toHaveText(["Pizza Night", "Taco Night", "Burger Night"]);
+
+    // …the keyboard on a grip moves Taco Night down one
+    await moveRowWithKeyboard(page, card("Taco Night"), 1);
+    await expect(names).toHaveText(["Pizza Night", "Burger Night", "Taco Night"]);
+
+    await page.reload();
+    await waitForPageLoad(page);
+    await openEventsView(page);
+    await expect(names).toHaveText(["Pizza Night", "Burger Night", "Taco Night"]);
+  });
+});
+
 test.describe("Events - Date shortcuts and notice", () => {
   test("should schedule for tomorrow with the date shortcut", async ({
     page,
