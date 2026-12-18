@@ -123,6 +123,46 @@ test.describe("Goals - Panel", () => {
   });
 });
 
+test.describe("Goals - Collapse", () => {
+  test("should start open and collapse to a preview of its steps", async ({
+    page,
+  }) => {
+    await createGoal("Improve Health", [
+      { name: "Walk 20 min" },
+      { name: "Sleep by 11" },
+    ]);
+    await createGoal("Learn Spanish", [{ name: "Duolingo daily" }]);
+    await openGoalsView(page);
+
+    const toggle = page.getByRole("button", {
+      name: "Improve Health",
+      exact: true,
+    });
+    const section = page.locator(".readme-section", { has: toggle });
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(stepRow(page, "Walk 20 min")).toBeVisible();
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(stepRow(page, "Walk 20 min")).toBeHidden();
+    await expect(section.locator(".readme-section__preview")).toHaveText(
+      "Walk 20 min · Sleep by 11",
+    );
+    // Progress and the add-step button stay on the heading
+    await expect(section.locator(".goals-panel__progress")).toHaveText(
+      "0/2 under progress",
+    );
+    await expect(
+      page.getByRole("button", { name: "Add step to Improve Health" }),
+    ).toBeVisible();
+    // Other goals stay open
+    await expect(stepRow(page, "Duolingo daily")).toBeVisible();
+
+    await toggle.click();
+    await expect(stepRow(page, "Walk 20 min")).toBeVisible();
+  });
+});
+
 test.describe("Goals - Create", () => {
   test("should create a goal with steps via UI", async ({ page }) => {
     await openGoalsView(page);

@@ -19,6 +19,11 @@ import { StepDaysModal } from "../StepDaysModal";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
+import { SectionToggle } from "../SectionToggle";
+import {
+  previewNames,
+  useCollapsedSections,
+} from "../../hooks/useCollapsedSections";
 // Step rows reuse the todo's row styling (.task-card*) so the two lists stay
 // visually identical from one source. Imported explicitly rather than relying
 // on TaskCard being mounted elsewhere in the tree.
@@ -45,6 +50,8 @@ interface GoalsPanelProps {
 
 export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
   const [goals, setGoals] = useState<Goal[]>([]);
+  // Collapsed sections by id — all open until the user folds one
+  const sections = useCollapsedSections();
   const [streaks, setStreaks] = useState<StreakMap | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -409,12 +416,20 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
         // handlers index into this sorted list
         const steps = sortSteps(goal.steps);
         return (
-          <section key={goal._id} className="readme-section">
+          <section
+            key={goal._id}
+            className={`readme-section${sections.isOpen(goal._id) ? "" : " readme-section--collapsed"}`}
+          >
             <div className="readme-heading">
               {/* Progress stays outside the <h2> — e2e reads the heading
                   text as exactly the goal name. */}
               <div className="readme-heading__title">
-                <h2 className="readme-heading__text">{goal.name}</h2>
+                <SectionToggle
+                  name={goal.name}
+                  open={sections.isOpen(goal._id)}
+                  onToggle={() => sections.toggle(goal._id)}
+                  controls={`goal-body-${goal._id}`}
+                />
                 {goal.steps.length > 0 && (
                   <span
                     className={`readme-heading__count goals-panel__progress${underProgressCount > 0 ? " goals-panel__progress--active" : ""}`}
@@ -469,7 +484,17 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
               </button>
             </div>
 
-            <div className="readme-tasks">
+            {!sections.isOpen(goal._id) && (steps.map((s) => s.name)).length > 0 && (
+              <p className="readme-section__preview">
+                {previewNames(steps.map((s) => s.name))}
+              </p>
+            )}
+
+            <div
+              className="readme-tasks"
+              id={`goal-body-${goal._id}`}
+              hidden={!sections.isOpen(goal._id)}
+            >
               {steps.map((step, i) => {
                 const busy = busyStep === `${goal._id}:${i}`;
                 const started = step.status !== "pending";

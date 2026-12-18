@@ -2,6 +2,11 @@ import { Fragment, useState, useEffect, useCallback } from "react";
 import { AddButton } from "./components/AddButton";
 import { TaskCard } from "./components/TaskCard";
 import { ReorderableList } from "./components/ReorderableList";
+import { SectionToggle } from "./components/SectionToggle";
+import {
+  previewNames,
+  useCollapsedSections,
+} from "./hooks/useCollapsedSections";
 import { targetPriority } from "./utils/reorder";
 import { ConfirmModal } from "./components/ConfirmModal";
 import { AddTaskModal } from "./components/AddTaskModal";
@@ -210,6 +215,10 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // Collapsed Tasks headers (by header id) and By Date groups (by group
+  // key) — everything starts open, like a fresh visit to any view
+  const headerSections = useCollapsedSections();
+  const dateSections = useCollapsedSections();
   const [byDateMode, setByDateMode] = useState(false);
   const [activePanel, setActivePanel] = useState<PanelKey | null>(null);
   // Today is the first page the app opens on. A panel, when open, takes
@@ -734,13 +743,23 @@ function App() {
       {headers.map((header, idx) => {
         const visibleTasks = header.tasks;
         const openInHeader = visibleTasks.filter((t) => !t.done).length;
+        const open = headerSections.isOpen(header._id);
+        const bodyId = `header-tasks-${header._id}`;
 
         return (
-          <section key={header._id} className="readme-section">
+          <section
+            key={header._id}
+            className={`readme-section${open ? "" : " readme-section--collapsed"}`}
+          >
             {/* ── Header heading ── */}
             <div className="readme-heading">
               <div className="readme-heading__title">
-                <h2 className="readme-heading__text">{header.name}</h2>
+                <SectionToggle
+                  name={header.name}
+                  open={open}
+                  onToggle={() => headerSections.toggle(header._id)}
+                  controls={bodyId}
+                />
                 <span
                   className="readme-heading__count"
                   title={`${openInHeader} open`}
@@ -809,9 +828,19 @@ function App() {
               </button>
             </div>
 
+            {!open && openInHeader > 0 && (
+              <p className="readme-section__preview">
+                {previewNames(
+                  visibleTasks.filter((t) => !t.done).map((t) => t.name),
+                )}
+              </p>
+            )}
+
             {/* ── Task list ── */}
             <ReorderableList
               className="readme-tasks"
+              id={bodyId}
+              hidden={!open}
               items={visibleTasks}
               getId={(task) => task._id}
               isDone={(task) => task.done}
@@ -885,39 +914,56 @@ function App() {
           >
             {section.label}
           </p>
-          {section.groups.map((group) => (
-            <section key={group.key} className="readme-section">
-              <div className="readme-heading">
-                <div className="readme-heading__title">
-                  <h2 className="readme-heading__text">{group.label}</h2>
-                  <span className="readme-heading__count">
-                    {group.tasks.length}
-                  </span>
+          {section.groups.map((group) => {
+            const open = dateSections.isOpen(group.key);
+            const bodyId = `date-group-${group.key}`;
+            return (
+              <section
+                key={group.key}
+                className={`readme-section${open ? "" : " readme-section--collapsed"}`}
+              >
+                <div className="readme-heading">
+                  <div className="readme-heading__title">
+                    <SectionToggle
+                      name={group.label}
+                      open={open}
+                      onToggle={() => dateSections.toggle(group.key)}
+                      controls={bodyId}
+                    />
+                    <span className="readme-heading__count">
+                      {group.tasks.length}
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <div className="readme-tasks">
-                {group.tasks.map((task) => (
-                  <TaskCard
-                    key={task._id}
-                    task={task}
-                    headerName={headerNameById.get(task.headerId)}
-                    goalManaged={oneStepHeaderIds.has(task.headerId)}
-                    origin={originOf(task.headerId)}
-                    streak={
-                      oneStepHeaderIds.has(task.headerId)
-                        ? streakFor(streaks, task.name)
-                        : undefined
-                    }
-                    onToggleDone={handleToggleDone(task.headerId)}
-                    onEdit={handleEditTask(task.headerId)}
-                    onMakeUp={handleMakeUp}
-                    onDelete={handleDeleteTask(task.headerId)}
-                    onCopy={handleCopyTask}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
+                {!open && (
+                  <p className="readme-section__preview">
+                    {previewNames(group.tasks.map((t) => t.name))}
+                  </p>
+                )}
+                <div className="readme-tasks" id={bodyId} hidden={!open}>
+                  {group.tasks.map((task) => (
+                    <TaskCard
+                      key={task._id}
+                      task={task}
+                      headerName={headerNameById.get(task.headerId)}
+                      goalManaged={oneStepHeaderIds.has(task.headerId)}
+                      origin={originOf(task.headerId)}
+                      streak={
+                        oneStepHeaderIds.has(task.headerId)
+                          ? streakFor(streaks, task.name)
+                          : undefined
+                      }
+                      onToggleDone={handleToggleDone(task.headerId)}
+                      onEdit={handleEditTask(task.headerId)}
+                      onMakeUp={handleMakeUp}
+                      onDelete={handleDeleteTask(task.headerId)}
+                      onCopy={handleCopyTask}
+                    />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
         </Fragment>
       ))}
       {byDateSections.length === 0 && (

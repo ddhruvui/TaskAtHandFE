@@ -199,6 +199,46 @@ test.describe("View Modes - By Date", () => {
     await expect(getTask(page, "Weekly other day")).not.toBeVisible();
   });
 
+  test("should collapse and expand a date group, starting open", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await createTask({
+      name: "Today task",
+      headerId: header._id,
+      ecd: { type: "date", value: dateKey(0) },
+    });
+    await createTask({
+      name: "Future task",
+      headerId: header._id,
+      ecd: { type: "date", value: dateKey(2) },
+    });
+
+    await page.reload();
+    await waitForPageLoad(page);
+    await page.locator(".bydate-toggle-btn").click();
+
+    const toggle = page.getByRole("button", {
+      name: formatDateKey(dateKey(0)),
+      exact: true,
+    });
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(getTask(page, "Today task")).toBeVisible();
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(getTask(page, "Today task")).toBeHidden();
+    await expect(
+      page
+        .locator(".readme-section", { has: toggle })
+        .locator(".readme-section__preview"),
+    ).toHaveText("Today task");
+    await expect(getTask(page, "Future task")).toBeVisible();
+
+    await toggle.click();
+    await expect(getTask(page, "Today task")).toBeVisible();
+  });
+
   test("should show empty state when there are no dated tasks", async ({
     page,
   }) => {

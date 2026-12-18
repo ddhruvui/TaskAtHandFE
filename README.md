@@ -48,6 +48,10 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   ↑/↓ to move it, Space to drop or Escape to cancel (each step announced to
   screen readers). Unfinished tasks always stay above done ones: a drag or an
   arrow key stops at that line. By date has no grips (it mixes headers).
+  **Sections fold like Events**: click a header's name (›) to collapse its
+  tasks to a one-line preview of the open ones, and again to expand — the
+  same works for By date groups, goals and projects. Everything starts open
+  on every visit.
   **Copy** (the button
   beside Delete) replicates a task: it opens the Add task dialog for the same
   header prefilled with its name, notes and due date/schedule, ready to tweak
@@ -308,6 +312,7 @@ src/
 ├── styles/ui.css              # Shared primitives: buttons, fields, chips, segmented, section card, modal, page header
 ├── hooks/useTheme.ts          # Light / dark / system colour-theme preference
 ├── hooks/useDragReorder.ts    # Drag/keyboard reorder of a list by row grips (transforms, announcements)
+├── hooks/useCollapsedSections.ts # Which sections are folded (all open by default) + the collapsed preview line
 ├── types.ts                   # Shared types (Task, Header, ECD, Insight*, HabitStat, Vacation*, OnCallShift, JournalPage)
 ├── api/
 │   ├── client.ts              # fetch wrapper (VITE_API_BASE_URL)
@@ -330,6 +335,7 @@ src/
 │   ├── FormattedText/         # Renders **bold** / __underline__ markup as elements (notes on cards)
 │   ├── MakeUpModal/           # Confirms a habit make-up (covering a missed day)
 │   ├── ReorderableList/       # A header's task list that reorders by the grip (wraps useDragReorder)
+│   ├── SectionToggle/         # Collapsible section heading (› name) for Tasks, By date, Goals, Projects
 │   ├── AddButton/             # Shared icon-only "+" button (every view's primary action)
 │   ├── Modal/                 # Shared dialog shell (role=dialog, Escape, focus restore, scroll lock)
 │   ├── Icon/                  # Shared stroke icon set

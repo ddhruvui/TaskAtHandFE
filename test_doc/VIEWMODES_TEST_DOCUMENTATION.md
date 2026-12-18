@@ -18,7 +18,7 @@ Several tests depend on the real system date (tasks are created relative to toda
 
 ## Test Categories
 
-### 1. View Modes - By Date (8 tests)
+### 1. View Modes - By Date (9 tests)
 
 These tests verify the By Date toggle, which regroups undone tasks under date headings ordered today first, then past, then future.
 
@@ -67,6 +67,12 @@ These tests verify the By Date toggle, which regroups undone tasks under date he
 - **Steps**: Create a weekly task on today's weekday and one on another weekday; reload; enable By Date
 - **Expected Output**: The weekly-today task appears in today's group; the other-day weekly task is not visible
 
+#### Test: "should collapse and expand a date group, starting open"
+
+- **Description**: A date group's heading folds its tasks away like a header's, and every group starts open
+- **Steps**: Create a task dated today and one dated in two days; reload; enable By Date; click today's group heading twice
+- **Expected Output**: Today's heading starts `aria-expanded="true"`; after one click it is `false`, today's task is hidden, the preview line reads "Today task" and the future task stays visible; after the second click today's task is visible again
+
 #### Test: "should show empty state when there are no dated tasks"
 
 - **Description**: Checks the empty-state message with no data
@@ -114,4 +120,4 @@ These tests verify that the panel toggles are mutually exclusive — clicking on
 
 ## Summary
 
-10 tests total: 8 By Date tests covering toggle state, today→past→future group ordering, present/past/future dividers, date grouping (one-time and recurring), done-task exclusion, the trailing "No date" group, and the empty state; plus 2 panel-switching tests covering mutual exclusivity of the panel toggles and By Date's independence from them.
+11 tests total: 9 By Date tests covering toggle state, collapsing a date group (open by default), today→past→future group ordering, present/past/future dividers, date grouping (one-time and recurring), done-task exclusion, the trailing "No date" group, and the empty state; plus 2 panel-switching tests covering mutual exclusivity of the panel toggles and By Date's independence from them.

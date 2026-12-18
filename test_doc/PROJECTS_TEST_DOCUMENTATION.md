@@ -34,7 +34,19 @@ These tests verify the Projects view toggle and empty state.
   - After the first click `aria-pressed` is "true", the button gets the active style, and the panel is visible
   - After the second click `aria-pressed` is "false" and the panel is hidden
 
-### 2. Projects - Create & order (3 tests)
+### 2. Projects - Collapse (1 test)
+
+#### Test: "should start open and collapse to a preview of its open tasks"
+
+- **Description**: A project's heading folds its tasks away like an Events card; projects start open
+- **Steps**:
+  1. Create "Stock Market" (a dated task, an undated task and a done task) and "Garden" (one task); open Projects
+  2. Click the "Stock Market" heading button, then click it again
+- **Expected Output**: It starts `aria-expanded="true"`; collapsed, its tasks (open and done) are hidden, the preview reads "Get data · Backtest", the "1/3 done" badge stays and "Garden" stays open; expanding shows the tasks again
+
+---
+
+### 3. Projects - Create & order (3 tests)
 
 These tests verify project creation, priority ordering and deletion.
 
@@ -56,7 +68,7 @@ These tests verify project creation, priority ordering and deletion.
 - **Steps**: Create a header + linked todo task + project via API; delete the project via UI and confirm
 - **Expected Output**: The confirm message notes "Tasks already added to the todo stay."; the panel returns to the empty state; the todo task still exists
 
-### 3. Projects - Tasks (19 tests)
+### 4. Projects - Tasks (19 tests)
 
 These tests verify project task CRUD, the done/undone and dated/undated barriers, the notes field, and the two-way todo sync.
 
@@ -180,7 +192,7 @@ These tests verify project task CRUD, the done/undone and dated/undated barriers
 - **Steps**: Create a linked project task via API; delete the todo task from the todo view (with a reason)
 - **Expected Output**: `GET /projects` shows the task with `date: null`, `done: false`, `todoTaskId: null`
 
-### 4. Projects - Todo edit & order sync (6 tests)
+### 5. Projects - Todo edit & order sync (6 tests)
 
 These tests verify that todo-side edits and reorders flow back into the project, and that project reorders flow into the todo.
 
@@ -217,10 +229,10 @@ These tests verify that todo-side edits and reorders flow back into the project,
 #### Test: "should mirror a todo reorder of linked tasks into the project"
 
 - **Description**: Moving a linked task in the todo also reorders the project's task list
-- **Steps**: Same setup; in the todo view move the second task up with the task card's arrow
+- **Steps**: Same setup; in the todo view move the second task up one place with the keyboard on its grip
 - **Expected Output**: `GET /projects` returns the project tasks in the swapped order
 
-### 5. Projects - Header order sync (5 tests)
+### 6. Projects - Header order sync (5 tests)
 
 _The ordering itself is enforced by the backend (`POST /headers { projectId }` and the project update/delete cascades); these tests assert the behaviour end to end through the UI._
 
@@ -257,7 +269,7 @@ _The ordering itself is enforced by the backend (`POST /headers { projectId }` a
   - `GET /headers` returns `["Groceries", "Automated Stock Market", "Home Improvement"]` — the remaining project header moves up into the block and the unlinked one falls after it
   - The unlinked header has `projectId: null` and still holds its task
 
-### 6. Projects - Cron completion (1 test)
+### 7. Projects - Cron completion (1 test)
 
 #### Test: "done dated task leaves the todo but is retained as done in the project"
 
@@ -273,4 +285,4 @@ _The ordering itself is enforced by the backend (`POST /headers { projectId }` a
 
 ## Summary
 
-Total: **36 tests** across 6 categories, covering the Projects panel toggle, project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel with their bold / underline formatting, and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.
+Total: **37 tests** across 7 categories, covering the Projects panel toggle, collapsing a project to a preview of its open tasks (open by default), project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel with their bold / underline formatting, and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.

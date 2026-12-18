@@ -108,7 +108,30 @@ These tests verify that headers display correctly and show appropriate informati
 
 ---
 
-### 3. Headers - Update (6 tests)
+### 3. Headers - Collapse (2 tests)
+
+These tests verify that a header's section folds away like an Events card, and that every header starts open.
+
+#### Test: "should start every header open"
+
+- **Description**: Nothing is collapsed on a fresh load
+- **Steps**: Create "Work" and "Home" with one task each; reload
+- **Expected Output**: Both heading buttons have `aria-expanded="true"` and both tasks are visible
+
+#### Test: "should collapse a header to a preview of its open tasks and expand it again"
+
+- **Description**: The heading button folds the task list away and back
+- **Steps**:
+  1. Create "Work" with two open tasks and one done task, and "Home" with one task; reload
+  2. Click the "Work" heading button
+  3. Click it again
+- **Expected Output**:
+  - After the first click: `aria-expanded="false"`, the section has `readme-section--collapsed`, Work's tasks (open and done) are hidden, the preview line reads "Write report · Plan sprint", the count still reads 2, "Add task to Work" is still visible, and Home's task stays visible
+  - After the second click: expanded again, the tasks are visible and the preview is gone
+
+---
+
+### 4. Headers - Update (6 tests)
 
 These tests verify that users can edit header names and change their order (priority).
 
@@ -169,7 +192,7 @@ These tests verify that users can edit header names and change their order (prio
 
 ---
 
-### 4. Headers - Delete (5 tests)
+### 5. Headers - Delete (5 tests)
 
 These tests verify that headers can be safely deleted with proper confirmation.
 
@@ -219,7 +242,7 @@ These tests verify that headers can be safely deleted with proper confirmation.
 
 ---
 
-### 5. Headers - Error Handling (1 test)
+### 6. Headers - Error Handling (1 test)
 
 This test verifies the app handles connection problems gracefully.
 
@@ -262,10 +285,10 @@ This test verifies the app handles connection problems gracefully.
 
 ## Summary
 
-These 24 tests comprehensively verify that:
+These 26 tests comprehensively verify that:
 
 1. ✅ Headers can be created with proper validation
-2. ✅ Headers display correctly with appropriate empty states
+2. ✅ Headers display correctly with appropriate empty states, all open by default, and each collapses to a one-line preview of its open tasks from its heading
 3. ✅ Headers can be renamed and reordered
 4. ✅ Headers can be safely deleted with confirmation
 5. ✅ The UI handles errors gracefully when the backend is unavailable

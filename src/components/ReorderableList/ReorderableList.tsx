@@ -11,6 +11,9 @@ interface ReorderableListProps<T> {
   /** One save per drop: `to` is the index the item now sits at. */
   onMove: (item: T, to: number) => void | Promise<void>;
   className?: string;
+  id?: string;
+  /** Hide the list (a collapsed section) without losing its state. */
+  hidden?: boolean;
   /** One row per item; spread `handle.rowProps` on its root and
       `handle.handleProps` on its grip. */
   children: (item: T, index: number, handle: ReorderHandle) => ReactNode;
@@ -29,6 +32,8 @@ export default function ReorderableList<T>({
   getLabel,
   onMove,
   className,
+  id,
+  hidden,
   children,
   after,
 }: ReorderableListProps<T>) {
@@ -43,6 +48,8 @@ export default function ReorderableList<T>({
   return (
     <div
       ref={listRef}
+      id={id}
+      hidden={hidden}
       className={`reorder-list${sorting ? " reorder-list--sorting" : ""}${className ? ` ${className}` : ""}`}
     >
       {items.map((item, index) => {

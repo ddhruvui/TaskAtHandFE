@@ -8,6 +8,11 @@ import { ProjectTaskModal } from "../ProjectTaskModal";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
+import { SectionToggle } from "../SectionToggle";
+import {
+  previewNames,
+  useCollapsedSections,
+} from "../../hooks/useCollapsedSections";
 import { FormattedText } from "../FormattedText";
 // Task rows reuse the todo's row styling (.task-card*) so the two lists stay
 // visually identical from one source. Imported explicitly rather than relying
@@ -40,6 +45,8 @@ function formatTaskDate(date: string): string {
 
 export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
   const [projects, setProjects] = useState<Project[]>([]);
+  // Collapsed sections by id — all open until the user folds one
+  const sections = useCollapsedSections();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -428,12 +435,20 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
       {projects.map((project, idx) => {
         const doneCount = project.tasks.filter((t) => t.done).length;
         return (
-          <section key={project._id} className="readme-section">
+          <section
+            key={project._id}
+            className={`readme-section${sections.isOpen(project._id) ? "" : " readme-section--collapsed"}`}
+          >
             <div className="readme-heading">
               {/* Progress stays outside the <h2> — e2e reads the heading
                   text as exactly the project name. */}
               <div className="readme-heading__title">
-                <h2 className="readme-heading__text">{project.name}</h2>
+                <SectionToggle
+                  name={project.name}
+                  open={sections.isOpen(project._id)}
+                  onToggle={() => sections.toggle(project._id)}
+                  controls={`project-body-${project._id}`}
+                />
                 {project.tasks.length > 0 && (
                   <span
                     className="readme-heading__count projects-panel__progress"
@@ -494,7 +509,17 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
               </button>
             </div>
 
-            <div className="readme-tasks">
+            {!sections.isOpen(project._id) && (project.tasks.filter((t) => !t.done).map((t) => t.name)).length > 0 && (
+              <p className="readme-section__preview">
+                {previewNames(project.tasks.filter((t) => !t.done).map((t) => t.name))}
+              </p>
+            )}
+
+            <div
+              className="readme-tasks"
+              id={`project-body-${project._id}`}
+              hidden={!sections.isOpen(project._id)}
+            >
               {project.tasks.map((task, taskIdx) => {
                 const prev = project.tasks[taskIdx - 1];
                 const next = project.tasks[taskIdx + 1];

@@ -23,6 +23,7 @@ import {
   waitForPageLoad,
   dateKey,
   selectTextIn,
+  moveTaskWithKeyboard,
 } from "./helpers";
 
 async function openProjectsView(page: Page) {
@@ -88,6 +89,43 @@ test.describe("Projects - Panel", () => {
     await btn.click();
     await expect(btn).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator(".projects-panel")).not.toBeVisible();
+  });
+});
+
+test.describe("Projects - Collapse", () => {
+  test("should start open and collapse to a preview of its open tasks", async ({
+    page,
+  }) => {
+    await createProject("Stock Market", [
+      { name: "Get data", date: dateKey(3) },
+      { name: "Backtest" },
+      { name: "Pick broker", done: true },
+    ]);
+    await createProject("Garden", [{ name: "Plant tomatoes" }]);
+    await openProjectsView(page);
+
+    const toggle = page.getByRole("button", {
+      name: "Stock Market",
+      exact: true,
+    });
+    const section = page.locator(".readme-section", { has: toggle });
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(taskRow(page, "Backtest")).toBeVisible();
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(taskRow(page, "Backtest")).toBeHidden();
+    await expect(taskRow(page, "Pick broker")).toBeHidden();
+    await expect(section.locator(".readme-section__preview")).toHaveText(
+      "Get data · Backtest",
+    );
+    await expect(section.locator(".projects-panel__progress")).toHaveText(
+      "1/3 done",
+    );
+    await expect(taskRow(page, "Plant tomatoes")).toBeVisible();
+
+    await toggle.click();
+    await expect(taskRow(page, "Backtest")).toBeVisible();
   });
 });
 
@@ -952,11 +990,8 @@ test.describe("Projects - Todo edit & order sync", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    // Move the second todo task up in the todo view
-    await page
-      .locator(".task-card", { hasText: "get data from Nasdaq" })
-      .getByTitle("Move up")
-      .click();
+    // Move the second todo task up in the todo view (keyboard on its grip)
+    await moveTaskWithKeyboard(page, "get data from Nasdaq", -1);
 
     await expect
       .poll(async () =>
