@@ -808,6 +808,56 @@ test.describe("Projects - Tasks", () => {
   });
 });
 
+test.describe("Projects - Copy task", () => {
+  test("should copy a task into a prefilled Add task dialog and add it as a new task", async ({
+    page,
+  }) => {
+    await createProject("Automated Stock Market", [
+      { name: "get data from EODHD", notes: "use the v2 key", date: dateKey(2) },
+      { name: "deploy to cpu" },
+    ]);
+    await page.reload();
+    await waitForPageLoad(page);
+    await openProjectsView(page);
+
+    await taskRow(page, "get data from EODHD")
+      .getByRole("button", { name: "Copy task get data from EODHD" })
+      .click();
+
+    // The add dialog opens prefilled with the task's name, notes and date
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.locator(".project-task-modal__title")).toContainText("Add task");
+    const nameInput = page.getByPlaceholder("Task name…");
+    await expect(nameInput).toHaveValue("get data from EODHD");
+    await expect(page.getByPlaceholder("Add notes…")).toHaveText("use the v2 key");
+
+    // Typing replaces the (selected) name
+    await page.keyboard.type("get data from Nasdaq");
+    await page.getByRole("button", { name: "Add task", exact: true }).click();
+    await expect(dialog).toBeHidden();
+
+    await expect
+      .poll(async () => (await getProjects())[0].tasks.length)
+      .toBe(3);
+    const [project] = await getProjects();
+    const original = project.tasks.find(
+      (t: { name: string }) => t.name === "get data from EODHD",
+    );
+    const copy = project.tasks.find(
+      (t: { name: string }) => t.name === "get data from Nasdaq",
+    );
+    // A new, undone task with the same notes and date, mirrored into the todo
+    expect(copy).toMatchObject({
+      notes: "use the v2 key",
+      date: dateKey(2),
+      done: false,
+    });
+    expect(copy.todoTaskId).toBeTruthy();
+    // The original is untouched
+    expect(original).toMatchObject({ notes: "use the v2 key", date: dateKey(2) });
+  });
+});
+
 test.describe("Projects - Todo edit & order sync", () => {
   test("should update the project task date when the linked todo task's date is edited", async ({
     page,

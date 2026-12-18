@@ -75,6 +75,8 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
   const [taskModalState, setTaskModalState] = useState<{
     project: Project;
     taskIndex?: number; // present when editing
+    /** Adding a copy: the copied task's name, notes and date */
+    initial?: { name: string; notes: string; date: string | null };
   } | null>(null);
   const [deleteProjectTarget, setDeleteProjectTarget] =
     useState<Project | null>(null);
@@ -619,8 +621,8 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
                       </div>
 
                       {/* Same action cluster, in the same order, as the
-                          todo's task row: edit, delete (moving is the grip's
-                          job) */}
+                          todo's task row: edit, copy, delete (moving is the
+                          grip's job) */}
                       <div className="task-card__actions">
                         <button
                           className="task-card__action-btn"
@@ -632,6 +634,27 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
                           title="Edit task"
                         >
                           <Icon name="pencil" size={15} />
+                        </button>
+                        {/* Copy opens Add task prefilled with this task's
+                            name, notes and date — a new, undone task once
+                            added (dated ones get their own todo task) */}
+                        <button
+                          className="task-card__action-btn task-card__action-btn--copy"
+                          onClick={() =>
+                            setTaskModalState({
+                              project,
+                              initial: {
+                                name: task.name,
+                                notes: task.notes,
+                                date: task.date,
+                              },
+                            })
+                          }
+                          disabled={busy}
+                          aria-label={`Copy task ${task.name}`}
+                          title="Copy"
+                        >
+                          <Icon name="copy" size={15} />
                         </button>
                         <button
                           className="task-card__action-btn task-card__action-btn--danger"
@@ -700,6 +723,7 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
                 }
               : undefined
           }
+          initial={taskModalState.initial}
           onConfirm={handleSaveTask}
           onCancel={() => setTaskModalState(null)}
         />
