@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    Events view — one section card per event, as an accordion.
 
-   Head:  [name  2 tasks          ] [✎ 🗑] [+ Add to todo] [› chevron]
+   Head:  [⋮⋮ grip] [name  2 tasks ] [✎ 🗑] [+ Add to todo] [› chevron]
           [preview when collapsed ]
    Rows:  [① ] [task name                     ] [+ Add]
 
@@ -85,7 +85,7 @@
   align-items: center;
   gap: 8px;
   min-height: 56px;
-  padding: 8px 10px 8px 8px;
+  padding: 8px 10px 8px 4px; /* the grip takes the left inset */
   transition: background var(--duration-fast) var(--ease);
 }
 
@@ -95,6 +95,10 @@
 
 .events-panel__event--open .events-panel__event-head {
   border-bottom: 1px solid var(--border);
+}
+
+.events-panel__grip {
+  margin-right: -8px; /* the name keeps its own small inset */
 }
 
 .events-panel__event-text {

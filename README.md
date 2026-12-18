@@ -97,7 +97,8 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   filter, stays active while a panel is open, and applies again when the
   panel closes.
 - **Events view** — reusable task bundles (e.g. "Burger Night" with its
-  shopping list), shown as an accordion list: each row has the event name, a
+  shopping list), shown as an accordion list in your own order (drag a card's
+  grip to move it): each row has the event name, a
   task count, a one-line task preview when collapsed, edit/delete icons and a
   green "Add to todo" button; expanding a row shows its numbered tasks, each
   with a grip to reorder the event's task list (the
@@ -147,7 +148,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   date — asks the same as a plain question first: **Did you do yesterday's
   too?** (**Yes, I did both** / **No, just today**). **Pause** takes the step out of progress: the task is removed (its
   days are kept for the next start) and the step returns to the backlog. The badge (e.g. "1/4 under progress") rises on
-  Start and falls on Pause. Goals are ordered with move up/down arrows on the
+  Start and falls on Pause. Goals are ordered by dragging the grip in the
   goal heading (a server-side contiguous priority, like headers and
   projects), and each step has a grip to reorder it and a delete — deleting an
   under-progress step removes its task too, so the todo never keeps an
@@ -162,7 +163,8 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   goal-level edit, so steps are managed individually afterwards
 - **Projects view** — long term projects (e.g. "Automated Stock Market")
   broken into ordered tasks/steps ("get data from EODHD", "get data from
-  Nasdaq", "deploy to cpu"). Projects are ordered with move up/down arrows
+  Nasdaq", "deploy to cpu"). Projects are ordered by dragging the grip in
+  their heading
   (header-style priority) and each project's tasks are added, edited,
   reordered (by their grip), completed and deleted with the same interactions as the todo —
   done tasks always drop to the bottom, **dated tasks always sit above the

@@ -57,6 +57,7 @@ export interface EventTemplate {
   _id: string; // MongoDB ObjectId
   name: string; // Event name (required), e.g. "Burger Night"
   tasks: string[]; // Task names to add to the todo when the event is scheduled
+  priority: number; // Display order, contiguous 0..n-1 over all events (new events append at end)
   createdAt: string; // ISO 8601 timestamp
   updatedAt: string; // ISO 8601 timestamp
 }

@@ -11,6 +11,7 @@ import { Icon } from "../Icon";
 import { SectionToggle } from "../SectionToggle";
 import { GripButton } from "../GripButton";
 import { ReorderableList } from "../ReorderableList";
+import { targetPriority } from "../../utils/reorder";
 
 /**
  * Event tasks are plain strings and may repeat, so each row gets a stable
@@ -123,6 +124,19 @@ export default function EventsPanel({
       setError(null);
     } catch (err) {
       setError((err as Error).message);
+    }
+  };
+
+  /** An event card dropped (grip drag or keyboard) at `priority`: one save —
+      the server shifts the others — then reload. */
+  const handleMoveEvent = async (event: EventTemplate, priority: number) => {
+    try {
+      await eventsApi.update(event._id, { priority });
+      await loadEvents();
+      setError(null);
+    } catch (err) {
+      setError((err as Error).message);
+      await loadEvents();
     }
   };
 
@@ -253,16 +267,37 @@ export default function EventsPanel({
       )}
 
       {events.length > 0 && (
-        <div className="events-panel__list">
-          {events.map((event) => {
+        <ReorderableList
+          className="events-panel__list"
+          items={events}
+          getId={(event) => event._id}
+          getLabel={(event) => event.name}
+          onMove={(event, to) =>
+            handleMoveEvent(
+              event,
+              targetPriority(
+                events.map((e) => e.priority),
+                to,
+              ),
+            )
+          }
+        >
+          {(event, _index, eventReorder) => {
             const isOpen = expanded.has(event._id);
             const listId = `event-tasks-${event._id}`;
             return (
               <section
                 key={event._id}
-                className={`readme-section events-panel__event${isOpen ? " events-panel__event--open" : ""}`}
+                className={`readme-section events-panel__event${isOpen ? " events-panel__event--open" : ""}${eventReorder.lifted ? " readme-section--lifted" : ""}`}
+                {...eventReorder.rowProps}
               >
                 <div className="events-panel__event-head">
+                  {/* Event cards reorder by this grip */}
+                  <GripButton
+                    handle={eventReorder}
+                    label={`Reorder event ${event.name}`}
+                    className="readme-heading__grip events-panel__grip"
+                  />
                   <div className="events-panel__event-text">
                     <span className="events-panel__event-title">
                       <h3 className="events-panel__event-name">
@@ -372,8 +407,8 @@ export default function EventsPanel({
                 )}
               </section>
             );
-          })}
-        </div>
+          }}
+        </ReorderableList>
       )}
 
       {events.length === 0 && (

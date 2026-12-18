@@ -370,41 +370,52 @@ test.describe("Goals - Create", () => {
 });
 
 test.describe("Goals - Ordering", () => {
-  test("should move a goal up and down like a todo header", async ({
+  test("should move a goal by its grip like a todo header", async ({
     page,
   }) => {
     await createGoal("Improve Health", [{ name: "Wake up at 6" }]);
     await createGoal("Better Finances", [{ name: "Track every expense" }]);
+    await createGoal("Learn Spanish", [{ name: "Duolingo daily" }]);
     await openGoalsView(page);
 
     const goalNames = page.locator(".goals-panel .readme-heading__text");
     // Goals are ordered by priority, i.e. creation order — not by name
-    await expect(goalNames).toHaveText(["Improve Health", "Better Finances"]);
+    await expect(goalNames).toHaveText([
+      "Improve Health",
+      "Better Finances",
+      "Learn Spanish",
+    ]);
 
-    await page
-      .getByRole("button", { name: "Move goal Better Finances up" })
-      .click();
-    await expect(goalNames).toHaveText(["Better Finances", "Improve Health"]);
+    // One drag moves Learn Spanish two places up…
+    await dragRowOnto(page, getSection(page, "Learn Spanish"), getSection(page, "Improve Health"));
+    await expect(goalNames).toHaveText([
+      "Learn Spanish",
+      "Improve Health",
+      "Better Finances",
+    ]);
 
-    await page
-      .getByRole("button", { name: "Move goal Better Finances down" })
-      .click();
-    await expect(goalNames).toHaveText(["Improve Health", "Better Finances"]);
+    // …and the keyboard on a grip moves one down
+    await moveRowWithKeyboard(page, getSection(page, "Learn Spanish"), 1);
+    await expect(goalNames).toHaveText([
+      "Improve Health",
+      "Learn Spanish",
+      "Better Finances",
+    ]);
   });
 
-  test("should disable the move arrows at the ends of the goal list", async ({
+  test("should show a grip on every goal, and no goal arrows", async ({
     page,
   }) => {
     await createGoal("Improve Health", []);
     await createGoal("Better Finances", []);
     await openGoalsView(page);
 
-    await expect(
-      page.getByRole("button", { name: "Move goal Improve Health up" }),
-    ).toBeDisabled();
-    await expect(
-      page.getByRole("button", { name: "Move goal Better Finances down" }),
-    ).toBeDisabled();
+    for (const name of ["Improve Health", "Better Finances"]) {
+      await expect(
+        page.getByRole("button", { name: `Reorder goal ${name}` }),
+      ).toBeVisible();
+    }
+    await expect(page.getByRole("button", { name: /^Move goal / })).toHaveCount(0);
   });
 
   test("should keep the new goal order after a reload", async ({ page }) => {
@@ -412,9 +423,7 @@ test.describe("Goals - Ordering", () => {
     await createGoal("Better Finances", []);
     await openGoalsView(page);
 
-    await page
-      .getByRole("button", { name: "Move goal Better Finances up" })
-      .click();
+    await dragRowOnto(page, getSection(page, "Better Finances"), getSection(page, "Improve Health"));
     const goalNames = page.locator(".goals-panel .readme-heading__text");
     await expect(goalNames).toHaveText(["Better Finances", "Improve Health"]);
 

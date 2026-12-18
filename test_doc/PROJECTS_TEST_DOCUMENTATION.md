@@ -56,10 +56,10 @@ These tests verify project creation, priority ordering and deletion.
 - **Steps**: Open the Projects view, click the toolbar "+" ("Add project"), enter "Automated Stock Market", submit
 - **Expected Output**: A new project section titled "Automated Stock Market" appears with the "No tasks yet…" hint
 
-#### Test: "should reorder projects with move up/down"
+#### Test: "should reorder projects by their grip"
 
-- **Description**: Projects carry a contiguous 0-based priority like headers; the arrows move a whole project
-- **Steps**: Create "Project A" and "Project B" via API, open the Projects view, click "Move project Project B up"
+- **Description**: Projects carry a contiguous 0-based priority like headers; the grip in a project's heading moves the whole card (the arrows are gone)
+- **Steps**: Create "Project A" and "Project B" via API, open the Projects view, check there are no "Move project …" buttons, drag Project B's card grip onto Project A
 - **Expected Output**: The section order flips to B, A in the UI and `GET /projects` returns them in that order
 
 #### Test: "should delete a project and leave its todo tasks alone"
@@ -251,7 +251,7 @@ _The ordering itself is enforced by the backend (`POST /headers { projectId }` a
 #### Test: "reorders the todo header when the project is moved"
 
 - **Description**: Moving a project up/down re-sorts its todo header to match the new project order
-- **Steps**: Seed two headers, two dated linked todo tasks and two matching projects via API (Home Improvement above Automated Stock Market); reload and open the Projects panel; click "Move project Automated Stock Market up"
+- **Steps**: Seed two headers, two dated linked todo tasks and two matching projects via API (Home Improvement above Automated Stock Market); reload and open the Projects panel; move Automated Stock Market up one with the keyboard on its card grip
 - **Expected Output**: `GET /headers` flips to `["Automated Stock Market", "Home Improvement"]`, mirroring the new project order
 
 #### Test: "adding a second dated task reuses the project header instead of duplicating it"

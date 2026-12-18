@@ -10,6 +10,7 @@ import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
 import { GripButton } from "../GripButton";
 import { ReorderableList } from "../ReorderableList";
+import { targetPriority } from "../../utils/reorder";
 import { SectionToggle } from "../SectionToggle";
 import {
   previewNames,
@@ -184,13 +185,13 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
     }
   };
 
-  const handleMoveProject = async (project: Project, delta: -1 | 1) => {
+  /** A project card dropped (grip drag or keyboard) at `priority`: one save —
+      the server shifts the others — then reload. */
+  const handleMoveProject = async (project: Project, priority: number) => {
     try {
       // The server mirrors the new project order onto the todo's project
       // headers as part of this update.
-      await projectsApi.update(project._id, {
-        priority: project.priority + delta,
-      });
+      await projectsApi.update(project._id, { priority });
       await loadProjects();
       onTasksChanged();
       setError(null);
@@ -448,14 +449,37 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
         </p>
       )}
 
-      {projects.map((project, idx) => {
+      {/* Project cards reorder by the grip in their heading, like the
+          todo's headers */}
+      <ReorderableList
+        className="projects-panel__list"
+        items={projects}
+        getId={(project) => project._id}
+        getLabel={(project) => project.name}
+        onMove={(project, to) =>
+          handleMoveProject(
+            project,
+            targetPriority(
+              projects.map((x) => x.priority),
+              to,
+            ),
+          )
+        }
+      >
+      {(project, _idx, sectionReorder) => {
         const doneCount = project.tasks.filter((t) => t.done).length;
         return (
           <section
             key={project._id}
-            className={`readme-section${sections.isOpen(project._id) ? "" : " readme-section--collapsed"}`}
+            className={`readme-section readme-section--sortable${sections.isOpen(project._id) ? "" : " readme-section--collapsed"}${sectionReorder.lifted ? " readme-section--lifted" : ""}`}
+            {...sectionReorder.rowProps}
           >
             <div className="readme-heading">
+              <GripButton
+                handle={sectionReorder}
+                label={`Reorder project ${project.name}`}
+                className="readme-heading__grip"
+              />
               {/* Progress stays outside the <h2> — e2e reads the heading
                   text as exactly the project name. */}
               <div className="readme-heading__title">
@@ -472,24 +496,6 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
 
               {/* Quiet until the section is hovered or focused */}
               <div className="readme-heading__actions readme-heading__actions--reveal">
-                <button
-                  className="readme-heading__add-btn"
-                  onClick={() => handleMoveProject(project, -1)}
-                  disabled={idx === 0}
-                  aria-label={`Move project ${project.name} up`}
-                  title="Move project up"
-                >
-                  <Icon name="arrow-up" size={15} />
-                </button>
-                <button
-                  className="readme-heading__add-btn"
-                  onClick={() => handleMoveProject(project, 1)}
-                  disabled={idx === projects.length - 1}
-                  aria-label={`Move project ${project.name} down`}
-                  title="Move project down"
-                >
-                  <Icon name="arrow-down" size={15} />
-                </button>
                 <button
                   className="readme-heading__add-btn"
                   onClick={() =>
@@ -646,7 +652,8 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
             </ReorderableList>
           </section>
         );
-      })}
+      }}
+      </ReorderableList>
 
       {projects.length === 0 && (
         <div className="projects-panel__empty">

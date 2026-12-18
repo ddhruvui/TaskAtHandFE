@@ -13,6 +13,7 @@ import {
   getSection,
   getSectionToggle,
   dragRowOnto,
+  moveRowWithKeyboard,
   createHeader,
   deleteProject,
   createTask,
@@ -146,17 +147,16 @@ test.describe("Projects - Create & order", () => {
     ).toBeVisible();
   });
 
-  test("should reorder projects with move up/down", async ({ page }) => {
+  test("should reorder projects by their grip", async ({ page }) => {
     await createProject("Project A");
     await createProject("Project B");
     await openProjectsView(page);
 
     const headings = page.locator(".projects-panel .readme-heading__text");
     await expect(headings).toHaveText(["Project A", "Project B"]);
+    await expect(page.getByRole("button", { name: /^Move project / })).toHaveCount(0);
 
-    await page
-      .getByRole("button", { name: "Move project Project B up" })
-      .click();
+    await dragRowOnto(page, getSection(page, "Project B"), getSection(page, "Project A"));
     await expect(headings).toHaveText(["Project B", "Project A"]);
 
     const projects = await getProjects();
@@ -1099,9 +1099,7 @@ test.describe("Projects - Header order sync", () => {
     ).toHaveText(["Home Improvement", "Automated Stock Market"]);
 
     // Promote Automated Stock Market above Home Improvement
-    await page
-      .getByRole("button", { name: "Move project Automated Stock Market up" })
-      .click();
+    await moveRowWithKeyboard(page, getSection(page, "Automated Stock Market"), -1);
 
     // The todo headers follow the new project order
     await expect
