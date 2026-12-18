@@ -166,7 +166,9 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   Nasdaq", "deploy to cpu"). Projects are ordered by dragging the grip in
   their heading
   (header-style priority) and each project's tasks are added, edited,
-  reordered (by their grip), completed and deleted with the same interactions as the todo —
+  reordered (by their grip), completed, copied and deleted with the same interactions as the todo
+  (**Copy** opens Add task prefilled with the task's name, notes and date, to
+  tweak and add as a new task) —
   done tasks always drop to the bottom, **dated tasks always sit above the
   undated ones** (a step with a date is already committed to the todo, so it
   outranks the backlog), and moves never cross either barrier. Each task can carry free-text **notes** (shown under

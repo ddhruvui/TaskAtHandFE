@@ -11,6 +11,11 @@ interface ProjectTaskModalProps {
   projectName: string;
   /** When provided, we're editing; otherwise adding. */
   task?: { name: string; notes: string; date: string | null };
+  /**
+   * Adding only: start the form from these values — "Copy task" prefills the
+   * copied task's name, notes and date, ready to tweak and add as a new task.
+   */
+  initial?: { name: string; notes: string; date: string | null };
   /** True while the parent's save is in flight — blocks a duplicate submit. */
   busy?: boolean;
   onConfirm: (draft: {
@@ -30,14 +35,16 @@ interface ProjectTaskModalProps {
 export default function ProjectTaskModal({
   projectName,
   task,
+  initial,
   busy = false,
   onConfirm,
   onCancel,
 }: ProjectTaskModalProps) {
-  const [name, setName] = useState(task?.name ?? "");
-  const [notes, setNotes] = useState(task?.notes ?? "");
-  const [mode, setMode] = useState<DateMode>(task?.date ? "date" : "none");
-  const [dateVal, setDateVal] = useState(task?.date ?? todayDateKey());
+  const start = task ?? initial;
+  const [name, setName] = useState(start?.name ?? "");
+  const [notes, setNotes] = useState(start?.notes ?? "");
+  const [mode, setMode] = useState<DateMode>(start?.date ? "date" : "none");
+  const [dateVal, setDateVal] = useState(start?.date ?? todayDateKey());
   const nameRef = useRef<HTMLInputElement>(null);
 
   // Focus once on open. The parent passes `task` as a fresh object on every
@@ -46,8 +53,8 @@ export default function ProjectTaskModal({
   const editing = !!task;
   useEffect(() => {
     nameRef.current?.focus();
-    // Select all text when editing
-    if (editing) nameRef.current?.select();
+    // Select all text when editing or copying, so typing replaces the name
+    if (editing || initial) nameRef.current?.select();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -192,7 +192,17 @@ These tests verify project task CRUD, the done/undone and dated/undated barriers
 - **Steps**: Create a linked project task via API; delete the todo task from the todo view (with a reason)
 - **Expected Output**: `GET /projects` shows the task with `date: null`, `done: false`, `todoTaskId: null`
 
-### 5. Projects - Todo edit & order sync (6 tests)
+### 5. Projects - Copy task (1 test)
+
+#### Test: "should copy a task into a prefilled Add task dialog and add it as a new task"
+
+- **Description**: A project task's Copy button (beside Edit, like the todo's Copy) opens the Add task dialog prefilled with its name, notes and date
+- **Steps**: Create a project whose first task has notes and a date two days out, plus an undated task; open Projects; click "Copy task get data from EODHD"; type a new name (the prefilled name is selected); click "Add task"
+- **Expected Output**: The dialog title says "Add task", the name field holds "get data from EODHD" and the notes "use the v2 key"; after adding, `GET /projects` lists three tasks — the copy "get data from Nasdaq" is undone with the same notes and date and its own `todoTaskId` (a dated task is mirrored into the todo), and the original is unchanged
+
+---
+
+### 6. Projects - Todo edit & order sync (6 tests)
 
 These tests verify that todo-side edits and reorders flow back into the project, and that project reorders flow into the todo.
 
@@ -232,7 +242,7 @@ These tests verify that todo-side edits and reorders flow back into the project,
 - **Steps**: Same setup; in the todo view move the second task up one place with the keyboard on its grip
 - **Expected Output**: `GET /projects` returns the project tasks in the swapped order
 
-### 6. Projects - Header order sync (5 tests)
+### 7. Projects - Header order sync (5 tests)
 
 _The ordering itself is enforced by the backend (`POST /headers { projectId }` and the project update/delete cascades); these tests assert the behaviour end to end through the UI._
 
@@ -269,7 +279,7 @@ _The ordering itself is enforced by the backend (`POST /headers { projectId }` a
   - `GET /headers` returns `["Groceries", "Automated Stock Market", "Home Improvement"]` — the remaining project header moves up into the block and the unlinked one falls after it
   - The unlinked header has `projectId: null` and still holds its task
 
-### 7. Projects - Cron completion (1 test)
+### 8. Projects - Cron completion (1 test)
 
 #### Test: "done dated task leaves the todo but is retained as done in the project"
 
@@ -285,4 +295,4 @@ _The ordering itself is enforced by the backend (`POST /headers { projectId }` a
 
 ## Summary
 
-Total: **37 tests** across 7 categories, covering the Projects panel toggle, collapsing a project to a preview of its open tasks (open by default), project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel with their bold / underline formatting, and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.
+Total: **38 tests** across 8 categories, covering the Projects panel toggle, copying a task into a prefilled Add task dialog, collapsing a project to a preview of its open tasks (open by default), project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel with their bold / underline formatting, and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.
