@@ -167,6 +167,7 @@ export interface Call {
   frequency: CallFrequency; // biweekly = call twice a month, monthly = once
   done: boolean; // Called this cycle (reset by the backend cron)
   doneAt: string | null; // ISO 8601 timestamp of the call (null if not called)
+  priority: number; // Display order, contiguous 0..n-1 over all calls (new calls append at end)
   createdAt: string; // ISO 8601 timestamp
   updatedAt: string; // ISO 8601 timestamp
 }

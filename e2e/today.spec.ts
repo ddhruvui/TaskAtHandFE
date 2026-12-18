@@ -21,6 +21,7 @@ import {
   restartHistory,
   runCron,
   waitForPageLoad,
+  dragRowOnto,
 } from "./helpers";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -127,7 +128,7 @@ test.describe("Today - Which tasks", () => {
     );
   });
 
-  test("should show only the name and a checkbox — no headers, dates or actions", async ({
+  test("should show only a grip, a checkbox and the name — no headers, dates or actions", async ({
     page,
   }) => {
     const header = await createHeader("Work");
@@ -141,7 +142,10 @@ test.describe("Today - Which tasks", () => {
 
     const row = todayRows(page).first();
     await expect(row).toHaveText("Write report");
-    await expect(row.getByRole("button")).toHaveCount(1);
+    await expect(row.getByRole("button")).toHaveCount(2);
+    await expect(
+      row.getByRole("button", { name: "Reorder Write report" }),
+    ).toBeVisible();
     await expect(
       row.getByRole("button", { name: 'Mark "Write report" as done' }),
     ).toBeVisible();
@@ -150,6 +154,82 @@ test.describe("Today - Which tasks", () => {
     await expect(page.getByRole("button", { name: "Add header" })).toHaveCount(
       0,
     );
+  });
+});
+
+test.describe("Today - Reorder", () => {
+  test("should reorder a header's tasks by their grip, saved as that header's order", async ({
+    page,
+  }) => {
+    const work = await createHeader("Work");
+    const home = await createHeader("Home");
+    for (const name of ["Write report", "Plan sprint", "Send invoice"]) {
+      await createTask({
+        name,
+        headerId: work._id,
+        ecd: { type: "date", value: dateKey(0) },
+      });
+    }
+    await createTask({
+      name: "Fix sink",
+      headerId: home._id,
+      ecd: { type: "date", value: dateKey(0) },
+    });
+    await openToday(page);
+    const row = (name: string) => todayRows(page).filter({ hasText: name });
+
+    await expect(todayNames(page)).toHaveText([
+      "Write report",
+      "Plan sprint",
+      "Send invoice",
+      "Fix sink",
+    ]);
+
+    // One drag moves Send invoice to the top of Work's tasks
+    await dragRowOnto(page, row("Send invoice"), row("Write report"));
+    await expect(todayNames(page)).toHaveText([
+      "Send invoice",
+      "Write report",
+      "Plan sprint",
+      "Fix sink",
+    ]);
+    await expect
+      .poll(async () =>
+        (await getTasks(work._id)).map((t: { name: string }) => t.name),
+      )
+      .toEqual(["Send invoice", "Write report", "Plan sprint"]);
+  });
+
+  test("should keep a task among its own header's tasks", async ({ page }) => {
+    const work = await createHeader("Work");
+    const home = await createHeader("Home");
+    await createTask({
+      name: "Write report",
+      headerId: work._id,
+      ecd: { type: "date", value: dateKey(0) },
+    });
+    await createTask({
+      name: "Fix sink",
+      headerId: home._id,
+      ecd: { type: "date", value: dateKey(0) },
+    });
+    await openToday(page);
+    const row = (name: string) => todayRows(page).filter({ hasText: name });
+
+    // Dragging Home's task above Work's does nothing…
+    await dragRowOnto(page, row("Fix sink"), row("Write report"));
+    await page.waitForTimeout(500);
+    await expect(todayNames(page)).toHaveText(["Write report", "Fix sink"]);
+
+    // …and the keyboard says why
+    await row("Fix sink").locator(".grip-btn").focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowUp");
+    await expect(
+      page.getByText("Fix sink moves only among the other Home tasks."),
+    ).toBeAttached();
+    await page.keyboard.press("Escape");
+    await expect(todayNames(page)).toHaveText(["Write report", "Fix sink"]);
   });
 });
 

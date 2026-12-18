@@ -176,9 +176,14 @@
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  padding: 7px 10px 7px 16px;
+  padding: 7px 10px 7px 4px; /* the grip takes the left inset */
   border-top: 1px solid var(--border);
   transition: background var(--duration-fast) var(--ease);
+}
+
+/* The grip sits a little closer to the number than the row gap */
+.events-panel__task-grip {
+  margin-right: -6px;
 }
 
 .events-panel__task-row:first-child {
@@ -265,6 +270,6 @@
   }
 
   .events-panel__task-row {
-    padding: 6px 6px 6px 12px;
+    padding: 6px 6px 6px 2px;
   }
 }

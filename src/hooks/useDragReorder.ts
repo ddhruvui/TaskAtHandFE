@@ -17,7 +17,8 @@ import {
    pick the row up, ↑/↓ to move it, Space/Enter to drop, Escape to cancel;
    each step is announced through `message` (render it in a live region).
 
-   Rows never cross the done/undone line (`utils/reorder.ts`). Nothing is
+   Rows never leave their group (`utils/reorder.ts` — for a header's tasks,
+   the done/undone line). Nothing is
    saved until the drop, and then once: `onMove(from, to)`. App refetches
    after a move (no optimistic updates), so the rows are held where they were
    dropped until the list re-renders in its new order, then the transforms
@@ -47,9 +48,12 @@ export interface ReorderHandle {
 
 interface DragReorderOptions {
   ids: readonly string[];
-  done: readonly boolean[];
+  /** Each row's group key; a row moves only within its run of equal keys. */
+  groups: readonly unknown[];
   labels: readonly string[];
   onMove: (from: number, to: number) => void | Promise<void>;
+  /** Announced when a keyboard move would leave the row's group. */
+  barrierMessage?: (index: number) => string;
 }
 
 interface Session {
@@ -67,8 +71,14 @@ function rowsOf(list: HTMLElement | null): HTMLElement[] {
   );
 }
 
-export function useDragReorder({ ids, done, labels, onMove }: DragReorderOptions) {
-  const listRef = useRef<HTMLDivElement>(null);
+export function useDragReorder({
+  ids,
+  groups,
+  labels,
+  onMove,
+  barrierMessage,
+}: DragReorderOptions) {
+  const listRef = useRef<HTMLElement>(null);
   const session = useRef<Session | null>(null);
   const saving = useRef(false);
   const refocusId = useRef<string | null>(null);
@@ -77,9 +87,9 @@ export function useDragReorder({ ids, done, labels, onMove }: DragReorderOptions
 
   // Handlers read the latest props through this ref, so a re-render mid-drag
   // never leaves them holding a stale list.
-  const latest = useRef({ ids, done, labels, onMove });
+  const latest = useRef({ ids, groups, labels, onMove, barrierMessage });
   useLayoutEffect(() => {
-    latest.current = { ids, done, labels, onMove };
+    latest.current = { ids, groups, labels, onMove, barrierMessage };
   });
 
   const rowsNow = () => rowsOf(listRef.current);
@@ -117,7 +127,7 @@ export function useDragReorder({ ids, done, labels, onMove }: DragReorderOptions
 
   // The list re-rendered with a new order (or new rows): clear the held
   // transforms before the browser paints it.
-  const orderKey = ids.join("|") + "/" + done.join("");
+  const orderKey = ids.join("|") + "/" + groups.map(String).join("|");
   useLayoutEffect(() => {
     if (!session.current) settle();
   }, [orderKey, settle]);
@@ -183,12 +193,12 @@ export function useDragReorder({ ids, done, labels, onMove }: DragReorderOptions
         const s = session.current;
         if (!s || s.mode !== "pointer") return;
         const { boxes, from } = s;
-        const [lo, hi] = moveBounds(latest.current.done, from);
+        const [lo, hi] = moveBounds(latest.current.groups, from);
         const min = boxes[lo].top - boxes[from].top;
         const max =
           boxes[hi].top + boxes[hi].height - (boxes[from].top + boxes[from].height);
         const dy = Math.max(min, Math.min(max, e.clientY - s.startY));
-        s.to = dropIndex(boxes, latest.current.done, from, dy);
+        s.to = dropIndex(boxes, latest.current.groups, from, dy);
         paint(s, dy);
       },
       onPointerUp: () => {
@@ -225,14 +235,13 @@ export function useDragReorder({ ids, done, labels, onMove }: DragReorderOptions
         if (e.key === "ArrowUp" || e.key === "ArrowDown") {
           e.preventDefault();
           const next = s.to + (e.key === "ArrowUp" ? -1 : 1);
-          if (clampMove(latest.current.done, s.from, next) !== next) {
+          if (clampMove(latest.current.groups, s.from, next) !== next) {
             const edge = next < 0 || next >= count;
             setMessage(
               edge
                 ? `${nameAt(s.from)} can't move further ${e.key === "ArrowUp" ? "up" : "down"}.`
-                : latest.current.done[s.from]
-                  ? "Done tasks stay below tasks that aren't done."
-                  : "Tasks that aren't done stay above done ones.",
+                : (latest.current.barrierMessage?.(s.from) ??
+                    `${nameAt(s.from)} can't move past that point.`),
             );
             return;
           }

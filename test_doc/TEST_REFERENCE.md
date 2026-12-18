@@ -125,7 +125,7 @@ Validates frontend wrapper methods for the Journal (7 tests):
 
 ### `src/api/calls.test.ts`
 
-Validates frontend wrapper methods for the Calls collection (5 tests):
+Validates frontend wrapper methods for the Calls collection (6 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -133,6 +133,7 @@ Validates frontend wrapper methods for the Calls collection (5 tests):
 | create calls POST `/calls` with body | `{ name, frequency }` payload is serialized and sent correctly |
 | update calls PUT `/calls/:id` with partial body | Name + frequency update payload is passed as expected |
 | update calls PUT `/calls/:id` with a done-only body | `{ done }` toggle payload is passed as expected |
+| update sends priority on its own when reordering a call | A `{ priority }`-only body is sent, as a grip drag in the Calls view does |
 | remove calls DELETE `/calls/:id` | Delete request maps to correct endpoint and method |
 
 ### `src/api/vacations.test.ts`
@@ -282,7 +283,7 @@ Validates `todayTasks`, which picks the Today view's tasks, against a fixed "now
 
 ### `src/utils/reorder.test.ts`
 
-Validates the drag-to-reorder arithmetic behind the task and header grips (`hooks/useDragReorder`), with rows of mixed height (24 tests):
+Validates the drag-to-reorder arithmetic behind every grip (`hooks/useDragReorder`), with rows of mixed height (27 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -290,6 +291,9 @@ Validates the drag-to-reorder arithmetic behind the task and header grips (`hook
 | keeps a done task among the done ones | `moveBounds` for a done row is `[undoneCount, n - 1]` |
 | spans the whole list when nothing is done | All-undone list: the whole range |
 | spans the whole list when everything is done | All-done list: the whole range |
+| keeps a row inside its run of equal keys (Today: tasks by header) | `moveBounds` with header keys stays inside the row's own header run |
+| has no barrier when every row shares a key (headers, events) | One key everywhere → the whole list |
+| handles three groups (project tasks: dated, undated, done) | A lone undated task can't move; dated and done tasks clamp to their own runs |
 | stops an undone task above the first done one | `clampMove` caps a downward move at the last undone index |
 | stops a done task below the last undone one | `clampMove` floors an upward move at the first done index |
 | leaves a move inside the group alone | `clampMove` returns an in-group target unchanged |

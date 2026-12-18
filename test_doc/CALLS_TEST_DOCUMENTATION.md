@@ -106,7 +106,17 @@ These tests verify editing through the pre-filled modal.
 - **Steps**: Seed "Grandma" via API, click her delete button, click Cancel
 - **Expected Output**: The call row is still visible
 
-### 6. Calls - Persistence (1 test)
+### 6. Calls - Order (1 test)
+
+#### Test: "should reorder people within a section by their grip, and keep it"
+
+- **Description**: People move within their Biweekly/Monthly section by a grip-vertical handle; the order is the server's collection-wide `priority`
+- **Steps**: Create Grandma (biweekly), Uncle Raj (monthly), Aunt May (biweekly), Cousin Dev (biweekly) via API; open Calls; drag Cousin Dev's grip onto Grandma; move Grandma down one with the keyboard on her grip; reload
+- **Expected Output**: Biweekly reads Grandma, Aunt May, Cousin Dev at first, with a "Reorder Cousin Dev" grip; Cousin Dev, Grandma, Aunt May after the drag; Cousin Dev, Aunt May, Grandma after the keyboard move and after the reload; Monthly still holds only Uncle Raj
+
+---
+
+### 7. Calls - Persistence (1 test)
 
 #### Test: "should persist calls and called state across reload"
 
@@ -116,7 +126,7 @@ These tests verify editing through the pre-filled modal.
   - "Grandma" is still in the Biweekly section and "Uncle Raj" in the Monthly section
   - Grandma still shows the called (done) style; Uncle Raj does not
 
-### 7. Calls - Task view isolation (1 test)
+### 8. Calls - Task view isolation (1 test)
 
 #### Test: "should not show call people in the default task view"
 
@@ -134,6 +144,8 @@ These tests verify editing through the pre-filled modal.
 - `cleanCalls()`: Removes all calls via API
 - `createCall()`: Creates a call via API (fast setup)
 - `createHeader()`: Creates a header via API
+- `dragRowOnto()`: Drags a row by its grip onto another row's place
+- `moveRowWithKeyboard()`: Moves a row with Space, ↑/↓ and Space on its grip
 - `waitForPageLoad()`: Ensures the page is fully loaded before testing
 
 ---
@@ -148,13 +160,13 @@ These tests verify editing through the pre-filled modal.
 
 ## Summary
 
-These 12 tests comprehensively verify that:
+These 13 tests comprehensively verify that:
 
 1. ✅ The Calls view toggles on and off and shows a helpful empty state
 2. ✅ People are added into the correct Biweekly/Monthly section, with validation (Add disabled while empty) and Biweekly as the default frequency
 3. ✅ The checkbox marks people called and not called, with a done/strikethrough style
 4. ✅ Editing pre-fills the current name and frequency; changing the frequency moves the person to the other section
-5. ✅ People can be safely deleted with confirmation
+5. ✅ People can be safely deleted with confirmation, and reordered within their section by their grip (saved as the calls' priority)
 6. ✅ Calls and their called state persist across page reloads
 7. ✅ Call people never appear in the default task view
 

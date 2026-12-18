@@ -37,9 +37,15 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 11px 10px 11px 16px;
+  padding: 11px 10px 11px 4px; /* the grip takes the left inset */
   border-top: 1px solid var(--border);
   transition: background var(--duration-fast) var(--ease);
+}
+
+/* The grip sits a little closer to the checkbox than the row gap */
+.lifeevents-panel__grip {
+  margin-top: 0;
+  margin-right: -6px;
 }
 
 .lifeevents-panel__row:first-child {
@@ -146,7 +152,7 @@
 
 @media (max-width: 640px) {
   .lifeevents-panel__row {
-    padding: 12px 6px 12px 12px;
+    padding: 12px 6px 12px 2px;
     gap: 10px;
   }
 

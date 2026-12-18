@@ -148,15 +148,15 @@ These tests verify goal-level and step-level reordering, the under-progress-firs
 
 #### Test: "should move a step up and down within its goal"
 
-- **Description**: Verifies the per-step arrows reorder the goal's step list
-- **Steps**: Seed a goal with three steps; move the third up; then move the (new) first down
-- **Expected Output**: The step list reflects each swap in order
+- **Description**: Steps reorder by their grip-vertical handle — a drag or the keyboard on it — and the goal stores the new order
+- **Steps**: Seed a goal with three steps; drag the third step's grip onto the first (`dragRowOnto`); move "Wake up at 6" down one with the keyboard (`moveRowWithKeyboard`); reload
+- **Expected Output**: Walk 20 min, Wake up at 6, Have 1 fruit a day after the drag; Walk 20 min, Have 1 fruit a day, Wake up at 6 after the keyboard move, and still after the reload
 
-#### Test: "should disable step arrows at the ends of the step list"
+#### Test: "should show a grip on every step, and no step arrows"
 
-- **Description**: The first step cannot move up and the last cannot move down
-- **Steps**: Seed a goal with two steps and inspect the boundary arrows
-- **Expected Output**: Both are disabled
+- **Description**: The per-step move arrows were replaced by grips
+- **Steps**: Seed a goal with two steps
+- **Expected Output**: Each step row has a visible "Reorder step <name>" grip; no "Move step …" button exists
 
 #### Test: "should sort under-progress steps above the pending backlog"
 
@@ -172,9 +172,9 @@ These tests verify goal-level and step-level reordering, the under-progress-firs
 
 #### Test: "should not move steps across the started/pending barrier"
 
-- **Description**: The move arrows never mix the under-progress block with the pending backlog (mirror of the todo's done/undone barrier)
-- **Steps**: Seed a goal with one under-progress step above one pending step; inspect the boundary arrows
-- **Expected Output**: The started step's down arrow and the pending step's up arrow are both disabled
+- **Description**: A grip move never mixes the under-progress block with the pending backlog (mirror of the todo's done/undone barrier)
+- **Steps**: Seed a goal with one under-progress step above one pending step; drag the pending step onto the started one; then pick up the started step's grip with Space and press ↓, then Escape
+- **Expected Output**: The drag changes nothing; the keyboard move announces "Steps under progress stay above the backlog." and the order stays the same
 
 #### Test: "should not offer an Edit control on the goal heading"
 
@@ -475,7 +475,7 @@ These 56 tests comprehensively verify that:
 2. ✅ Steps can be added one at a time from the goal heading's `+`, exactly as tasks are added to a header — appended in order, validated against blank names, submitted on Enter and discarded on Escape
 3. ✅ Goals display correctly with empty states and ordered steps carrying the todo's row markup and status badges; every goal starts open and collapses to a one-line preview of its steps
 4. ✅ Goals are ordered by a persisted priority (not by name) and reorder with heading arrows, which are disabled at the ends of the list and survive a reload
-5. ✅ Steps reorder within their goal with per-step arrows, disabled at the ends of the step list; under-progress steps always sort above the pending backlog (starting a step lifts it to the top group, persisted across reloads) and moves never cross that barrier
+5. ✅ Steps reorder within their goal by their grip-vertical handle (drag or keyboard), one save per drop; under-progress steps always sort above the pending backlog (starting a step lifts it to the top group, persisted across reloads) and moves never cross that barrier
 6. ✅ There is no Edit control on a goal heading — a goal's name and starting steps are fixed at creation
 7. ✅ Individual steps can be deleted with confirmation, and deleting an under-progress step also removes its "One Step At A Time" daily task so no orphan habit is left behind
 8. ✅ Goals can be safely deleted with confirmation, without touching todo tasks

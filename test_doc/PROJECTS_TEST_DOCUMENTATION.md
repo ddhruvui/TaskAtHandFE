@@ -150,11 +150,11 @@ These tests verify project task CRUD, the done/undone and dated/undated barriers
 - **Steps**: Create a linked project task via API; toggle the todo task's checkbox in the todo view; wait for the sync to land; open the Projects view
 - **Expected Output**: The project task shows done styling and is re-sorted below the undone task
 
-#### Test: "should reorder tasks with move up/down but not across the done barrier"
+#### Test: "should reorder tasks by their grip but not across the done barrier"
 
 - **Description**: Task priority moves mirror the todo's rules — never across the barrier
-- **Steps**: Create a project with two undone tasks and one done task; move the second undone task up
-- **Expected Output**: The undone tasks swap; the last undone task's "down" and the done task's "up" arrows are disabled
+- **Steps**: Create a project with two undone tasks and one done task; check there are no "Move task …" arrows; drag the second undone task's grip onto the first; drag the done task onto the first undone one
+- **Expected Output**: The undone tasks swap; the done task's drag changes nothing (it stays at the bottom)
 
 #### Test: "should sort undone dated tasks above undated ones"
 
@@ -165,8 +165,8 @@ These tests verify project task CRUD, the done/undone and dated/undated barriers
 #### Test: "should not let moves cross the dated/undated barrier"
 
 - **Description**: The dated/undated barrier is enforced like the done/undone one, so the panel never offers a swap the server would revert
-- **Steps**: Create a project with two dated undone tasks and two undated undone tasks; move the second dated task up
-- **Expected Output**: The two dated tasks swap; the last dated task's "down" and the first undated task's "up" arrows are disabled
+- **Steps**: Create a project with two dated undone tasks (linked to todo tasks) and two undated undone tasks; drag the second dated task onto the first; wait for the save; pick up the first undated task's grip with Space, press ↑, then Space
+- **Expected Output**: The two dated tasks swap; the keyboard move announces "Undated tasks stay between the dated and the done ones." and the undated task stays put
 
 #### Test: "should lift a task above the undated ones once it is given a date"
 
@@ -223,7 +223,7 @@ These tests verify that todo-side edits and reorders flow back into the project,
 #### Test: "should mirror a project task reorder into the todo"
 
 - **Description**: Moving a task within a project also reorders the linked todo tasks
-- **Steps**: Create a header with two dated, linked todo tasks and their project via API; in the Projects panel move the second task up
+- **Steps**: Create a header with two dated, linked todo tasks and their project via API; in the Projects panel drag the second task's grip onto the first
 - **Expected Output**: The project shows the new order and `GET /tasks` returns the todo tasks in the same swapped order
 
 #### Test: "should mirror a todo reorder of linked tasks into the project"

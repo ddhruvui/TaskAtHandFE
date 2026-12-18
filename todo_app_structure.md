@@ -236,6 +236,7 @@ a project is backfilled, and a header pointing at a deleted project has its
   "frequency": "enum: biweekly | monthly",
   "done": "boolean (default: false)",
   "doneAt": "ISO 8601 datetime | null (set when done → true, cleared on undo/reset)",
+  "priority": "number (0-based display order over all calls; contiguous)",
   "createdAt": "ISO 8601 datetime",
   "updatedAt": "ISO 8601 datetime"
 }
@@ -247,11 +248,16 @@ a project is backfilled, and a header pointing at a deleted project has its
 - `frequency` must be exactly `biweekly` (call twice per month — periods
   1st–14th and 15th–end) or `monthly` (call once per month)
 - Calls are people the user must phone regularly — completely independent of
-  Headers and Tasks (no `headerId`, no `priority`)
+  Headers and Tasks (no `headerId`)
 - `doneAt` mirrors Task semantics: set to the current time when `done` flips
   to `true`, set back to `null` when `done` flips to `false` (by the user or
   by a cron reset)
-- Listed in the order they were added (`createdAt` ascending)
+- Ordered by a collection-wide contiguous `priority` (`OrderedModel`, like
+  goals and life events): new calls append at the end, a move shifts the
+  ones in between, a delete closes the gap. The clients show each frequency
+  as its own section in priority order and move a person within it.
+- Calls stored before `priority` existed are numbered once, in creation
+  order, on the first read (`Call.backfillPriorities`)
 - The daily cron resets done calls at period boundaries (see Cron Step 8)
 
 ---
@@ -1493,7 +1499,8 @@ Deletes an affirmation.
 
 #### `GET /calls`
 
-Returns all calls sorted by `createdAt` ascending (order added).
+Returns all calls sorted by `priority` ascending (legacy calls numbered once,
+in the order they were added).
 
 **Response `200`**
 
@@ -1532,9 +1539,11 @@ Creates a new call. New calls start undone (`done = false`, `doneAt = null`).
 
 #### `PUT /calls/:id`
 
-Updates a call's name, frequency, and/or done state. Fields are optional but
-validated the same as on create when present (`done` must be a boolean).
-Setting `done = true` stamps `doneAt`; setting `done = false` clears it.
+Updates a call's name, frequency, done state and/or priority. Fields are
+optional but validated the same as on create when present (`done` must be a
+boolean, `priority` an integer within the current range — out of range → 400).
+Setting `done = true` stamps `doneAt`; setting `done = false` clears it. A
+priority change shifts the calls in between to stay contiguous.
 
 **Response `200`** — returns updated call
 
@@ -1903,7 +1912,7 @@ response carries
 
 Triggers the cron job. No request body required. Runs the same steps as `POST /cron/run` using the current UTC date.
 
-**This is the production daily trigger**: the GitHub Actions workflow `.github/workflows/daily-cron.yml` calls it at 12:05 AM America/New_York.
+**This is the production daily trigger**: the GitHub Actions workflow `.github/workflows/daily-cron.yml` calls it at 12:05 AM America/New_York. If the workflow fails it adds a "Run cron for Tasks" task (ECD = today, New York) under a "Cron" header — created if missing, and not duplicated on a same-day re-run — so a missed night shows up on the todo list.
 
 **Response `200`**
 
@@ -2031,7 +2040,6 @@ not apply to this explicit request. A report generated here **does** consume
 that day's scheduled run, so the nightly cron will then skip. Optional body `{ "days": 28 }`. Returns `201`
 with the stored report, `404` if the archive is empty, `503` if
 `GEMINI_API_KEY` is not configured.
-
 
 #### `GET /insights/journal?date=YYYY-MM-DD&tz=America/New_York`
 

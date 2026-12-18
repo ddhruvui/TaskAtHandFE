@@ -45,39 +45,9 @@
   border-top-color: transparent;
 }
 
-/* ── Grip (drag handle): always shown, quiet until the row is hovered ── */
+/* ── Grip (GripButton): tucked closer to the checkbox than the row gap ── */
 .task-card__grip {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 26px;
-  margin: -3px -6px -3px 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: color-mix(in srgb, var(--text-subtle) 55%, transparent);
-  cursor: grab;
-  touch-action: none; /* a drag on the grip must not scroll the page */
-  transition:
-    background var(--duration-fast) var(--ease),
-    color var(--duration-fast) var(--ease);
-}
-
-.task-card:hover .task-card__grip {
-  color: var(--text-subtle);
-}
-
-.task-card__grip:hover,
-.task-card__grip:focus-visible,
-.task-card--lifted .task-card__grip {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.task-card--lifted .task-card__grip {
-  cursor: grabbing;
+  margin-right: -6px;
 }
 
 /* ── Row ── */

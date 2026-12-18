@@ -646,6 +646,32 @@ export async function dragTaskOnto(
 }
 
 /**
+ * Drag any reorderable row (Today row, goal step, project task, event task,
+ * life event, call) by its grip (`.grip-btn`) onto another row's place.
+ */
+export async function dragRowOnto(page: Page, row: Locator, target: Locator) {
+  await dragByGrip(page, row.locator(".grip-btn").first(), row, target);
+}
+
+/**
+ * Move any reorderable row with the keyboard on its grip: Space, `steps`
+ * presses of ↓ (negative: ↑), then Space (save) or Escape (cancel).
+ */
+export async function moveRowWithKeyboard(
+  page: Page,
+  row: Locator,
+  steps: number,
+  drop: "Space" | "Escape" = "Space",
+) {
+  await row.locator(".grip-btn").first().focus();
+  await page.keyboard.press("Space");
+  for (let i = 0; i < Math.abs(steps); i++) {
+    await page.keyboard.press(steps < 0 ? "ArrowUp" : "ArrowDown");
+  }
+  await page.keyboard.press(drop);
+}
+
+/**
  * A section card (Tasks header, By Date group, goal, project) by its exact
  * heading text.
  */

@@ -150,7 +150,17 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 - **Steps**: With one event already listed, add "Pizza Night" through the modal
 - **Expected Output**: "Pizza Night" has `aria-expanded="true"` and lists "Procure dough"
 
-### 7. Events - Date shortcuts and notice (2 tests)
+### 7. Events - Reorder tasks (1 test)
+
+#### Test: "should reorder an event's tasks by their grip, and keep the order"
+
+- **Description**: An event's tasks move by their grip-vertical handle (no barrier) and the event stores the new task list
+- **Steps**: Create "Burger Night" with Procure onion, Procure bun, Grill patties; open Events; drag Grill patties' grip onto Procure onion; move Procure onion down one with the keyboard; reload
+- **Expected Output**: Grill patties, Procure onion, Procure bun after the drag, numbered 1–3; Grill patties, Procure bun, Procure onion after the keyboard move and after the reload
+
+---
+
+### 8. Events - Date shortcuts and notice (2 tests)
 
 #### Test: "should schedule for tomorrow with the date shortcut"
 
@@ -176,5 +186,6 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 | Events - Delete                     | 2      |
 | Events - Add to todo                | 6      |
 | Events - Accordion                  | 2      |
+| Events - Reorder tasks              | 1      |
 | Events - Date shortcuts and notice  | 2      |
-| **Total**                           | **20** |
+| **Total**                           | **21** |

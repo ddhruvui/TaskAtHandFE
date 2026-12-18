@@ -8,6 +8,8 @@ import { ProjectTaskModal } from "../ProjectTaskModal";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
+import { GripButton } from "../GripButton";
+import { ReorderableList } from "../ReorderableList";
 import { SectionToggle } from "../SectionToggle";
 import {
   previewNames,
@@ -26,13 +28,21 @@ interface ProjectsPanelProps {
 }
 
 /**
- * Whether two tasks sit in the same movable group. The server sorts a
- * project's tasks into dated-undone, undated-undone and done, so a swap
- * across those lines would be reverted on the next write.
+ * The group a project task moves within. The server sorts a project's tasks
+ * into dated-undone, undated-undone and done, so a drag across those lines
+ * would be reverted on the next write — the grip keeps each task inside its
+ * group.
  */
-function sameMoveGroup(a: ProjectTask, b: ProjectTask): boolean {
-  return a.done === b.done && (a.done || !!a.date === !!b.date);
+function moveGroup(task: ProjectTask): "dated" | "undated" | "done" {
+  if (task.done) return "done";
+  return task.date ? "dated" : "undated";
 }
+
+const MOVE_GROUP_MESSAGE = {
+  dated: "Dated tasks stay above undated and done ones.",
+  undated: "Undated tasks stay between the dated and the done ones.",
+  done: "Done tasks stay at the bottom.",
+} as const;
 
 /** `MM/DD` like the todo's date display; adds `/YY` when not the current year. */
 function formatTaskDate(date: string): string {
@@ -333,30 +343,36 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
     }
   };
 
-  const handleMoveTask = async (
-    project: Project,
-    taskIndex: number,
-    delta: -1 | 1,
-  ) => {
-    const target = taskIndex + delta;
+  /**
+   * A task dropped (grip drag or keyboard) at index `to`: the task list is
+   * replaced once. When the moved task is linked to a todo task, the todo
+   * keeps the same relative order among linked tasks: the todo task takes
+   * the priority of the linked neighbour it passed (the backend shifts the
+   * rest), only when the todo had them the other way round.
+   */
+  const handleDropTask = async (project: Project, from: number, to: number) => {
     const tasks = [...project.tasks];
-    [tasks[taskIndex], tasks[target]] = [tasks[target], tasks[taskIndex]];
+    const [moved] = tasks.splice(from, 1);
+    tasks.splice(to, 0, moved);
     try {
       await replaceTasks(project, tasks);
-      // Mirror the swap into the todo when both tasks live there: the moved
-      // task takes the other's todo priority (the backend shifts the rest)
-      const moved = project.tasks[taskIndex];
-      const other = project.tasks[target];
-      if (moved.todoTaskId && other.todoTaskId) {
-        const header = await findProjectHeader(project);
-        if (header) {
+      if (moved.todoTaskId) {
+        const movedUp = to < from;
+        // The nearest linked task on the side the moved task passed
+        const neighbour = movedUp
+          ? tasks.slice(to + 1).find((t) => t.todoTaskId)
+          : [...tasks.slice(0, to)].reverse().find((t) => t.todoTaskId);
+        const header = neighbour ? await findProjectHeader(project) : null;
+        if (header && neighbour) {
           const todoTasks = await tasksApi.getAll(header._id);
           const movedTodo = todoTasks.find((t) => t._id === moved.todoTaskId);
-          const otherTodo = todoTasks.find((t) => t._id === other.todoTaskId);
+          const otherTodo = todoTasks.find(
+            (t) => t._id === neighbour.todoTaskId,
+          );
           const orderMismatch =
             movedTodo &&
             otherTodo &&
-            (delta === -1
+            (movedUp
               ? movedTodo.priority > otherTodo.priority
               : movedTodo.priority < otherTodo.priority);
           if (orderMismatch) {
@@ -516,27 +532,42 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
               </p>
             )}
 
-            <div
+            {/* Tasks reorder by their grip, never across the done/undone
+                barrier (same as the todo) nor the dated/undated one the
+                server enforces among undone tasks */}
+            <ReorderableList
               className="readme-tasks"
               id={`project-body-${project._id}`}
               hidden={!sections.isOpen(project._id)}
+              items={project.tasks}
+              getId={(task) => task.name}
+              groupOf={moveGroup}
+              getLabel={(task) => task.name}
+              barrierMessage={(task) => MOVE_GROUP_MESSAGE[moveGroup(task)]}
+              onMove={(task, to) =>
+                handleDropTask(project, project.tasks.indexOf(task), to)
+              }
+              after={
+                project.tasks.length === 0 && (
+                  <p className="empty-message projects-panel__no-tasks">
+                    No tasks yet — add the steps that get this project done.
+                  </p>
+                )
+              }
             >
-              {project.tasks.map((task, taskIdx) => {
-                const prev = project.tasks[taskIdx - 1];
-                const next = project.tasks[taskIdx + 1];
-                // Moves never cross the done/undone barrier (same as the todo)
-                // nor the dated/undated one the server enforces among undone
-                // tasks, so the panel can't offer a swap the server undoes.
-                const canMoveUp = taskIdx > 0 && sameMoveGroup(prev, task);
-                const canMoveDown =
-                  taskIdx < project.tasks.length - 1 &&
-                  sameMoveGroup(next, task);
+              {(task, taskIdx, reorder) => {
                 return (
                   <div
-                    key={`${task.name}-${taskIdx}`}
-                    className={`task-card projects-panel__task-row${task.done ? " task-card--done projects-panel__task-row--done" : ""}`}
+                    key={task.name}
+                    className={`task-card task-card--sortable projects-panel__task-row${task.done ? " task-card--done projects-panel__task-row--done" : ""}${reorder.lifted ? " task-card--lifted" : ""}`}
+                    {...reorder.rowProps}
                   >
                     <div className="task-card__header">
+                      <GripButton
+                        handle={reorder}
+                        label={`Reorder task ${task.name}`}
+                        className="task-card__grip"
+                      />
                       <button
                         className={`task-card__checkbox${task.done ? " task-card__checkbox--checked" : ""}`}
                         onClick={() => handleToggleTaskDone(project, taskIdx)}
@@ -582,26 +613,9 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
                       </div>
 
                       {/* Same action cluster, in the same order, as the
-                          todo's task row: move up, move down, edit, delete */}
+                          todo's task row: edit, delete (moving is the grip's
+                          job) */}
                       <div className="task-card__actions">
-                        <button
-                          className="task-card__action-btn"
-                          onClick={() => handleMoveTask(project, taskIdx, -1)}
-                          disabled={busy || !canMoveUp}
-                          aria-label={`Move task ${task.name} up`}
-                          title="Move task up"
-                        >
-                          <Icon name="arrow-up" size={15} />
-                        </button>
-                        <button
-                          className="task-card__action-btn"
-                          onClick={() => handleMoveTask(project, taskIdx, 1)}
-                          disabled={busy || !canMoveDown}
-                          aria-label={`Move task ${task.name} down`}
-                          title="Move task down"
-                        >
-                          <Icon name="arrow-down" size={15} />
-                        </button>
                         <button
                           className="task-card__action-btn"
                           onClick={() =>
@@ -628,13 +642,8 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
                     </div>
                   </div>
                 );
-              })}
-              {project.tasks.length === 0 && (
-                <p className="empty-message projects-panel__no-tasks">
-                  No tasks yet — add the steps that get this project done.
-                </p>
-              )}
-            </div>
+              }}
+            </ReorderableList>
           </section>
         );
       })}

@@ -9,6 +9,8 @@ import {
   createCall,
   createHeader,
   waitForPageLoad,
+  dragRowOnto,
+  moveRowWithKeyboard,
 } from "./helpers";
 
 async function openCallsView(page: Page) {
@@ -241,6 +243,46 @@ test.describe("Calls - Delete", () => {
     await page.getByRole("button", { name: "Cancel" }).click();
 
     await expect(callRow(page, "Grandma")).toBeVisible();
+  });
+});
+
+test.describe("Calls - Order", () => {
+  test("should reorder people within a section by their grip, and keep it", async ({
+    page,
+  }) => {
+    // Biweekly and monthly people interleaved in one stored order
+    await createCall("Grandma", "biweekly");
+    await createCall("Uncle Raj", "monthly");
+    await createCall("Aunt May", "biweekly");
+    await createCall("Cousin Dev", "biweekly");
+    await page.reload();
+    await waitForPageLoad(page);
+    await openCallsView(page);
+
+    const biweekly = biweeklySection(page).locator(".calls-panel__name");
+    await expect(biweekly).toHaveText(["Grandma", "Aunt May", "Cousin Dev"]);
+    await expect(
+      callRow(page, "Cousin Dev").getByRole("button", {
+        name: "Reorder Cousin Dev",
+      }),
+    ).toBeVisible();
+
+    // One drag moves Cousin Dev two places up in Biweekly
+    await dragRowOnto(page, callRow(page, "Cousin Dev"), callRow(page, "Grandma"));
+    await expect(biweekly).toHaveText(["Cousin Dev", "Grandma", "Aunt May"]);
+
+    // …the keyboard on a grip moves one down
+    await moveRowWithKeyboard(page, callRow(page, "Grandma"), 1);
+    await expect(biweekly).toHaveText(["Cousin Dev", "Aunt May", "Grandma"]);
+
+    // Monthly is untouched, and the order survives a reload
+    await expect(monthlySection(page).locator(".calls-panel__name")).toHaveText([
+      "Uncle Raj",
+    ]);
+    await page.reload();
+    await waitForPageLoad(page);
+    await openCallsView(page);
+    await expect(biweekly).toHaveText(["Cousin Dev", "Aunt May", "Grandma"]);
   });
 });
 

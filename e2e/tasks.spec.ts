@@ -16,6 +16,7 @@ import {
   getGrip,
   dragTaskOnto,
   moveTaskWithKeyboard,
+  withDate,
   getArchiveEvents,
   calendarMonthLabel,
   dateEcdLabel,
@@ -760,20 +761,56 @@ test.describe("Tasks - Update Move Priority", () => {
     ]);
   });
 
-  test("should show no grip in By Date view", async ({ page }) => {
-    const header = await createHeader("Work");
+  test("should reorder a header's tasks inside a By Date group", async ({
+    page,
+  }) => {
+    const work = await createHeader("Work");
+    const home = await createHeader("Home");
+    for (const name of ["Dated A", "Dated B"]) {
+      await createTask({
+        name,
+        headerId: work._id,
+        ecd: { type: "date", value: dateKey(0) },
+      });
+    }
     await createTask({
-      name: "Dated task",
-      headerId: header._id,
+      name: "Home task",
+      headerId: home._id,
       ecd: { type: "date", value: dateKey(0) },
     });
     await page.reload();
     await waitForPageLoad(page);
-    await expect(getGrip(page, "Dated task")).toBeVisible();
-
     await page.locator(".bydate-toggle-btn").click();
-    await expect(getTask(page, "Dated task")).toBeVisible();
-    await expect(getGrip(page, "Dated task")).toHaveCount(0);
+    const group = page.locator(".readme-section").first();
+    const names = group.locator(".task-card__name");
+    await expect(names).toHaveText([
+      withDate("Dated A"),
+      withDate("Dated B"),
+      withDate("Home task"),
+    ]);
+    await expect(getGrip(page, "Dated B")).toBeVisible();
+
+    // Within Work's tasks a drag works and is saved as Work's order…
+    await dragTaskOnto(page, "Dated B", "Dated A");
+    await expect(names).toHaveText([
+      withDate("Dated B"),
+      withDate("Dated A"),
+      withDate("Home task"),
+    ]);
+    await expect
+      .poll(async () =>
+        (await getTasks(work._id)).map((t: { name: string }) => t.name),
+      )
+      .toEqual(["Dated B", "Dated A"]);
+
+    // …but Home's task can't move above Work's
+    await dragTaskOnto(page, "Home task", "Dated B");
+    await page.waitForTimeout(500);
+    await expect(names).toHaveText([
+      withDate("Dated B"),
+      withDate("Dated A"),
+      withDate("Home task"),
+    ]);
   });
 });
 

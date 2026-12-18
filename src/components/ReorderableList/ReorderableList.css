@@ -12,8 +12,14 @@
     background var(--duration-fast) var(--ease);
 }
 
-/* …which itself follows the pointer with no lag. */
-.reorder-list--sorting > [data-reorder-lifted] {
+/* …which itself follows the pointer with no lag, lifted off the list. Rows
+   with their own lifted style (task cards, header cards) add to this. */
+.reorder-list > [data-reorder-lifted] {
+  position: relative;
+  z-index: 2;
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md), 0 0 0 1.5px var(--accent);
   transition: background var(--duration-fast) var(--ease);
 }
 

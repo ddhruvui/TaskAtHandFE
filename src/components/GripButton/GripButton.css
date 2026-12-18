@@ -1,0 +1,37 @@
+/* Grip-vertical drag handle of a reorderable row (see GripButton.tsx).
+   Quiet at rest, darker while its row is hovered, accent on its own hover,
+   focus or while its row is being dragged. */
+
+.grip-btn {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 26px;
+  margin: -3px 2px -3px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: color-mix(in srgb, var(--text-subtle) 55%, transparent);
+  cursor: grab;
+  touch-action: none; /* a drag on the grip must not scroll the page */
+  transition:
+    background var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+[data-reorder-row]:hover .grip-btn {
+  color: var(--text-subtle);
+}
+
+.grip-btn:hover,
+.grip-btn:focus-visible,
+[data-reorder-lifted] .grip-btn {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+[data-reorder-lifted] .grip-btn {
+  cursor: grabbing;
+}

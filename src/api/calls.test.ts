@@ -111,6 +111,15 @@ describe("callsApi", () => {
     expect(result).toEqual(updated);
   });
 
+  it("update sends priority on its own when reordering a call", async () => {
+    apiFetchMock.mockResolvedValueOnce({ _id: "c1", priority: 0 });
+    await callsApi.update("c1", { priority: 0 });
+    expect(apiFetchMock).toHaveBeenCalledWith("/calls/c1", {
+      method: "PUT",
+      body: JSON.stringify({ priority: 0 }),
+    });
+  });
+
   it("remove calls DELETE /calls/:id", async () => {
     apiFetchMock.mockResolvedValue({ deleted: "c1" });
 

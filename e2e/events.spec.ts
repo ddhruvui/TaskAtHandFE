@@ -12,6 +12,8 @@ import {
   getTaskNamesInHeader,
   dateKey,
   withDate,
+  dragRowOnto,
+  moveRowWithKeyboard,
 } from "./helpers";
 import { formatDateKey } from "../src/utils/ecd";
 
@@ -413,6 +415,42 @@ test.describe("Events - Accordion", () => {
     await expect(section.locator(".events-panel__task-name")).toHaveText([
       "Procure dough",
     ]);
+  });
+});
+
+test.describe("Events - Reorder tasks", () => {
+  test("should reorder an event's tasks by their grip, and keep the order", async ({
+    page,
+  }) => {
+    await createEvent("Burger Night", [
+      "Procure onion",
+      "Procure bun",
+      "Grill patties",
+    ]);
+    await openEventsView(page);
+
+    const row = (name: string) =>
+      page.locator(".events-panel__task-row", { hasText: name });
+    const names = page.locator(".events-panel__task-name");
+    await expect(
+      row("Grill patties").getByRole("button", { name: "Reorder Grill patties" }),
+    ).toBeVisible();
+
+    // One drag moves the last task to the top
+    await dragRowOnto(page, row("Grill patties"), row("Procure onion"));
+    await expect(names).toHaveText(["Grill patties", "Procure onion", "Procure bun"]);
+    // The numbers follow the new order
+    await expect(page.locator(".events-panel__task-num")).toHaveText(["1", "2", "3"]);
+
+    // …and the keyboard on a grip moves one down
+    await moveRowWithKeyboard(page, row("Procure onion"), 1);
+    await expect(names).toHaveText(["Grill patties", "Procure bun", "Procure onion"]);
+
+    // The event's stored task list changed with it
+    await page.reload();
+    await waitForPageLoad(page);
+    await openEventsView(page);
+    await expect(names).toHaveText(["Grill patties", "Procure bun", "Procure onion"]);
   });
 });
 

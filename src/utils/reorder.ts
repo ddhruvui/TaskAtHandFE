@@ -1,27 +1,32 @@
-/* Drag-to-reorder arithmetic for a header's task list — the pure part of
+/* Drag-to-reorder arithmetic for every reorderable list — the pure part of
    `hooks/useDragReorder`, kept apart so it can be unit-tested. Shleeji
    mirrors it in `utils/reorder.js`.
 
-   The one rule: undone tasks sit above done ones, and a move never crosses
-   that line (the backend keeps the order, the UI must not offer the move). */
+   The one rule: a row moves only within its **group** — the run of
+   neighbouring rows that share its group key. A header's tasks group by
+   `done` (undone above done, the line the backend keeps); Today and By Date
+   group by header; goal steps by started/pending; project tasks by dated /
+   undated / done. A list with one key everywhere has no barrier at all. */
 
-/** Inclusive index range row `index` may move within — its own done group. */
+/** Inclusive index range row `index` may move within — its own group. */
 export function moveBounds(
-  done: readonly boolean[],
+  groups: readonly unknown[],
   index: number,
 ): [number, number] {
-  const firstDone = done.indexOf(true);
-  const undoneCount = firstDone === -1 ? done.length : firstDone;
-  return done[index] ? [undoneCount, done.length - 1] : [0, undoneCount - 1];
+  let lo = index;
+  let hi = index;
+  while (lo > 0 && Object.is(groups[lo - 1], groups[index])) lo--;
+  while (hi < groups.length - 1 && Object.is(groups[hi + 1], groups[index])) hi++;
+  return [lo, hi];
 }
 
 /** Clamp a target index into the row's own group. */
 export function clampMove(
-  done: readonly boolean[],
+  groups: readonly unknown[],
   from: number,
   to: number,
 ): number {
-  const [lo, hi] = moveBounds(done, from);
+  const [lo, hi] = moveBounds(groups, from);
   return Math.max(lo, Math.min(hi, to));
 }
 
@@ -40,11 +45,11 @@ export interface RowBox {
  */
 export function dropIndex(
   rows: readonly RowBox[],
-  done: readonly boolean[],
+  groups: readonly unknown[],
   from: number,
   dy: number,
 ): number {
-  const [lo, hi] = moveBounds(done, from);
+  const [lo, hi] = moveBounds(groups, from);
   const top = rows[from].top + dy;
   const bottom = top + rows[from].height;
   const mid = (i: number) => rows[i].top + rows[i].height / 2;

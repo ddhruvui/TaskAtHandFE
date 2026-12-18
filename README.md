@@ -25,9 +25,10 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   from anywhere, focus returns to the button that opened them
 - **Today** (the page the app opens on) — one flat list of the open tasks
   that need doing today or earlier: undone tasks dated today or in the past,
-  plus recurring tasks due today. No headers, dates, edit, delete, move,
-  repeat info or sorting — just each task's name and a checkbox, in the todo's
-  own order (header order, then task order). Ticking a task marks it done
+  plus recurring tasks due today. No headers, dates, edit, delete, repeat
+  info or sorting — just each task's grip, checkbox and name, in the todo's
+  own order (header order, then task order). Dragging a row's grip moves it
+  among **its own header's** tasks (saved as that header's task order). Ticking a task marks it done
   (with the same project / life-event sync as the Tasks page) and drops it
   from the list. A goal habit's row also shows its 🔥 streak and, while a
   missed day can still be covered, a **Missed yesterday** tag; ticking it asks
@@ -47,7 +48,8 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   The grip works from the keyboard too — Tab to it, Space to pick the task up,
   ↑/↓ to move it, Space to drop or Escape to cancel (each step announced to
   screen readers). Unfinished tasks always stay above done ones: a drag or an
-  arrow key stops at that line. By date has no grips (it mixes headers).
+  arrow key stops at that line. In By date a task's grip moves it only among
+  its own header's tasks within the date group (saved as that header's order).
   **Headers move the same way**: drag a header by the grip left of its name
   (or Space / ↑↓ / Space on it) — one save per drop.
   **Sections fold like Events**: the chevron at the far right of a header
@@ -97,7 +99,8 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
 - **Events view** — reusable task bundles (e.g. "Burger Night" with its
   shopping list), shown as an accordion list: each row has the event name, a
   task count, a one-line task preview when collapsed, edit/delete icons and a
-  green "Add to todo" button; expanding a row shows its numbered tasks (the
+  green "Add to todo" button; expanding a row shows its numbered tasks, each
+  with a grip to reorder the event's task list (the
   first event starts open, and a newly added or edited event opens). "Add to
   todo" opens a date picker with Today / Tomorrow / Saturday shortcuts plus a
   checklist of the event's tasks (all selected by default, tap to unmark);
@@ -113,7 +116,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   links it. Toggling done on either side flips the other; when the nightly
   cron deletes the completed todo task it marks the event done and keeps it —
   a life event is never deleted by the cron and fires again next year. Rows
-  are ordered with move up/down arrows (a contiguous priority like projects)
+  are reordered by dragging their grip (a contiguous priority like projects)
   and show an "in todo" badge while this year's task is in the todo
 - **Goals view** — long-term aims (e.g. "Improve Health") broken into small
   steps/habits ("Wake up at 6", "Have 1 fruit a day"), listed in the order
@@ -146,11 +149,11 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   days are kept for the next start) and the step returns to the backlog. The badge (e.g. "1/4 under progress") rises on
   Start and falls on Pause. Goals are ordered with move up/down arrows on the
   goal heading (a server-side contiguous priority, like headers and
-  projects), and each step has its own move up/down and delete — deleting an
+  projects), and each step has a grip to reorder it and a delete — deleting an
   under-progress step removes its task too, so the todo never keeps an
   orphan habit. Under-progress steps always sort above the pending backlog
-  (starting a step lifts it into the top group) and the move arrows never
-  cross that boundary, mirroring the todo's undone-above-done barrier. The two views stay in sync both ways: deleting the daily task
+  (starting a step lifts it into the top group) and a grip move never
+  crosses that boundary, mirroring the todo's undone-above-done barrier. The two views stay in sync both ways: deleting the daily task
   from the todo — or the whole "One Step At A Time" header — pauses the
   matching step(s) automatically. Because the goal links to its task by name,
   editing a task under "One Step At A Time" locks the name and schedule
@@ -161,7 +164,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   broken into ordered tasks/steps ("get data from EODHD", "get data from
   Nasdaq", "deploy to cpu"). Projects are ordered with move up/down arrows
   (header-style priority) and each project's tasks are added, edited,
-  reordered, completed and deleted with the same interactions as the todo —
+  reordered (by their grip), completed and deleted with the same interactions as the todo —
   done tasks always drop to the bottom, **dated tasks always sit above the
   undated ones** (a step with a date is already committed to the todo, so it
   outranks the backlog), and moves never cross either barrier. Each task can carry free-text **notes** (shown under
@@ -217,8 +220,9 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
 - **Calls view** — people the user must call **biweekly** (twice a month) or
   **monthly**, split into a Biweekly and a Monthly section. Each person has a
   checkbox to mark them called (strikethrough when done), plus edit (name and
-  frequency — changing frequency moves them to the other section) and delete
-  (with confirmation). Nothing to do with headers or tasks — call people never
+  frequency — changing frequency moves them to the other section), delete
+  (with confirmation) and a grip to reorder them within their section (saved
+  as the calls' `priority`). Nothing to do with headers or tasks — call people never
   appear in the task views. The backend cron resets the called state for
   biweekly calls on the 15th and for all calls on the last day of the month
 - **Vacation view** — periods the user booked off. Each vacation is a start
@@ -336,7 +340,8 @@ src/
 │   ├── RichNotesField/        # Task notes editor: contenteditable + Bold / Underline toolbar
 │   ├── FormattedText/         # Renders **bold** / __underline__ markup as elements (notes on cards)
 │   ├── MakeUpModal/           # Confirms a habit make-up (covering a missed day)
-│   ├── ReorderableList/       # A header's task list that reorders by the grip (wraps useDragReorder)
+│   ├── ReorderableList/       # Any list that reorders by row grips, rows kept within their group (wraps useDragReorder)
+│   ├── GripButton/            # The grip-vertical drag handle every reorderable row starts with
 │   ├── SectionToggle/         # Expand/collapse chevron at the far right of a section heading (Tasks, By date, Goals, Projects, Events)
 │   ├── AddButton/             # Shared icon-only "+" button (every view's primary action)
 │   ├── Modal/                 # Shared dialog shell (role=dialog, Escape, focus restore, scroll lock)
@@ -354,7 +359,7 @@ src/
 │   └── OnCallPanel/  OnCallModal/                       # On-call view (agenda with off-call gaps)
 ├── utils/ecd.ts               # ECD due-today/date-key helpers
 ├── utils/today.ts             # todayTasks — which tasks the Today view lists
-├── utils/reorder.ts           # Drag-to-reorder arithmetic: done/undone bounds, drop index, row shifts
+├── utils/reorder.ts           # Drag-to-reorder arithmetic: group bounds, drop index, row shifts
 ├── utils/restart.ts           # Today's "Restarted from …" line: date label, day count, encouragement
 ├── utils/goalSync.ts          # goal step ↔ todo sync + habit-day helpers
 ├── utils/projectSync.ts       # project task ↔ todo sync helpers

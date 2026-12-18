@@ -570,6 +570,12 @@ function App() {
       }
     };
 
+  /** Announced when a keyboard move on a task would cross the done line. */
+  const taskBarrierMessage = (task: Task) =>
+    task.done
+      ? "Done tasks stay below tasks that aren't done."
+      : "Tasks that aren't done stay above done ones.";
+
   /** A drag (or keyboard move) dropped a task at `priority`: one save —
       the server shifts the neighbours — then refetch the header. */
   const handleMoveTask =
@@ -733,7 +739,6 @@ function App() {
         className="readme-headers"
         items={headers}
         getId={(header) => header._id}
-        isDone={() => false}
         getLabel={(header) => header.name}
         onMove={(header, to) =>
           handleMoveHeader(
@@ -848,7 +853,8 @@ function App() {
               hidden={!open}
               items={visibleTasks}
               getId={(task) => task._id}
-              isDone={(task) => task.done}
+              groupOf={(task) => task.done}
+              barrierMessage={taskBarrierMessage}
               getLabel={(task) => task.name}
               onMove={(task, to) =>
                 handleMoveTask(header._id)(
@@ -947,11 +953,35 @@ function App() {
                     {previewNames(group.tasks.map((t) => t.name))}
                   </p>
                 )}
-                <div className="readme-tasks" id={bodyId} hidden={!open}>
-                  {group.tasks.map((task) => (
+                {/* Tasks move only among their own header's tasks here (the
+                    group lists each header's tasks together, header order
+                    first), saved as that header's task order */}
+                <ReorderableList
+                  className="readme-tasks"
+                  id={bodyId}
+                  hidden={!open}
+                  items={group.tasks}
+                  getId={(task) => task._id}
+                  groupOf={(task) => task.headerId}
+                  getLabel={(task) => task.name}
+                  barrierMessage={(task) =>
+                    `${task.name} moves only among the other ${headerNameById.get(task.headerId) ?? "header"} tasks.`
+                  }
+                  onMove={(task, to) =>
+                    handleMoveTask(task.headerId)(
+                      task._id,
+                      targetPriority(
+                        group.tasks.map((t) => t.priority),
+                        to,
+                      ),
+                    )
+                  }
+                >
+                  {(task, _index, reorder) => (
                     <TaskCard
                       key={task._id}
                       task={task}
+                      reorder={reorder}
                       headerName={headerNameById.get(task.headerId)}
                       goalManaged={oneStepHeaderIds.has(task.headerId)}
                       origin={originOf(task.headerId)}
@@ -966,8 +996,8 @@ function App() {
                       onDelete={handleDeleteTask(task.headerId)}
                       onCopy={handleCopyTask}
                     />
-                  ))}
-                </div>
+                  )}
+                </ReorderableList>
               </section>
             );
           })}
@@ -1031,6 +1061,10 @@ function App() {
           await handleToggleDone(task.headerId)(task._id);
           if (alsoMakeUp) await handleMakeUp(task._id);
         }}
+        onMove={(task, priority) =>
+          handleMoveTask(task.headerId)(task._id, priority)
+        }
+        headerNameOf={(task) => headerNameById.get(task.headerId)}
       />
     );
 

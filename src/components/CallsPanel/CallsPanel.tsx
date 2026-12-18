@@ -5,6 +5,9 @@ import { CallModal } from "../CallModal";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
+import { GripButton } from "../GripButton";
+import { ReorderableList } from "../ReorderableList";
+import { targetPriority } from "../../utils/reorder";
 import "./CallsPanel.css";
 
 const SECTIONS: { frequency: CallFrequency; title: string }[] = [
@@ -87,6 +90,19 @@ export default function CallsPanel() {
     }
   };
 
+  /** A call dropped (grip drag or keyboard) at `priority` within its
+      section: one save — the server shifts the others — then reload. */
+  const handleMoveCall = async (call: Call, priority: number) => {
+    try {
+      await callsApi.update(call._id, { priority });
+      await loadCalls();
+      setError(null);
+    } catch (err) {
+      setError((err as Error).message);
+      await loadCalls();
+    }
+  };
+
   const handleDeleteCall = async () => {
     if (!deleteTarget) return;
     try {
@@ -161,12 +177,33 @@ export default function CallsPanel() {
                 </div>
               </div>
               {sectionCalls.length > 0 && (
-                <ul className="readme-tasks calls-panel__list">
-                  {sectionCalls.map((call) => (
+                <ReorderableList
+                  as="ul"
+                  className="readme-tasks calls-panel__list"
+                  items={sectionCalls}
+                  getId={(call) => call._id}
+                  getLabel={(call) => call.name}
+                  onMove={(call, to) =>
+                    handleMoveCall(
+                      call,
+                      targetPriority(
+                        sectionCalls.map((c) => c.priority),
+                        to,
+                      ),
+                    )
+                  }
+                >
+                  {(call, _index, reorder) => (
                     <li
                       key={call._id}
                       className={`calls-panel__row${call.done ? " calls-panel__row--done" : ""}`}
+                      {...reorder.rowProps}
                     >
+                      <GripButton
+                        handle={reorder}
+                        label={`Reorder ${call.name}`}
+                        className="calls-panel__grip"
+                      />
                       <button
                         className={`calls-panel__checkbox${call.done ? " calls-panel__checkbox--checked" : ""}`}
                         onClick={() => handleToggleCalled(call)}
@@ -212,8 +249,8 @@ export default function CallsPanel() {
                         </button>
                       </div>
                     </li>
-                  ))}
-                </ul>
+                  )}
+                </ReorderableList>
               )}
               {sectionCalls.length === 0 && (
                 <p className="empty-message calls-panel__section-empty">
