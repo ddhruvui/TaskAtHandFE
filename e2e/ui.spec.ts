@@ -12,6 +12,7 @@ import {
   createHeader,
   createTask,
   dateKey,
+  withDate,
   getTask,
   toggleTaskDone,
   waitForPageLoad,
@@ -22,14 +23,6 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await waitForPageLoad(page);
 });
-
-/** The "(M/D)" date a TaskCard writes after the name of a task with no due
-    chip (not due yet, or done): "M/D", plus "/YY" outside the current year. */
-const nameDate = (key: string) => {
-  const [y, m, d] = key.split("-");
-  const sameYear = Number(y) === new Date().getFullYear();
-  return `${Number(m)}/${Number(d)}${sameYear ? "" : `/${y.slice(-2)}`}`;
-};
 
 const pageTitle = (page: import("@playwright/test").Page) =>
   page.locator(".page-header__title");
@@ -235,7 +228,7 @@ test.describe("UI - Task rows", () => {
     const later = getTask(page, "Later task");
     await expect(later.locator(".task-card__ecd")).toHaveCount(0);
     await expect(later.locator(".task-card__name")).toHaveText(
-      `Later task (${nameDate(dateKey(3))})`,
+      withDate("Later task", dateKey(3)),
     );
   });
 
@@ -261,7 +254,7 @@ test.describe("UI - Task rows", () => {
     // Done: the urgency chip goes and the date reads in the name, unflagged
     await expect(task.locator(".task-card__ecd")).toHaveCount(0);
     await expect(task.locator(".task-card__name")).toHaveText(
-      `Late task (${nameDate(dateKey(-2))})`,
+      withDate("Late task", dateKey(-2)),
     );
     await expect(task).not.toContainText("Overdue");
   });

@@ -3,6 +3,7 @@ import {
   clampMove,
   dropIndex,
   moveBounds,
+  rowPitch,
   rowShift,
   targetPriority,
   travel,
@@ -113,6 +114,25 @@ describe("rowShift", () => {
     expect([0, 1, 2, 3].map((i) => rowShift(i, 2, 0, 40))).toEqual([
       40, 40, 0, 0,
     ]);
+  });
+});
+
+describe("rowPitch", () => {
+  it("is the dragged row's height when rows touch", () => {
+    expect(rowPitch(ROWS, 1)).toBe(60);
+  });
+
+  it("adds the gap between spaced rows (header cards)", () => {
+    const cards = [
+      { top: 0, height: 100 },
+      { top: 116, height: 80 },
+      { top: 212, height: 120 },
+    ];
+    expect(rowPitch(cards, 1)).toBe(96); // 80 + the 16px gap
+  });
+
+  it("is the height alone for a single row", () => {
+    expect(rowPitch([{ top: 0, height: 50 }], 0)).toBe(50);
   });
 });
 

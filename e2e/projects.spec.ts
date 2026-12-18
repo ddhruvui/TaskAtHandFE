@@ -10,6 +10,8 @@ import {
   cleanDatabase,
   cleanProjects,
   createProject,
+  getSection,
+  getSectionToggle,
   createHeader,
   deleteProject,
   createTask,
@@ -104,11 +106,8 @@ test.describe("Projects - Collapse", () => {
     await createProject("Garden", [{ name: "Plant tomatoes" }]);
     await openProjectsView(page);
 
-    const toggle = page.getByRole("button", {
-      name: "Stock Market",
-      exact: true,
-    });
-    const section = page.locator(".readme-section", { has: toggle });
+    const toggle = getSectionToggle(page, "Stock Market");
+    const section = getSection(page, "Stock Market");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(taskRow(page, "Backtest")).toBeVisible();
 

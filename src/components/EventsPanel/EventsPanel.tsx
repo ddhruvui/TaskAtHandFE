@@ -8,6 +8,7 @@ import { ScheduleEventModal } from "../ScheduleEventModal";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
+import { SectionToggle } from "../SectionToggle";
 import { formatDateKey } from "../../utils/ecd";
 import "./EventsPanel.css";
 
@@ -227,32 +228,21 @@ export default function EventsPanel({
                 className={`readme-section events-panel__event${isOpen ? " events-panel__event--open" : ""}`}
               >
                 <div className="events-panel__event-head">
-                  <button
-                    type="button"
-                    className="events-panel__toggle"
-                    onClick={() => toggleExpanded(event._id)}
-                    aria-expanded={isOpen}
-                    aria-controls={listId}
-                  >
-                    <span className="events-panel__chevron" aria-hidden="true">
-                      <Icon name="chevron-right" size={16} />
-                    </span>
-                    <span className="events-panel__event-text">
-                      <span className="events-panel__event-title">
-                        <h3 className="events-panel__event-name">
-                          {event.name}
-                        </h3>
-                        <span className="events-panel__event-count">
-                          {taskCountLabel(event.tasks.length)}
-                        </span>
+                  <div className="events-panel__event-text">
+                    <span className="events-panel__event-title">
+                      <h3 className="events-panel__event-name">
+                        {event.name}
+                      </h3>
+                      <span className="events-panel__event-count">
+                        {taskCountLabel(event.tasks.length)}
                       </span>
-                      {!isOpen && event.tasks.length > 0 && (
-                        <span className="events-panel__event-preview">
-                          {event.tasks.join(" · ")}
-                        </span>
-                      )}
                     </span>
-                  </button>
+                    {!isOpen && event.tasks.length > 0 && (
+                      <span className="events-panel__event-preview">
+                        {event.tasks.join(" · ")}
+                      </span>
+                    )}
+                  </div>
 
                   <div className="events-panel__event-actions">
                     <div className="events-panel__event-tools">
@@ -290,6 +280,15 @@ export default function EventsPanel({
                       </span>
                     </button>
                   </div>
+                  {/* Expand/collapse at the very right, like every
+                      collapsible section */}
+                  <SectionToggle
+                    name={event.name}
+                    open={isOpen}
+                    onToggle={() => toggleExpanded(event._id)}
+                    controls={listId}
+                    className="events-panel__toggle"
+                  />
                 </div>
 
                 {isOpen && (

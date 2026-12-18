@@ -11,6 +11,7 @@ import {
   getHeaders,
   getTaskNamesInHeader,
   dateKey,
+  withDate,
 } from "./helpers";
 import { formatDateKey } from "../src/utils/ecd";
 
@@ -244,7 +245,7 @@ test.describe("Events - Add to todo", () => {
     // Switch back to the todo view and verify the tasks landed
     await page.locator(".events-toggle-btn").click();
     const names = await getTaskNamesInHeader(page, "Burger Night");
-    expect(names).toEqual(["Procure onion", "Procure bun"]);
+    expect(names).toEqual([withDate("Procure onion"), withDate("Procure bun")]);
   });
 
   test("should only add the selected tasks", async ({ page }) => {
@@ -267,7 +268,7 @@ test.describe("Events - Add to todo", () => {
     });
     await expect(section.locator(".task-card")).toHaveCount(1);
     const names = await getTaskNamesInHeader(page, "Burger Night");
-    expect(names).toEqual(["Procure bun"]);
+    expect(names).toEqual([withDate("Procure bun")]);
   });
 
   test("should toggle all tasks with the select all button", async ({
@@ -314,7 +315,7 @@ test.describe("Events - Add to todo", () => {
     });
     await expect(section.locator(".task-card")).toHaveCount(1);
     const names = await getTaskNamesInHeader(page, "Burger Night");
-    expect(names).toEqual(["Procure onion"]);
+    expect(names).toEqual([withDate("Procure onion")]);
   });
 
   test("should reuse the existing header when scheduling twice", async ({
@@ -350,7 +351,7 @@ test.describe("Events - Add to todo", () => {
     });
     await expect(section.locator(".task-card")).toHaveCount(2);
     const names = await getTaskNamesInHeader(page, "Burger Night");
-    expect(names).toEqual(["Procure onion", "Procure onion"]);
+    expect(names).toEqual([withDate("Procure onion"), withDate("Procure onion")]);
   });
 });
 
@@ -463,6 +464,6 @@ test.describe("Events - Date shortcuts and notice", () => {
     });
     await expect(section.locator(".task-card")).toHaveCount(1);
     const names = await getTaskNamesInHeader(page, "Burger Night");
-    expect(names).toEqual(["Procure onion"]);
+    expect(names).toEqual([withDate("Procure onion")]);
   });
 });

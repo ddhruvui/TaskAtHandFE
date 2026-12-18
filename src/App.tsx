@@ -458,29 +458,16 @@ function App() {
     }
   };
 
-  const handleMoveHeaderUp = async (headerId: string) => {
-    const idx = headers.findIndex((h) => h._id === headerId);
-    if (idx <= 0) return;
-    const newPriority = headers[idx].priority - 1;
+  /** A header dragged (or keyboard-moved) to `priority`: one save — the
+      server shifts the neighbours — then reload. */
+  const handleMoveHeader = async (headerId: string, priority: number) => {
     try {
-      await headersApi.update(headerId, { priority: newPriority });
+      await headersApi.update(headerId, { priority });
       await loadAll(); // Reload to get updated priorities
       setActionError(null);
     } catch (err) {
       setActionError((err as Error).message);
-    }
-  };
-
-  const handleMoveHeaderDown = async (headerId: string) => {
-    const idx = headers.findIndex((h) => h._id === headerId);
-    if (idx < 0 || idx >= headers.length - 1) return;
-    const newPriority = headers[idx].priority + 1;
-    try {
-      await headersApi.update(headerId, { priority: newPriority });
-      await loadAll(); // Reload to get updated priorities
-      setActionError(null);
-    } catch (err) {
-      setActionError((err as Error).message);
+      await loadAll();
     }
   };
 
@@ -740,7 +727,25 @@ function App() {
 
   const renderTaskList = () => (
     <>
-      {headers.map((header, idx) => {
+      {/* Headers reorder like tasks: by the grip-vertical handle in each
+          heading (no done barrier between headers) */}
+      <ReorderableList
+        className="readme-headers"
+        items={headers}
+        getId={(header) => header._id}
+        isDone={() => false}
+        getLabel={(header) => header.name}
+        onMove={(header, to) =>
+          handleMoveHeader(
+            header._id,
+            targetPriority(
+              headers.map((h) => h.priority),
+              to,
+            ),
+          )
+        }
+      >
+      {(header, _idx, headerReorder) => {
         const visibleTasks = header.tasks;
         const openInHeader = visibleTasks.filter((t) => !t.done).length;
         const open = headerSections.isOpen(header._id);
@@ -749,17 +754,29 @@ function App() {
         return (
           <section
             key={header._id}
-            className={`readme-section${open ? "" : " readme-section--collapsed"}`}
+            className={[
+              "readme-section",
+              "readme-section--sortable",
+              !open && "readme-section--collapsed",
+              headerReorder.lifted && "readme-section--lifted",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            {...headerReorder.rowProps}
           >
             {/* ── Header heading ── */}
             <div className="readme-heading">
+              <button
+                type="button"
+                className="readme-heading__grip"
+                aria-label={`Reorder header ${header.name}`}
+                title="Drag to reorder"
+                {...headerReorder.handleProps}
+              >
+                <Icon name="grip-vertical" size={16} />
+              </button>
               <div className="readme-heading__title">
-                <SectionToggle
-                  name={header.name}
-                  open={open}
-                  onToggle={() => headerSections.toggle(header._id)}
-                  controls={bodyId}
-                />
+                <h2 className="readme-heading__text">{header.name}</h2>
                 <span
                   className="readme-heading__count"
                   title={`${openInHeader} open`}
@@ -769,24 +786,6 @@ function App() {
               </div>
 
               <div className="readme-heading__actions readme-heading__actions--reveal">
-                <button
-                  className="readme-heading__add-btn"
-                  onClick={() => handleMoveHeaderUp(header._id)}
-                  disabled={idx === 0}
-                  aria-label="Move header up"
-                  title="Move header up"
-                >
-                  <Icon name="arrow-up" size={15} />
-                </button>
-                <button
-                  className="readme-heading__add-btn"
-                  onClick={() => handleMoveHeaderDown(header._id)}
-                  disabled={idx === headers.length - 1}
-                  aria-label="Move header down"
-                  title="Move header down"
-                >
-                  <Icon name="arrow-down" size={15} />
-                </button>
                 <button
                   className="readme-heading__add-btn"
                   onClick={() =>
@@ -826,6 +825,12 @@ function App() {
               >
                 <Icon name="plus" size={16} />
               </button>
+              <SectionToggle
+                name={header.name}
+                open={open}
+                onToggle={() => headerSections.toggle(header._id)}
+                controls={bodyId}
+              />
             </div>
 
             {!open && openInHeader > 0 && (
@@ -888,7 +893,8 @@ function App() {
             </ReorderableList>
           </section>
         );
-      })}
+      }}
+      </ReorderableList>
 
       {headers.length === 0 && (
         <div className="app-empty-state">
@@ -924,16 +930,17 @@ function App() {
               >
                 <div className="readme-heading">
                   <div className="readme-heading__title">
-                    <SectionToggle
-                      name={group.label}
-                      open={open}
-                      onToggle={() => dateSections.toggle(group.key)}
-                      controls={bodyId}
-                    />
+                    <h2 className="readme-heading__text">{group.label}</h2>
                     <span className="readme-heading__count">
                       {group.tasks.length}
                     </span>
                   </div>
+                  <SectionToggle
+                    name={group.label}
+                    open={open}
+                    onToggle={() => dateSections.toggle(group.key)}
+                    controls={bodyId}
+                  />
                 </div>
                 {!open && (
                   <p className="readme-section__preview">

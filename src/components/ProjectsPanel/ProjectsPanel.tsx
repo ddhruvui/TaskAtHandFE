@@ -443,12 +443,7 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
               {/* Progress stays outside the <h2> — e2e reads the heading
                   text as exactly the project name. */}
               <div className="readme-heading__title">
-                <SectionToggle
-                  name={project.name}
-                  open={sections.isOpen(project._id)}
-                  onToggle={() => sections.toggle(project._id)}
-                  controls={`project-body-${project._id}`}
-                />
+                <h2 className="readme-heading__text">{project.name}</h2>
                 {project.tasks.length > 0 && (
                   <span
                     className="readme-heading__count projects-panel__progress"
@@ -507,6 +502,12 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
               >
                 <Icon name="plus" size={16} />
               </button>
+              <SectionToggle
+                name={project.name}
+                open={sections.isOpen(project._id)}
+                onToggle={() => sections.toggle(project._id)}
+                controls={`project-body-${project._id}`}
+              />
             </div>
 
             {!sections.isOpen(project._id) && (project.tasks.filter((t) => !t.done).map((t) => t.name)).length > 0 && (

@@ -8,6 +8,11 @@ import {
   createHeader,
   createTask,
   getTask,
+  getHeaderGrip,
+  getSection,
+  getSectionToggle,
+  dragHeaderOnto,
+  moveHeaderWithKeyboard,
   waitForPageLoad,
   addHeaderViaUI,
   deleteHeaderViaUI,
@@ -133,9 +138,9 @@ test.describe("Headers - Collapse", () => {
     await waitForPageLoad(page);
 
     for (const name of ["Work", "Home"]) {
-      await expect(
-        page.getByRole("button", { name, exact: true }),
-      ).toHaveAttribute("aria-expanded", "true");
+      const toggle = getSectionToggle(page, name);
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(toggle).toHaveAccessibleName(`Collapse ${name}`);
     }
     await expect(getTask(page, "Write report")).toBeVisible();
     await expect(getTask(page, "Fix sink")).toBeVisible();
@@ -154,11 +159,16 @@ test.describe("Headers - Collapse", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    const toggle = page.getByRole("button", { name: "Work", exact: true });
-    const section = page.locator(".readme-section", { has: toggle });
+    const toggle = getSectionToggle(page, "Work");
+    const section = getSection(page, "Work");
+    // The chevron is the heading's last control, at the far right
+    await expect(
+      section.locator(".readme-heading > :last-child"),
+    ).toHaveClass(/section-toggle/);
     await toggle.click();
 
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toHaveAccessibleName("Expand Work");
     await expect(section).toHaveClass(/readme-section--collapsed/);
     await expect(getTask(page, "Write report")).toBeHidden();
     await expect(getTask(page, "Old task")).toBeHidden();
@@ -211,66 +221,100 @@ test.describe("Headers - Update", () => {
     await expect(page.locator("h2", { hasText: "Office" })).toBeVisible();
   });
 
-  test("should move header up in priority", async ({ page }) => {
-    await addHeaderViaUI(page, "Work");
-    await addHeaderViaUI(page, "Personal");
-    await addHeaderViaUI(page, "Shopping");
+  test("should show a grip on every header, and no move arrows", async ({
+    page,
+  }) => {
+    await createHeader("Work");
+    await createHeader("Personal");
+    await page.reload();
+    await waitForPageLoad(page);
 
-    // Move "Personal" up
-    const personalHeader = page.locator(".readme-section", {
-      hasText: "Personal",
-    });
-    await personalHeader.getByTitle("Move header up").click();
-
-    // Wait for the order to change by checking the first header
-    await expect(page.locator(".readme-heading__text").first()).toHaveText(
-      "Personal",
-    );
-
-    const headers = await getHeaderNames(page);
-    expect(headers).toEqual(["Personal", "Work", "Shopping"]);
+    for (const name of ["Work", "Personal"]) {
+      const grip = getHeaderGrip(page, name);
+      await expect(grip).toBeVisible();
+      await expect(grip).toHaveAttribute("title", "Drag to reorder");
+      await expect(grip).toHaveAccessibleName(`Reorder header ${name}`);
+    }
+    await expect(page.getByTitle("Move header up")).toHaveCount(0);
+    await expect(page.getByTitle("Move header down")).toHaveCount(0);
   });
 
-  test("should move header down in priority", async ({ page }) => {
-    await addHeaderViaUI(page, "Work");
-    await addHeaderViaUI(page, "Personal");
-    await addHeaderViaUI(page, "Shopping");
+  test("should move a header up several places with one drag", async ({
+    page,
+  }) => {
+    await createHeader("Work");
+    await createHeader("Personal");
+    await createHeader("Shopping");
+    await page.reload();
+    await waitForPageLoad(page);
 
-    // Move "Personal" down
-    const personalHeader = page.locator(".readme-section", {
-      hasText: "Personal",
-    });
-    await personalHeader.getByTitle("Move header down").click();
+    await dragHeaderOnto(page, "Shopping", "Work");
 
-    // Wait for the order to change by checking the second header is Shopping
-    await expect(page.locator(".readme-heading__text").nth(1)).toHaveText(
-      "Shopping",
-    );
-
-    const headers = await getHeaderNames(page);
-    expect(headers).toEqual(["Work", "Shopping", "Personal"]);
+    await expect
+      .poll(() => getHeaderNames(page))
+      .toEqual(["Shopping", "Work", "Personal"]);
   });
 
-  test("should disable up button for first header", async ({ page }) => {
-    await addHeaderViaUI(page, "Work");
-    await addHeaderViaUI(page, "Personal");
+  test("should move a header down with one drag, in a single request", async ({
+    page,
+  }) => {
+    const work = await createHeader("Work");
+    await createHeader("Personal");
+    await createHeader("Shopping");
+    await page.reload();
+    await waitForPageLoad(page);
+    const saves: string[] = [];
+    page.on("request", (req) => {
+      if (req.method() === "PUT" && req.url().endsWith(`/headers/${work._id}`))
+        saves.push(req.postData() ?? "");
+    });
 
-    const workHeader = page.locator(".readme-section", { hasText: "Work" });
-    const upButton = workHeader.getByTitle("Move header up");
+    await dragHeaderOnto(page, "Work", "Shopping");
 
-    await expect(upButton).toBeDisabled();
+    await expect
+      .poll(() => getHeaderNames(page))
+      .toEqual(["Personal", "Shopping", "Work"]);
+    expect(saves).toHaveLength(1);
+    expect(JSON.parse(saves[0])).toEqual({ priority: 2 });
+
+    // The server's order, not just the screen's
+    await page.reload();
+    await waitForPageLoad(page);
+    expect(await getHeaderNames(page)).toEqual(["Personal", "Shopping", "Work"]);
   });
 
-  test("should disable down button for last header", async ({ page }) => {
-    await addHeaderViaUI(page, "Work");
-    await addHeaderViaUI(page, "Personal");
+  test("should move a header with the keyboard on its grip", async ({
+    page,
+  }) => {
+    await createHeader("Work");
+    await createHeader("Personal");
+    await createHeader("Shopping");
+    await page.reload();
+    await waitForPageLoad(page);
 
-    const personalHeader = page.locator(".readme-section", {
-      hasText: "Personal",
-    });
-    const downButton = personalHeader.getByTitle("Move header down");
+    await moveHeaderWithKeyboard(page, "Personal", -1);
 
-    await expect(downButton).toBeDisabled();
+    await expect
+      .poll(() => getHeaderNames(page))
+      .toEqual(["Personal", "Work", "Shopping"]);
+    await expect(getHeaderGrip(page, "Personal")).toBeFocused();
+  });
+
+  test("should stop a keyboard move at the top and bottom", async ({
+    page,
+  }) => {
+    await createHeader("Work");
+    await createHeader("Personal");
+    await page.reload();
+    await waitForPageLoad(page);
+
+    await getHeaderGrip(page, "Work").focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByText("Work can't move further up.")).toBeAttached();
+    await page.keyboard.press("Escape");
+
+    expect(await getHeaderNames(page)).toEqual(["Work", "Personal"]);
   });
 });
 

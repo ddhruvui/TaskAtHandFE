@@ -282,7 +282,7 @@ Validates `todayTasks`, which picks the Today view's tasks, against a fixed "now
 
 ### `src/utils/reorder.test.ts`
 
-Validates the drag-to-reorder arithmetic behind the task grip (`hooks/useDragReorder`), with rows of mixed height (21 tests):
+Validates the drag-to-reorder arithmetic behind the task and header grips (`hooks/useDragReorder`), with rows of mixed height (24 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -305,6 +305,9 @@ Validates the drag-to-reorder arithmetic behind the task grip (`hooks/useDragReo
 | is zero when the row stays | `travel(i, i)` is 0 |
 | slides the passed rows up when dragging down | `rowShift` moves the rows passed by one dragged-row height, upward |
 | slides the passed rows down when dragging up | `rowShift` moves them downward when dragging up |
+| is the dragged row's height when rows touch | `rowPitch` for task rows is the row's own height |
+| adds the gap between spaced rows (header cards) | `rowPitch` adds the gap between header cards, so passed cards slide a full step |
+| is the height alone for a single row | `rowPitch` with one row has no gap to add |
 | is the priority of the task now at the drop index | `targetPriority` sends that task's priority |
 | follows the list's own priorities, not its indexes | Works when priorities don't start at 0 |
 

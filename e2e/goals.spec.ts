@@ -7,6 +7,8 @@ import {
   cleanDatabase,
   cleanGoals,
   createGoal,
+  getSection,
+  getSectionToggle,
   createHeader,
   createTask,
   deleteTaskViaUI,
@@ -134,11 +136,8 @@ test.describe("Goals - Collapse", () => {
     await createGoal("Learn Spanish", [{ name: "Duolingo daily" }]);
     await openGoalsView(page);
 
-    const toggle = page.getByRole("button", {
-      name: "Improve Health",
-      exact: true,
-    });
-    const section = page.locator(".readme-section", { has: toggle });
+    const toggle = getSectionToggle(page, "Improve Health");
+    const section = getSection(page, "Improve Health");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(stepRow(page, "Walk 20 min")).toBeVisible();
 

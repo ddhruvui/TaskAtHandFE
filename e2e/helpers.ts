@@ -587,6 +587,16 @@ export function getTask(page: Page, taskName: string) {
 }
 
 /**
+ * A dated task's name as its card shows it: the name, then the date in
+ * brackets — "M/D", plus "/YY" outside the current year. Defaults to today.
+ */
+export function withDate(name: string, key: string = dateKey(0)): string {
+  const [y, m, d] = key.split("-");
+  const sameYear = Number(y) === new Date().getFullYear();
+  return `${name} (${Number(m)}/${Number(d)}${sameYear ? "" : `/${y.slice(-2)}`})`;
+}
+
+/**
  * A task's drag handle (the grip-vertical button left of its checkbox).
  */
 export function getGrip(page: Page, taskName: string) {
@@ -594,27 +604,99 @@ export function getGrip(page: Page, taskName: string) {
 }
 
 /**
+ * Drag `row` by `grip` until its centre just passes the centre of `target`,
+ * then drop it there — the way a person drags.
+ */
+export async function dragByGrip(
+  page: Page,
+  grip: Locator,
+  row: Locator,
+  target: Locator,
+) {
+  const gripBox = await grip.boundingBox();
+  const rowBox = await row.boundingBox();
+  const targetBox = await target.boundingBox();
+  if (!gripBox || !rowBox || !targetBox) throw new Error("Row not visible");
+  const rowCentre = rowBox.y + rowBox.height / 2;
+  const targetCentre = targetBox.y + targetBox.height / 2;
+  const dy = targetCentre - rowCentre + Math.sign(targetCentre - rowCentre) * 4;
+  const x = gripBox.x + gripBox.width / 2;
+  const y = gripBox.y + gripBox.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + dy, { steps: 12 });
+  await page.mouse.up();
+}
+
+/**
  * Drag a task by its grip until its centre just passes the centre of
- * `targetName`'s row, then drop it there — the way a person drags.
+ * `targetName`'s row, then drop it there.
  */
 export async function dragTaskOnto(
   page: Page,
   taskName: string,
   targetName: string,
 ) {
-  const grip = await getGrip(page, taskName).boundingBox();
-  const row = await getTask(page, taskName).boundingBox();
-  const target = await getTask(page, targetName).boundingBox();
-  if (!grip || !row || !target) throw new Error("Task row not visible");
-  const rowCentre = row.y + row.height / 2;
-  const targetCentre = target.y + target.height / 2;
-  const dy = targetCentre - rowCentre + Math.sign(targetCentre - rowCentre) * 4;
-  const x = grip.x + grip.width / 2;
-  const y = grip.y + grip.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x, y + dy, { steps: 12 });
-  await page.mouse.up();
+  await dragByGrip(
+    page,
+    getGrip(page, taskName),
+    getTask(page, taskName),
+    getTask(page, targetName),
+  );
+}
+
+/**
+ * A section card (Tasks header, By Date group, goal, project) by its exact
+ * heading text.
+ */
+export function getSection(page: Page, name: string) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const exact = new RegExp(`^${escaped}$`);
+  return page.locator(".readme-section", {
+    has: page.locator(".readme-heading__text", { hasText: exact }),
+  });
+}
+
+/** A section's expand/collapse button — the chevron at the far right. */
+export function getSectionToggle(page: Page, name: string) {
+  return getSection(page, name).locator(".section-toggle");
+}
+
+/** A Tasks header's grip-vertical drag handle. */
+export function getHeaderGrip(page: Page, headerName: string) {
+  return getSection(page, headerName).locator(".readme-heading__grip");
+}
+
+/** Drag a Tasks header by its grip onto another header's place. */
+export async function dragHeaderOnto(
+  page: Page,
+  headerName: string,
+  targetName: string,
+) {
+  await dragByGrip(
+    page,
+    getHeaderGrip(page, headerName),
+    getSection(page, headerName),
+    getSection(page, targetName),
+  );
+}
+
+/**
+ * Move a Tasks header with the keyboard on its grip: Space, `steps` presses
+ * of ↓ (negative: ↑), then Space (save) or Escape (cancel).
+ */
+export async function moveHeaderWithKeyboard(
+  page: Page,
+  headerName: string,
+  steps: number,
+  drop: "Space" | "Escape" = "Space",
+) {
+  await getHeaderGrip(page, headerName).focus();
+  await page.keyboard.press("Space");
+  for (let i = 0; i < Math.abs(steps); i++) {
+    await page.keyboard.press(steps < 0 ? "ArrowUp" : "ArrowDown");
+  }
+  await page.keyboard.press(drop);
 }
 
 /**

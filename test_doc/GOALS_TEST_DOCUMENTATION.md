@@ -45,7 +45,7 @@ These tests verify the Goals view toggle and empty state.
 - **Description**: A goal's heading folds its steps away like an Events card; goals start open
 - **Steps**:
   1. Create "Improve Health" (two steps) and "Learn Spanish" (one step); open Goals
-  2. Click the "Improve Health" heading button, then click it again
+  2. Click the chevron at the far right of "Improve Health"'s heading (`.section-toggle`), then click it again
 - **Expected Output**: It starts `aria-expanded="true"` with steps visible; collapsed, its steps are hidden, the preview reads "Walk 20 min · Sleep by 11", the "0/2 under progress" badge and "Add step to Improve Health" stay, and "Learn Spanish" stays open; expanding shows the steps again
 
 ---
