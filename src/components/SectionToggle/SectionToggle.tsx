@@ -2,42 +2,44 @@ import { Icon } from "../Icon";
 import "./SectionToggle.css";
 
 interface SectionToggleProps {
-  /** The section's name — the heading text, exactly (e2e reads it). */
+  /** The section's name, for the button's accessible name. */
   name: string;
   open: boolean;
   onToggle: () => void;
   /** Id of the body this button shows and hides. */
   controls: string;
+  className?: string;
 }
 
 /**
- * A collapsible section's heading: the `<h2 class="readme-heading__text">`
- * the section always had, now holding a button with a chevron that turns
- * down when open — the accordion pattern the Events view uses. Used by the
- * Tasks headers, By Date groups, Goals and Projects; every section starts
- * open. Its body takes `id={controls}` and `hidden={!open}`.
+ * The expand/collapse button of a collapsible section — Tasks headers,
+ * By Date groups, Goals, Projects (Events draws its own with the same look).
+ * It sits at the very right of the heading row, after the section's other
+ * buttons: a chevron pointing right when collapsed and down when open,
+ * named "Collapse <name>" / "Expand <name>". The section's name stays plain
+ * `<h2>` text. Its body takes `id={controls}` and `hidden={!open}`; every
+ * section starts open.
  */
 export default function SectionToggle({
   name,
   open,
   onToggle,
   controls,
+  className,
 }: SectionToggleProps) {
   return (
-    <h2 className="readme-heading__text">
-      <button
-        type="button"
-        className="section-toggle"
-        onClick={onToggle}
-        aria-expanded={open}
-        aria-controls={controls}
-        title={open ? "Collapse" : "Expand"}
-      >
-        <span className="section-toggle__chevron" aria-hidden="true">
-          <Icon name="chevron-right" size={16} />
-        </span>
-        <span className="section-toggle__name">{name}</span>
-      </button>
-    </h2>
+    <button
+      type="button"
+      className={`readme-heading__add-btn section-toggle${className ? ` ${className}` : ""}`}
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-controls={controls}
+      aria-label={`${open ? "Collapse" : "Expand"} ${name}`}
+      title={open ? "Collapse" : "Expand"}
+    >
+      <span className="section-toggle__chevron" aria-hidden="true">
+        <Icon name="chevron-right" size={16} />
+      </span>
+    </button>
   );
 }

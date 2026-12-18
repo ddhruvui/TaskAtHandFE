@@ -70,7 +70,7 @@ These tests verify the By Date toggle, which regroups undone tasks under date he
 #### Test: "should collapse and expand a date group, starting open"
 
 - **Description**: A date group's heading folds its tasks away like a header's, and every group starts open
-- **Steps**: Create a task dated today and one dated in two days; reload; enable By Date; click today's group heading twice
+- **Steps**: Create a task dated today and one dated in two days; reload; enable By Date; click the chevron at the far right of today's group heading twice
 - **Expected Output**: Today's heading starts `aria-expanded="true"`; after one click it is `false`, today's task is hidden, the preview line reads "Today task" and the future task stays visible; after the second click today's task is visible again
 
 #### Test: "should show empty state when there are no dated tasks"

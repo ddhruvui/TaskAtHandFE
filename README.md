@@ -39,7 +39,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   history has been wiped with `POST /restart`, a **Restarted from <date>**
   line (date in bold) with a day count and a rotating line of encouragement
   — one per day of the fresh start
-- **Headers & Tasks** — create, rename, reorder, and delete headers; add tasks
+- **Headers & Tasks** — create, rename, reorder (drag the grip), and delete headers; add tasks
   with notes and an optional ECD (one-time date, or recurring by day of week /
   month / year); toggle done, edit, reorder, delete. **Reorder by dragging**
   the grip (⋮⋮, `grip-vertical`) on the left of a task: the other tasks slide
@@ -48,10 +48,12 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   ↑/↓ to move it, Space to drop or Escape to cancel (each step announced to
   screen readers). Unfinished tasks always stay above done ones: a drag or an
   arrow key stops at that line. By date has no grips (it mixes headers).
-  **Sections fold like Events**: click a header's name (›) to collapse its
-  tasks to a one-line preview of the open ones, and again to expand — the
-  same works for By date groups, goals and projects. Everything starts open
-  on every visit.
+  **Headers move the same way**: drag a header by the grip left of its name
+  (or Space / ↑↓ / Space on it) — one save per drop.
+  **Sections fold like Events**: the chevron at the far right of a header
+  (› / ⌄) collapses its tasks to a one-line preview of the open ones, and
+  expands them again — the same chevron sits at the right of By date groups,
+  goals, projects and events. Everything starts open on every visit.
   **Copy** (the button
   beside Delete) replicates a task: it opens the Add task dialog for the same
   header prefilled with its name, notes and due date/schedule, ready to tweak
@@ -335,7 +337,7 @@ src/
 │   ├── FormattedText/         # Renders **bold** / __underline__ markup as elements (notes on cards)
 │   ├── MakeUpModal/           # Confirms a habit make-up (covering a missed day)
 │   ├── ReorderableList/       # A header's task list that reorders by the grip (wraps useDragReorder)
-│   ├── SectionToggle/         # Collapsible section heading (› name) for Tasks, By date, Goals, Projects
+│   ├── SectionToggle/         # Expand/collapse chevron at the far right of a section heading (Tasks, By date, Goals, Projects, Events)
 │   ├── AddButton/             # Shared icon-only "+" button (every view's primary action)
 │   ├── Modal/                 # Shared dialog shell (role=dialog, Escape, focus restore, scroll lock)
 │   ├── Icon/                  # Shared stroke icon set

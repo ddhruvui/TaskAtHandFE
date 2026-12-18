@@ -424,12 +424,7 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
               {/* Progress stays outside the <h2> — e2e reads the heading
                   text as exactly the goal name. */}
               <div className="readme-heading__title">
-                <SectionToggle
-                  name={goal.name}
-                  open={sections.isOpen(goal._id)}
-                  onToggle={() => sections.toggle(goal._id)}
-                  controls={`goal-body-${goal._id}`}
-                />
+                <h2 className="readme-heading__text">{goal.name}</h2>
                 {goal.steps.length > 0 && (
                   <span
                     className={`readme-heading__count goals-panel__progress${underProgressCount > 0 ? " goals-panel__progress--active" : ""}`}
@@ -482,6 +477,12 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
               >
                 <Icon name="plus" size={16} />
               </button>
+              <SectionToggle
+                name={goal.name}
+                open={sections.isOpen(goal._id)}
+                onToggle={() => sections.toggle(goal._id)}
+                controls={`goal-body-${goal._id}`}
+              />
             </div>
 
             {!sections.isOpen(goal._id) && (steps.map((s) => s.name)).length > 0 && (

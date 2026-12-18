@@ -431,12 +431,62 @@
 /* One quiet line under a collapsed heading naming what's inside */
 .readme-section__preview {
   margin: -6px 0 0;
-  padding: 0 16px 12px 36px;
+  padding: 0 16px 12px 16px;
   font-size: var(--text-sm);
   color: var(--text-subtle);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ── Draggable sections (Tasks headers): a grip before the name, like the
+   task rows' grip; the dragged card lifts with the accent ring ── */
+.readme-section--sortable .readme-heading {
+  padding-left: 4px;
+}
+
+.readme-section--sortable .readme-section__preview {
+  padding-left: 34px; /* under the name, past the grip */
+}
+
+.readme-heading__grip {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 30px;
+  margin-right: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: color-mix(in srgb, var(--text-subtle) 55%, transparent);
+  cursor: grab;
+  touch-action: none; /* a drag on the grip must not scroll the page */
+  transition:
+    background var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+.readme-heading:hover .readme-heading__grip {
+  color: var(--text-subtle);
+}
+
+.readme-heading__grip:hover,
+.readme-heading__grip:focus-visible,
+.readme-section--lifted .readme-heading__grip {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.readme-section--lifted {
+  position: relative;
+  z-index: 2;
+  box-shadow: var(--shadow-md), 0 0 0 1.5px var(--accent);
+}
+
+.readme-section--lifted .readme-heading__grip {
+  cursor: grabbing;
 }
 
 .readme-tasks > .empty-message {

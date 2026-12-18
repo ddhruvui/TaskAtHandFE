@@ -1,57 +1,16 @@
-/* Collapsible section heading (Tasks headers, By Date groups, Goals,
-   Projects): [› chevron  name] as one button inside the section's <h2>.
-   Same accordion feel as the Events view; the card itself is the shared
-   .readme-section from styles/ui.css. */
-
-.section-toggle {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: -4px 0;
-  padding: 4px 8px 4px 4px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--duration-fast) var(--ease);
-}
-
-/* The chevron takes the heading's left inset (a negative margin here would
-   shrink the heading's width and wrap the name) */
-.readme-heading:has(.section-toggle) {
-  padding-left: 6px;
-}
-
-.section-toggle:hover {
-  background: var(--surface-hover);
-}
+/* Expand/collapse button of a collapsible section (Tasks headers, By Date
+   groups, Goals, Projects, and the Events cards' own toggle): a chevron at
+   the very right of the heading row that turns down when the section is
+   open. The button itself is the shared .readme-heading__add-btn. */
 
 .section-toggle__chevron {
-  flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 1.3em; /* centre on the first line of a wrapped name */
-  color: var(--text-subtle);
-  transition:
-    transform var(--duration) var(--ease),
-    color var(--duration-fast) var(--ease);
-}
-
-.section-toggle:hover .section-toggle__chevron {
-  color: var(--text);
+  transition: transform var(--duration) var(--ease);
 }
 
 .section-toggle[aria-expanded="true"] .section-toggle__chevron {
   transform: rotate(90deg);
-}
-
-.section-toggle__name {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: reduce) {

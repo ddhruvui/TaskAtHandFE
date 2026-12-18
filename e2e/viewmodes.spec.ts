@@ -10,6 +10,8 @@ import {
   waitForPageLoad,
   getTask,
   dateKey,
+  getSection,
+  getSectionToggle,
 } from "./helpers";
 import { formatDateKey } from "../src/utils/ecd";
 
@@ -218,10 +220,7 @@ test.describe("View Modes - By Date", () => {
     await waitForPageLoad(page);
     await page.locator(".bydate-toggle-btn").click();
 
-    const toggle = page.getByRole("button", {
-      name: formatDateKey(dateKey(0)),
-      exact: true,
-    });
+    const toggle = getSectionToggle(page, formatDateKey(dateKey(0)));
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(getTask(page, "Today task")).toBeVisible();
 
@@ -229,9 +228,7 @@ test.describe("View Modes - By Date", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(getTask(page, "Today task")).toBeHidden();
     await expect(
-      page
-        .locator(".readme-section", { has: toggle })
-        .locator(".readme-section__preview"),
+      getSection(page, formatDateKey(dateKey(0))).locator(".readme-section__preview"),
     ).toHaveText("Today task");
     await expect(getTask(page, "Future task")).toBeVisible();
 

@@ -41,7 +41,7 @@ These tests verify the Projects view toggle and empty state.
 - **Description**: A project's heading folds its tasks away like an Events card; projects start open
 - **Steps**:
   1. Create "Stock Market" (a dated task, an undated task and a done task) and "Garden" (one task); open Projects
-  2. Click the "Stock Market" heading button, then click it again
+  2. Click the chevron at the far right of "Stock Market"'s heading (`.section-toggle`), then click it again
 - **Expected Output**: It starts `aria-expanded="true"`; collapsed, its tasks (open and done) are hidden, the preview reads "Get data · Backtest", the "1/3 done" badge stays and "Garden" stays open; expanding shows the tasks again
 
 ---

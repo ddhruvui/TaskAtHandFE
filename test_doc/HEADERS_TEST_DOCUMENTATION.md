@@ -116,22 +116,22 @@ These tests verify that a header's section folds away like an Events card, and t
 
 - **Description**: Nothing is collapsed on a fresh load
 - **Steps**: Create "Work" and "Home" with one task each; reload
-- **Expected Output**: Both heading buttons have `aria-expanded="true"` and both tasks are visible
+- **Expected Output**: Both chevron buttons have `aria-expanded="true"` and are named "Collapse <name>", and both tasks are visible
 
 #### Test: "should collapse a header to a preview of its open tasks and expand it again"
 
-- **Description**: The heading button folds the task list away and back
+- **Description**: The chevron at the far right of the heading folds the task list away and back
 - **Steps**:
   1. Create "Work" with two open tasks and one done task, and "Home" with one task; reload
-  2. Click the "Work" heading button
+  2. Check the chevron (`.section-toggle`) is the heading's last control, then click it
   3. Click it again
 - **Expected Output**:
-  - After the first click: `aria-expanded="false"`, the section has `readme-section--collapsed`, Work's tasks (open and done) are hidden, the preview line reads "Write report · Plan sprint", the count still reads 2, "Add task to Work" is still visible, and Home's task stays visible
+  - After the first click: `aria-expanded="false"` and named "Expand Work", the section has `readme-section--collapsed`, Work's tasks (open and done) are hidden, the preview line reads "Write report · Plan sprint", the count still reads 2, "Add task to Work" is still visible, and Home's task stays visible
   - After the second click: expanded again, the tasks are visible and the preview is gone
 
 ---
 
-### 4. Headers - Update (6 tests)
+### 4. Headers - Update (7 tests)
 
 These tests verify that users can edit header names and change their order (priority).
 
@@ -158,37 +158,35 @@ These tests verify that users can edit header names and change their order (prio
   - The old text is automatically replaced (not appended)
   - Header shows "Office"
 
-#### Test: "should move header up in priority"
+#### Test: "should show a grip on every header, and no move arrows"
 
-- **Description**: Users can reorder headers by moving them up
-- **Steps**:
-  1. Create three headers: "Work", "Personal", "Shopping"
-  2. Move "Personal" up using the up arrow button
-- **Expected Output**:
-  - Headers now appear in order: "Personal", "Work", "Shopping"
-  - "Personal" has moved from 2nd position to 1st position
+- **Description**: Headers reorder by a grip-vertical handle, like tasks; the old arrows are gone
+- **Steps**: Create "Work" and "Personal"; reload
+- **Expected Output**: Each header has a visible `.readme-heading__grip` titled "Drag to reorder" and named "Reorder header <name>"; no "Move header up/down" buttons exist
 
-#### Test: "should move header down in priority"
+#### Test: "should move a header up several places with one drag"
 
-- **Description**: Users can reorder headers by moving them down
-- **Steps**:
-  1. Create three headers: "Work", "Personal", "Shopping"
-  2. Move "Personal" down using the down arrow button
-- **Expected Output**:
-  - Headers now appear in order: "Work", "Shopping", "Personal"
-  - "Personal" has moved from 2nd position to 3rd position
+- **Description**: One drag moves a header past several others
+- **Steps**: Create Work, Personal, Shopping; drag Shopping's grip onto Work (`dragHeaderOnto`)
+- **Expected Output**: Order becomes Shopping, Work, Personal
 
-#### Test: "should disable up button for first header"
+#### Test: "should move a header down with one drag, in a single request"
 
-- **Description**: Prevents trying to move the first header higher
-- **Steps**: Create two headers "Work" and "Personal"
-- **Expected Output**: The "Move up" button on "Work" (first header) is disabled/grayed out
+- **Description**: A multi-place drag is saved once and is the server's order
+- **Steps**: Create Work, Personal, Shopping; record `PUT /headers/<Work>`; drag Work onto Shopping; reload
+- **Expected Output**: Order becomes Personal, Shopping, Work — exactly one PUT with body `{ "priority": 2 }` — and stays so after the reload
 
-#### Test: "should disable down button for last header"
+#### Test: "should move a header with the keyboard on its grip"
 
-- **Description**: Prevents trying to move the last header lower
-- **Steps**: Create two headers "Work" and "Personal"
-- **Expected Output**: The "Move down" button on "Personal" (last header) is disabled/grayed out
+- **Description**: The header grip works from the keyboard and keeps focus
+- **Steps**: Focus Personal's grip; press Space, ↑, Space (`moveHeaderWithKeyboard`)
+- **Expected Output**: Order becomes Personal, Work, Shopping and Personal's grip is focused
+
+#### Test: "should stop a keyboard move at the top and bottom"
+
+- **Description**: An arrow press past the end is refused and explained
+- **Steps**: Focus Work's (first) grip; press Space, ↑; then Escape
+- **Expected Output**: "Work can't move further up." is announced; order stays Work, Personal
 
 ---
 
@@ -285,14 +283,14 @@ This test verifies the app handles connection problems gracefully.
 
 ## Summary
 
-These 26 tests comprehensively verify that:
+These 27 tests comprehensively verify that:
 
 1. ✅ Headers can be created with proper validation
 2. ✅ Headers display correctly with appropriate empty states, all open by default, and each collapses to a one-line preview of its open tasks from its heading
-3. ✅ Headers can be renamed and reordered
+3. ✅ Headers can be renamed, and reordered by dragging their grip (or with the keyboard on it) — one save per drop
 4. ✅ Headers can be safely deleted with confirmation
 5. ✅ The UI handles errors gracefully when the backend is unavailable
 6. ✅ All keyboard shortcuts and UI interactions work as expected
-7. ✅ The application prevents invalid operations (like moving first header up)
+7. ✅ The application prevents invalid operations (like moving the first header up)
 
 The tests ensure a reliable and user-friendly header management experience.

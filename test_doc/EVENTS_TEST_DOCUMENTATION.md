@@ -104,13 +104,13 @@ These tests verify the schedule modal and how tasks land in the todo.
 
 - **Description**: Schedules every task for today
 - **Steps**: Open the schedule modal and click "Add 2 tasks"
-- **Expected Output**: The notice reads `Added 2 tasks under "Burger Night" for <today>.`, the event is still listed, and the todo's "Burger Night" header holds both tasks in order
+- **Expected Output**: The notice reads `Added 2 tasks under "Burger Night" for <today>.`, the event is still listed, and the todo's "Burger Night" header holds both tasks in order, each named with today's date as the card shows it ("Procure onion (M/D)", `withDate`)
 
 #### Test: "should only add the selected tasks"
 
 - **Description**: Unmarked tasks are skipped
 - **Steps**: Unmark "Procure onion", click "Add 1 task"
-- **Expected Output**: The modal closes and the todo header holds only "Procure bun"
+- **Expected Output**: The modal closes and the todo header holds only "Procure bun (M/D)" (today's date)
 
 #### Test: "should toggle all tasks with the select all button"
 
@@ -122,17 +122,17 @@ These tests verify the schedule modal and how tasks land in the todo.
 
 - **Description**: The per-task add opens the modal with only that task selected
 - **Steps**: Click `Add "Procure onion" to todo` on the task row, then "Add 1 task"
-- **Expected Output**: The todo header holds only "Procure onion"
+- **Expected Output**: The todo header holds only "Procure onion (M/D)" (today's date)
 
 #### Test: "should reuse the existing header when scheduling twice"
 
 - **Description**: A second schedule joins the existing header
 - **Steps**: Schedule the event twice
-- **Expected Output**: Exactly one "Burger Night" header exists, holding two tasks
+- **Expected Output**: Exactly one "Burger Night" header exists, holding two tasks, both "Procure onion (M/D)"
 
 ### 6. Events - Accordion (2 tests)
 
-These tests verify the expand/collapse behaviour of the event list.
+These tests verify the expand/collapse behaviour of the event list. Each card's toggle (`.events-panel__toggle`) is the chevron at the far right of its head, after the "Add to todo" button.
 
 #### Test: "should expand exactly one event on load and toggle others"
 
@@ -162,7 +162,7 @@ These tests verify the expand/collapse behaviour of the event list.
 
 - **Description**: The notice's "View in todo" leaves the Events view
 - **Steps**: Schedule the event, click "View in todo"
-- **Expected Output**: The Events panel is hidden, the Events toggle has `aria-pressed="false"`, and the todo's "Burger Night" header holds the task
+- **Expected Output**: The Events panel is hidden, the Events toggle has `aria-pressed="false"`, and the todo's "Burger Night" header holds the task ("Procure onion (M/D)", today's date)
 
 ---
 

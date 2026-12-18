@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
    Events view — one section card per event, as an accordion.
 
-   Head:  [› chevron] [name  2 tasks          ] [✎ 🗑] [+ Add to todo]
-                      [preview when collapsed ]
+   Head:  [name  2 tasks          ] [✎ 🗑] [+ Add to todo] [› chevron]
+          [preview when collapsed ]
    Rows:  [① ] [task name                     ] [+ Add]
 
    Card, buttons, icon buttons and alerts come from styles/ui.css
@@ -97,44 +97,10 @@
   border-bottom: 1px solid var(--border);
 }
 
-.events-panel__toggle {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px 4px 6px 8px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.events-panel__chevron {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  color: var(--text-subtle);
-  transition:
-    transform var(--duration) var(--ease),
-    color var(--duration-fast) var(--ease);
-}
-
-.events-panel__toggle:hover .events-panel__chevron {
-  color: var(--text);
-}
-
-.events-panel__event--open .events-panel__chevron {
-  transform: rotate(90deg);
-}
-
 .events-panel__event-text {
   flex: 1;
   min-width: 0;
+  padding: 6px 4px 6px 8px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -290,7 +256,7 @@
     padding: 6px 8px 6px 4px;
   }
 
-  .events-panel__toggle {
+  .events-panel__event-text {
     flex: 1 1 200px;
   }
 

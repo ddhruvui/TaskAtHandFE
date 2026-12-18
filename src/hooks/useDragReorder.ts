@@ -4,6 +4,7 @@ import {
   clampMove,
   dropIndex,
   moveBounds,
+  rowPitch,
   rowShift,
   travel,
   type RowBox,
@@ -85,7 +86,7 @@ export function useDragReorder({ ids, done, labels, onMove }: DragReorderOptions
 
   /** Put the dragged row `dy` px from home and slide the rows it passed. */
   const paint = (s: Session, dy: number) => {
-    const height = s.boxes[s.from].height;
+    const height = rowPitch(s.boxes, s.from);
     s.rows.forEach((row, i) => {
       const shift = i === s.from ? dy : rowShift(i, s.from, s.to, height);
       row.style.transform = shift ? `translateY(${shift}px)` : "";
