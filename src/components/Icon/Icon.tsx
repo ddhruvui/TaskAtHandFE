@@ -64,6 +64,16 @@ const PATHS = {
   ],
   "arrow-up": ["m5 12 7-7 7 7", "M12 19V5"],
   "arrow-down": ["M12 5v14", "m19 12-7 7-7-7"],
+  // Drag handle: two columns of three dots (r=1 circles; the 2px stroke
+  // fills each one in)
+  "grip-vertical": [
+    "M9 4a1 1 0 1 0 0 2 1 1 0 1 0 0-2z",
+    "M9 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2z",
+    "M9 18a1 1 0 1 0 0 2 1 1 0 1 0 0-2z",
+    "M15 4a1 1 0 1 0 0 2 1 1 0 1 0 0-2z",
+    "M15 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2z",
+    "M15 18a1 1 0 1 0 0 2 1 1 0 1 0 0-2z",
+  ],
   "chevron-left": ["m15 18-6-6 6-6"],
   "chevron-right": ["m9 18 6-6-6-6"],
   indent: ["m3 8 4 4-4 4", "M21 12H11", "M21 6H11", "M21 18H11"],

@@ -2,7 +2,8 @@
 
 This file tracks frontend unit test scenarios for the API wrappers and shared
 utilities (`headers`, `tasks`, `events`, `goals`, `affirmations`, `calls`,
-`insights`, ECD helpers, project→todo header order sync), plus the two UI
+`insights`, ECD helpers, project→todo header order sync, drag-to-reorder
+arithmetic), plus the two UI
 building blocks with logic of their own: the colour-theme hook and the shared
 `Modal` dialog.
 End-to-end tests are documented in the `*_TEST_DOCUMENTATION.md` files.
@@ -278,6 +279,34 @@ Validates `todayTasks`, which picks the Today view's tasks, against a fixed "now
 | drops future, undated and done tasks | Tomorrow, no ECD, and done tasks (today or overdue) are left off |
 | includes recurring tasks only when their pattern hits today | Weekly/monthly/yearly due today are in; the same patterns on another day are out |
 | keeps header order then task order, without re-sorting by date | Output follows the input headers and tasks, not the dates |
+
+### `src/utils/reorder.test.ts`
+
+Validates the drag-to-reorder arithmetic behind the task grip (`hooks/useDragReorder`), with rows of mixed height (21 tests):
+
+| Test | What it checks |
+| --- | --- |
+| keeps an undone task among the undone ones | `moveBounds` for an undone row is `[0, undoneCount - 1]` |
+| keeps a done task among the done ones | `moveBounds` for a done row is `[undoneCount, n - 1]` |
+| spans the whole list when nothing is done | All-undone list: the whole range |
+| spans the whole list when everything is done | All-done list: the whole range |
+| stops an undone task above the first done one | `clampMove` caps a downward move at the last undone index |
+| stops a done task below the last undone one | `clampMove` floors an upward move at the first done index |
+| leaves a move inside the group alone | `clampMove` returns an in-group target unchanged |
+| stays put until the leading edge reaches a neighbour's midpoint | Dragging down swaps once the bottom edge reaches the next row's midpoint, not before |
+| uses the top edge going up | Dragging up swaps once the top edge reaches the previous row's midpoint |
+| lands on the end row when the drag is clamped there | At the clamp (rows of different heights) the drop still reaches the end row, both ways |
+| moves down past several rows | One drag can pass several rows |
+| moves up past several rows | Same, upwards |
+| never drops an undone task among the done ones | A long downward drag stops above the done tasks |
+| never drops a done task among the undone ones | A long upward drag stops below the undone tasks |
+| moves down by the heights of the rows passed | `travel` adds up the heights of the rows passed |
+| moves up to the top of the row it replaces | `travel` upwards is the offset to that row's top |
+| is zero when the row stays | `travel(i, i)` is 0 |
+| slides the passed rows up when dragging down | `rowShift` moves the rows passed by one dragged-row height, upward |
+| slides the passed rows down when dragging up | `rowShift` moves them downward when dragging up |
+| is the priority of the task now at the drop index | `targetPriority` sends that task's priority |
+| follows the list's own priorities, not its indexes | Works when priorities don't start at 0 |
 
 ### `src/utils/restart.test.ts`
 

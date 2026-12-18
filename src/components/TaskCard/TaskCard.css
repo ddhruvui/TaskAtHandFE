@@ -3,8 +3,9 @@
    and render their step/task rows with the same .task-card* markup, so the
    three lists read as one product. Restyle them together.
 
-   Row:   [○ checkbox] [date chip  name  🔥 streak ] [↑ ↓ ✎ 🗑]
-                       [notes — only when there are any]
+   Row:   [⋮⋮ grip] [○ checkbox] [date chip  name  🔥 streak ] [✎ ⧉ 🗑]
+                                  [notes — only when there are any]
+   (The grip shows only in a header's list — By Date has no order to change.)
    (Goals/Projects rows keep their own name-over-meta markup.)
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -25,6 +26,58 @@
 .task-card:hover,
 .task-card:focus-within {
   background: var(--surface-hover);
+}
+
+/* Sortable rows give the left padding to the grip */
+.task-card--sortable {
+  padding-left: 4px;
+}
+
+/* The row being dragged: lifted off the list */
+.task-card--lifted {
+  z-index: 2;
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md), 0 0 0 1.5px var(--accent);
+}
+
+.task-card--lifted + .task-card {
+  border-top-color: transparent;
+}
+
+/* ── Grip (drag handle): always shown, quiet until the row is hovered ── */
+.task-card__grip {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 26px;
+  margin: -3px -6px -3px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: color-mix(in srgb, var(--text-subtle) 55%, transparent);
+  cursor: grab;
+  touch-action: none; /* a drag on the grip must not scroll the page */
+  transition:
+    background var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+.task-card:hover .task-card__grip {
+  color: var(--text-subtle);
+}
+
+.task-card__grip:hover,
+.task-card__grip:focus-visible,
+.task-card--lifted .task-card__grip {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.task-card--lifted .task-card__grip {
+  cursor: grabbing;
 }
 
 /* ── Row ── */

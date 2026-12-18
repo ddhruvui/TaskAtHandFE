@@ -587,6 +587,57 @@ export function getTask(page: Page, taskName: string) {
 }
 
 /**
+ * A task's drag handle (the grip-vertical button left of its checkbox).
+ */
+export function getGrip(page: Page, taskName: string) {
+  return getTask(page, taskName).locator(".task-card__grip");
+}
+
+/**
+ * Drag a task by its grip until its centre just passes the centre of
+ * `targetName`'s row, then drop it there — the way a person drags.
+ */
+export async function dragTaskOnto(
+  page: Page,
+  taskName: string,
+  targetName: string,
+) {
+  const grip = await getGrip(page, taskName).boundingBox();
+  const row = await getTask(page, taskName).boundingBox();
+  const target = await getTask(page, targetName).boundingBox();
+  if (!grip || !row || !target) throw new Error("Task row not visible");
+  const rowCentre = row.y + row.height / 2;
+  const targetCentre = target.y + target.height / 2;
+  const dy = targetCentre - rowCentre + Math.sign(targetCentre - rowCentre) * 4;
+  const x = grip.x + grip.width / 2;
+  const y = grip.y + grip.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + dy, { steps: 12 });
+  await page.mouse.up();
+}
+
+/**
+ * Move a task with the keyboard on its grip: Space to pick it up, then
+ * `steps` presses of ↓ (negative: ↑), then `drop` ("Space" saves the move,
+ * "Escape" cancels it).
+ */
+export async function moveTaskWithKeyboard(
+  page: Page,
+  taskName: string,
+  steps: number,
+  drop: "Space" | "Escape" = "Space",
+) {
+  const grip = getGrip(page, taskName);
+  await grip.focus();
+  await page.keyboard.press("Space");
+  for (let i = 0; i < Math.abs(steps); i++) {
+    await page.keyboard.press(steps < 0 ? "ArrowUp" : "ArrowDown");
+  }
+  await page.keyboard.press(drop);
+}
+
+/**
  * Check if task is marked as done
  */
 export async function isTaskDone(page: Page, taskName: string) {

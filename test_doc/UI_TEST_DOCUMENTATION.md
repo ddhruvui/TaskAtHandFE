@@ -76,13 +76,13 @@ Some tests depend on the real system date (`dateKey(offset)`), so they can be da
 
 - **Description**: Date chips carry their urgency as text as well as colour
 - **Steps**: Seed tasks dated two days ago, today, and in three days
-- **Expected Output**: The late chip has `task-card__ecd--overdue` and contains "Overdue"; today's has `--today` and contains "Today"; the future chip has neither class and no `.task-card__ecd-flag`
+- **Expected Output**: The late chip has `task-card__ecd--overdue` and contains "Overdue"; today's has `--today` and contains "Today"; the future task has no chip at all (`.task-card__ecd` count 0 — no urgency to flag) and reads its date in the name, "Later task (M/D)"
 
 #### Test: "should drop the overdue flag once the task is done"
 
 - **Description**: Done tasks carry no urgency
-- **Steps**: Seed an overdue task, tick it done
-- **Expected Output**: Row has `task-card--done`; chip loses `--overdue` and the "Overdue" word
+- **Steps**: Seed an overdue task (its chip has `--overdue`), tick it done
+- **Expected Output**: Row has `task-card--done`; the chip is gone (count 0), the date reads in the name as "Late task (M/D)", and the row no longer says "Overdue"
 
 #### Test: "should keep row actions quiet until the row is hovered"
 

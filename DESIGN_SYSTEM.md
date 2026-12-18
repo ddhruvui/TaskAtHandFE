@@ -8,7 +8,7 @@ How the TaskAtHandFE UI is put together, so new views look like they belong. The
 | --- | --- | --- |
 | Tokens | `src/index.css` | Every colour, shadow, radius, type size, motion value. Light/dark pairs via `light-dark()`. |
 | Primitives | `src/styles/ui.css` | `.btn`, `.icon-btn`, `.input`/`.textarea`/`.field`, `.chip`, `.segmented`, `.card`, `.alert`, `.empty-message`, the shared section card (`.readme-section`…), modal (`.ui-modal*`), page header (`.page-header*`). |
-| Components | `src/components/*` | `Modal` (dialog behaviour), `Icon` (stroke icon set — includes `indent` / `outdent` for the Journal's nesting buttons), `AddButton` (the view's "+"), `TaskCard`. |
+| Components | `src/components/*` | `Modal` (dialog behaviour), `Icon` (stroke icon set — includes `indent` / `outdent` for the Journal's nesting buttons and `grip-vertical` for the task drag handle), `AddButton` (the view's "+"), `TaskCard`. |
 | Feature CSS | `src/components/<X>/<X>.css` | Only layout specific to that component. **No hex colours, no `@media (prefers-color-scheme)` blocks** — use tokens. |
 
 ## Tokens (use these names, never raw values)
@@ -31,7 +31,7 @@ Theme: `:root` follows the OS (`color-scheme: light dark`); the sidebar theme bu
 - **Shell** (`App.tsx` / `App.css`): sidebar (brand `h1`, theme button, grouped nav) + main column (max 880px). Below 900px the sidebar becomes a sticky top bar with a horizontally scrolling pill nav.
 - **Page header**: every view starts with `.page-header` (title `h2` + one-line description) rendered by `App.tsx`. A panel's toolbar (its `AddButton`, plus any compact controls) carries the class `page-actions` and is lifted into the header row, top right (`.app-view--panel .page-actions`). Panels must not render their own view title.
 - **Section card**: `.readme-section` > `.readme-heading` (`.readme-heading__title` holding the `h2.readme-heading__text` and an optional `.readme-heading__count`, then actions) > `.readme-tasks` rows. Used by the todo, By Date, Goals, Projects, Insights. Keep the count *outside* the `h2` — e2e reads heading text exactly.
-- **Rows**: `.task-card` markup (checkbox / body with `__name` over a `__meta` line / `__actions`). Secondary actions are hidden until hover/focus on pointer devices (`@media (hover: hover)`), always visible on touch.
+- **Rows**: `.task-card` markup (checkbox / body with `__name` over a `__meta` line / `__actions`). Secondary actions are hidden until hover/focus on pointer devices (`@media (hover: hover)`), always visible on touch. In a header's list each row also has a `.task-card__grip` drag handle before the checkbox — **always visible** (quiet `--text-subtle` at 55% at rest, `--text-subtle` on row hover, accent on its own hover/focus/drag); the dragged row is `.task-card--lifted` (raised surface, `--shadow-md`, accent ring). Reordering goes through `ReorderableList`, never per-row arrows.
 
 ## Components & patterns
 

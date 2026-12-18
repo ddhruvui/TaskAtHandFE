@@ -1,0 +1,90 @@
+/* Drag-to-reorder arithmetic for a header's task list — the pure part of
+   `hooks/useDragReorder`, kept apart so it can be unit-tested. Shleeji
+   mirrors it in `utils/reorder.js`.
+
+   The one rule: undone tasks sit above done ones, and a move never crosses
+   that line (the backend keeps the order, the UI must not offer the move). */
+
+/** Inclusive index range row `index` may move within — its own done group. */
+export function moveBounds(
+  done: readonly boolean[],
+  index: number,
+): [number, number] {
+  const firstDone = done.indexOf(true);
+  const undoneCount = firstDone === -1 ? done.length : firstDone;
+  return done[index] ? [undoneCount, done.length - 1] : [0, undoneCount - 1];
+}
+
+/** Clamp a target index into the row's own group. */
+export function clampMove(
+  done: readonly boolean[],
+  from: number,
+  to: number,
+): number {
+  const [lo, hi] = moveBounds(done, from);
+  return Math.max(lo, Math.min(hi, to));
+}
+
+export interface RowBox {
+  top: number;
+  height: number;
+}
+
+/**
+ * Where a dragged row lands, `dy` px from home: the furthest row in its group
+ * whose midpoint the dragged row's leading edge has reached — its bottom edge
+ * going down, its top edge going up. Edges, not the centre, so rows of
+ * different heights still swap at the clamp (a drag never leaves its group,
+ * and there the leading edge sits on the end row's far edge, past its
+ * midpoint). `rows` are the boxes measured when the drag began.
+ */
+export function dropIndex(
+  rows: readonly RowBox[],
+  done: readonly boolean[],
+  from: number,
+  dy: number,
+): number {
+  const [lo, hi] = moveBounds(done, from);
+  const top = rows[from].top + dy;
+  const bottom = top + rows[from].height;
+  const mid = (i: number) => rows[i].top + rows[i].height / 2;
+  let to = from;
+  for (let i = from + 1; i <= hi; i++) if (bottom >= mid(i)) to = i;
+  for (let i = from - 1; i >= lo; i--) if (top <= mid(i)) to = i;
+  return to;
+}
+
+/** How far (px) the dragged row travels to sit at `to`, rows touching. */
+export function travel(rows: readonly RowBox[], from: number, to: number): number {
+  if (to > from) {
+    return rows[to].top + rows[to].height - (rows[from].top + rows[from].height);
+  }
+  return rows[to].top - rows[from].top;
+}
+
+/**
+ * How far (px) row `i` slides to make room while row `from` sits at `to`:
+ * the rows it passed shift one dragged-row height the other way.
+ */
+export function rowShift(
+  i: number,
+  from: number,
+  to: number,
+  draggedHeight: number,
+): number {
+  if (from < to && i > from && i <= to) return -draggedHeight;
+  if (from > to && i >= to && i < from) return draggedHeight;
+  return 0;
+}
+
+/**
+ * The priority to send for "row `from` now sits at index `to`": the priority
+ * of the task currently at `to`. The server shifts the neighbours, so moving
+ * up lands just above that task and moving down just below it.
+ */
+export function targetPriority(
+  priorities: readonly number[],
+  to: number,
+): number {
+  return priorities[to];
+}

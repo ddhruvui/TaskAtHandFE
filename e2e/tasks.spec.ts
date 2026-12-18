@@ -2,7 +2,7 @@
  * E2E tests for Tasks functionality
  */
 
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import {
   cleanDatabase,
   createHeader,
@@ -13,6 +13,9 @@ import {
   toggleTaskDone,
   getTask,
   getTaskNamesInHeader,
+  getGrip,
+  dragTaskOnto,
+  moveTaskWithKeyboard,
   getArchiveEvents,
   calendarMonthLabel,
   dateEcdLabel,
@@ -606,167 +609,171 @@ test.describe("Tasks - Update Edit", () => {
 });
 
 test.describe("Tasks - Update Move Priority", () => {
-  test("should move task up in priority", async ({ page }) => {
+  /** Three undone tasks under "Work", optionally followed by done ones. */
+  async function seed(
+    page: Page,
+    names: string[] = ["Task 1", "Task 2", "Task 3"],
+    doneNames: string[] = [],
+  ) {
     const header = await createHeader("Work");
-    await createTask({ name: "Task 1", headerId: header._id });
-    await createTask({ name: "Task 2", headerId: header._id });
-    await createTask({ name: "Task 3", headerId: header._id });
-
+    for (const name of names) await createTask({ name, headerId: header._id });
+    for (const name of doneNames)
+      await createTask({ name, headerId: header._id, done: true });
     await page.reload();
     await waitForPageLoad(page);
+    return header;
+  }
 
-    // Move Task 2 up
-    const task = getTask(page, "Task 2");
-    await task.getByTitle("Move up").click();
-
+  async function expectOrder(page: Page, order: string[]) {
     await expect(async () => {
-      const tasks = await getTaskNamesInHeader(page, "Work");
-      expect(tasks).toEqual(["Task 2", "Task 1", "Task 3"]);
+      expect(await getTaskNamesInHeader(page, "Work")).toEqual(order);
     }).toPass({ timeout: 5000 });
-  });
+  }
 
-  test("should move task down in priority", async ({ page }) => {
-    const header = await createHeader("Work");
-    await createTask({ name: "Task 1", headerId: header._id });
-    await createTask({ name: "Task 2", headerId: header._id });
-    await createTask({ name: "Task 3", headerId: header._id });
-
-    await page.reload();
-    await waitForPageLoad(page);
-
-    // Move Task 2 down
-    const task = getTask(page, "Task 2");
-    await task.getByTitle("Move down").click();
-
-    await expect(async () => {
-      const tasks = await getTaskNamesInHeader(page, "Work");
-      expect(tasks).toEqual(["Task 1", "Task 3", "Task 2"]);
-    }).toPass({ timeout: 5000 });
-  });
-
-  test("should disable move up for first undone task", async ({ page }) => {
-    const header = await createHeader("Work");
-    await createTask({ name: "Task 1", headerId: header._id });
-    await createTask({ name: "Task 2", headerId: header._id });
-
-    await page.reload();
-    await waitForPageLoad(page);
-
-    const task = getTask(page, "Task 1");
-    const upButton = task.getByTitle("Move up");
-    await expect(upButton).toBeDisabled();
-  });
-
-  test("should disable move down for last task", async ({ page }) => {
-    const header = await createHeader("Work");
-    await createTask({ name: "Task 1", headerId: header._id });
-    await createTask({ name: "Task 2", headerId: header._id });
-
-    await page.reload();
-    await waitForPageLoad(page);
-
-    const task = getTask(page, "Task 2");
-    const downButton = task.getByTitle("Move down");
-    await expect(downButton).toBeDisabled();
-  });
-
-  test("should not allow undone task to move below done task", async ({
+  test("should show a grip-vertical handle on every task in a header", async ({
     page,
   }) => {
-    const header = await createHeader("Work");
-    await createTask({ name: "Task 1", headerId: header._id, done: false });
-    await createTask({ name: "Task 2", headerId: header._id, done: true });
+    await seed(page, ["Task 1", "Task 2"], ["Done Task"]);
 
-    await page.reload();
-    await waitForPageLoad(page);
-
-    const task = getTask(page, "Task 1");
-    const downButton = task.getByTitle("Move down");
-    await expect(downButton).toBeDisabled();
+    for (const name of ["Task 1", "Task 2", "Done Task"]) {
+      const grip = getGrip(page, name);
+      await expect(grip).toBeVisible();
+      await expect(grip).toHaveAttribute("title", "Drag to reorder");
+      await expect(grip).toHaveAccessibleName(`Reorder ${name}`);
+    }
+    // The old one-step arrows are gone from the row actions
+    await expect(getTask(page, "Task 1").getByTitle("Move up")).toHaveCount(0);
+    await expect(getTask(page, "Task 1").getByTitle("Move down")).toHaveCount(0);
   });
 
-  test("should not allow done task to move above undone task", async ({
+  test("should move a task up several places with one drag", async ({
     page,
   }) => {
-    const header = await createHeader("Work");
-    await createTask({ name: "Task 1", headerId: header._id, done: false });
-    await createTask({ name: "Task 2", headerId: header._id, done: true });
+    await seed(page);
+    await dragTaskOnto(page, "Task 3", "Task 1");
+    await expectOrder(page, ["Task 3", "Task 1", "Task 2"]);
+  });
+
+  test("should move a task down several places with one drag", async ({
+    page,
+  }) => {
+    await seed(page);
+    await dragTaskOnto(page, "Task 1", "Task 3");
+    await expectOrder(page, ["Task 2", "Task 3", "Task 1"]);
+  });
+
+  test("should save a multi-place drag with a single request", async ({
+    page,
+  }) => {
+    await seed(page, ["Task 1", "Task 2", "Task 3", "Task 4"]);
+    const saves: string[] = [];
+    page.on("request", (req) => {
+      if (req.method() === "PUT" && /\/tasks\/[^/?]+$/.test(req.url()))
+        saves.push(req.postData() ?? "");
+    });
+
+    await dragTaskOnto(page, "Task 4", "Task 1");
+    await expectOrder(page, ["Task 4", "Task 1", "Task 2", "Task 3"]);
+    expect(saves).toHaveLength(1);
+    expect(JSON.parse(saves[0])).toEqual({ priority: 0 });
+  });
+
+  test("should persist a dragged order across a reload", async ({ page }) => {
+    await seed(page);
+    await dragTaskOnto(page, "Task 3", "Task 1");
+    await expectOrder(page, ["Task 3", "Task 1", "Task 2"]);
 
     await page.reload();
     await waitForPageLoad(page);
-
-    const task = getTask(page, "Task 2");
-    const upButton = task.getByTitle("Move up");
-    await expect(upButton).toBeDisabled();
+    await expectOrder(page, ["Task 3", "Task 1", "Task 2"]);
   });
 
-  test("should move done task up within done section", async ({ page }) => {
-    const header = await createHeader("Work");
-    await createTask({ name: "Done Task 1", headerId: header._id, done: true });
-    await createTask({ name: "Done Task 2", headerId: header._id, done: true });
-    await createTask({ name: "Done Task 3", headerId: header._id, done: true });
-
-    await page.reload();
-    await waitForPageLoad(page);
-
-    // Move Done Task 2 up
-    const task = getTask(page, "Done Task 2");
-    await task.getByTitle("Move up").click();
-
-    await expect(async () => {
-      const tasks = await getTaskNamesInHeader(page, "Work");
-      expect(tasks).toEqual(["Done Task 2", "Done Task 1", "Done Task 3"]);
-    }).toPass({ timeout: 5000 });
+  test("should move a task up with the keyboard", async ({ page }) => {
+    await seed(page);
+    await moveTaskWithKeyboard(page, "Task 2", -1);
+    await expectOrder(page, ["Task 2", "Task 1", "Task 3"]);
   });
 
-  test("should move done task down within done section", async ({ page }) => {
-    const header = await createHeader("Work");
-    await createTask({ name: "Done Task 1", headerId: header._id, done: true });
-    await createTask({ name: "Done Task 2", headerId: header._id, done: true });
-    await createTask({ name: "Done Task 3", headerId: header._id, done: true });
-
-    await page.reload();
-    await waitForPageLoad(page);
-
-    // Move Done Task 2 down
-    const task = getTask(page, "Done Task 2");
-    await task.getByTitle("Move down").click();
-
-    await expect(async () => {
-      const tasks = await getTaskNamesInHeader(page, "Work");
-      expect(tasks).toEqual(["Done Task 1", "Done Task 3", "Done Task 2"]);
-    }).toPass({ timeout: 5000 });
+  test("should move a task down with the keyboard and keep focus on its grip", async ({
+    page,
+  }) => {
+    await seed(page);
+    await moveTaskWithKeyboard(page, "Task 1", 2);
+    await expectOrder(page, ["Task 2", "Task 3", "Task 1"]);
+    await expect(getGrip(page, "Task 1")).toBeFocused();
   });
 
-  test("should disable move up for first done task", async ({ page }) => {
+  test("should cancel a keyboard move with Escape", async ({ page }) => {
+    await seed(page);
+    await moveTaskWithKeyboard(page, "Task 1", 2, "Escape");
+    await expect(page.getByText("Move cancelled.", { exact: false })).toBeAttached();
+    await expectOrder(page, ["Task 1", "Task 2", "Task 3"]);
+  });
+
+  test("should not drag an undone task below a done task", async ({ page }) => {
+    await seed(page, ["Task 1"], ["Done Task"]);
+    await dragTaskOnto(page, "Task 1", "Done Task");
+    await page.waitForTimeout(500);
+    await expectOrder(page, ["Task 1", "Done Task"]);
+  });
+
+  test("should not drag a done task above an undone task", async ({ page }) => {
+    await seed(page, ["Task 1"], ["Done Task"]);
+    await dragTaskOnto(page, "Done Task", "Task 1");
+    await page.waitForTimeout(500);
+    await expectOrder(page, ["Task 1", "Done Task"]);
+  });
+
+  test("should stop a keyboard move at the done/undone line", async ({
+    page,
+  }) => {
+    await seed(page, ["Task 1", "Task 2"], ["Done Task"]);
+    await getGrip(page, "Task 1").focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown"); // would cross into the done tasks
+    await expect(
+      page.getByText("Tasks that aren't done stay above done ones."),
+    ).toBeAttached();
+    await page.keyboard.press("Space");
+    await expectOrder(page, ["Task 2", "Task 1", "Done Task"]);
+  });
+
+  test("should move a done task up within the done section", async ({
+    page,
+  }) => {
+    await seed(page, [], ["Done Task 1", "Done Task 2", "Done Task 3"]);
+    await dragTaskOnto(page, "Done Task 2", "Done Task 1");
+    await expectOrder(page, ["Done Task 2", "Done Task 1", "Done Task 3"]);
+  });
+
+  test("should move a done task down within the done section", async ({
+    page,
+  }) => {
+    await seed(page, ["Undone Task"], ["Done Task 1", "Done Task 2", "Done Task 3"]);
+    await moveTaskWithKeyboard(page, "Done Task 1", 2);
+    await expectOrder(page, [
+      "Undone Task",
+      "Done Task 2",
+      "Done Task 3",
+      "Done Task 1",
+    ]);
+  });
+
+  test("should show no grip in By Date view", async ({ page }) => {
     const header = await createHeader("Work");
     await createTask({
-      name: "Undone Task",
+      name: "Dated task",
       headerId: header._id,
-      done: false,
+      ecd: { type: "date", value: dateKey(0) },
     });
-    await createTask({ name: "Done Task 1", headerId: header._id, done: true });
-    await createTask({ name: "Done Task 2", headerId: header._id, done: true });
-
     await page.reload();
     await waitForPageLoad(page);
+    await expect(getGrip(page, "Dated task")).toBeVisible();
 
-    const task = getTask(page, "Done Task 1");
-    const upButton = task.getByTitle("Move up");
-    await expect(upButton).toBeDisabled();
-  });
-
-  test("should disable move down for last done task", async ({ page }) => {
-    const header = await createHeader("Work");
-    await createTask({ name: "Done Task 1", headerId: header._id, done: true });
-    await createTask({ name: "Done Task 2", headerId: header._id, done: true });
-
-    await page.reload();
-    await waitForPageLoad(page);
-
-    const task = getTask(page, "Done Task 2");
-    const downButton = task.getByTitle("Move down");
-    await expect(downButton).toBeDisabled();
+    await page.locator(".bydate-toggle-btn").click();
+    await expect(getTask(page, "Dated task")).toBeVisible();
+    await expect(getGrip(page, "Dated task")).toHaveCount(0);
   });
 });
 

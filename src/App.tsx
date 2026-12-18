@@ -1,6 +1,8 @@
 import { Fragment, useState, useEffect, useCallback } from "react";
 import { AddButton } from "./components/AddButton";
 import { TaskCard } from "./components/TaskCard";
+import { ReorderableList } from "./components/ReorderableList";
+import { targetPriority } from "./utils/reorder";
 import { ConfirmModal } from "./components/ConfirmModal";
 import { AddTaskModal } from "./components/AddTaskModal";
 import type { AddTaskInitial } from "./components/AddTaskModal";
@@ -572,45 +574,24 @@ function App() {
       }
     };
 
-  const handleMoveTaskUp = (headerId: string) => async (taskId: string) => {
-    const header = headers.find((h) => h._id === headerId);
-    const task = header?.tasks.find((t) => t._id === taskId);
-    if (!task) return;
-    const newPriority = task.priority - 1;
-    try {
-      await tasksApi.update(taskId, { priority: newPriority });
-      const fresh = await tasksApi.getAll(headerId);
-      setHeaders((prev) =>
-        prev.map((h) => (h._id === headerId ? { ...h, tasks: fresh } : h)),
-      );
-      // Tasks linked from a long-term project keep the project's order in step
-      await syncProjectTaskOrderForTodo(fresh.map((t) => t._id));
-      setActionError(null);
-    } catch (err) {
-      setActionError((err as Error).message);
-      await reloadHeaderTasks(headerId);
-    }
-  };
-
-  const handleMoveTaskDown = (headerId: string) => async (taskId: string) => {
-    const header = headers.find((h) => h._id === headerId);
-    const task = header?.tasks.find((t) => t._id === taskId);
-    if (!task) return;
-    const newPriority = task.priority + 1;
-    try {
-      await tasksApi.update(taskId, { priority: newPriority });
-      const fresh = await tasksApi.getAll(headerId);
-      setHeaders((prev) =>
-        prev.map((h) => (h._id === headerId ? { ...h, tasks: fresh } : h)),
-      );
-      // Tasks linked from a long-term project keep the project's order in step
-      await syncProjectTaskOrderForTodo(fresh.map((t) => t._id));
-      setActionError(null);
-    } catch (err) {
-      setActionError((err as Error).message);
-      await reloadHeaderTasks(headerId);
-    }
-  };
+  /** A drag (or keyboard move) dropped a task at `priority`: one save —
+      the server shifts the neighbours — then refetch the header. */
+  const handleMoveTask =
+    (headerId: string) => async (taskId: string, priority: number) => {
+      try {
+        await tasksApi.update(taskId, { priority });
+        const fresh = await tasksApi.getAll(headerId);
+        setHeaders((prev) =>
+          prev.map((h) => (h._id === headerId ? { ...h, tasks: fresh } : h)),
+        );
+        // Tasks linked from a long-term project keep the project's order in step
+        await syncProjectTaskOrderForTodo(fresh.map((t) => t._id));
+        setActionError(null);
+      } catch (err) {
+        setActionError((err as Error).message);
+        await reloadHeaderTasks(headerId);
+      }
+    };
 
   const handleDeleteTask = (headerId: string) => (taskId: string) => {
     const header = headers.find((h) => h._id === headerId);
@@ -829,21 +810,38 @@ function App() {
             </div>
 
             {/* ── Task list ── */}
-            <div className="readme-tasks">
-              {visibleTasks.map((task, taskIdx) => (
+            <ReorderableList
+              className="readme-tasks"
+              items={visibleTasks}
+              getId={(task) => task._id}
+              isDone={(task) => task.done}
+              getLabel={(task) => task.name}
+              onMove={(task, to) =>
+                handleMoveTask(header._id)(
+                  task._id,
+                  targetPriority(
+                    visibleTasks.map((t) => t.priority),
+                    to,
+                  ),
+                )
+              }
+              after={
+                visibleTasks.length === 0 && (
+                  <button
+                    className="app-empty-row"
+                    onClick={() => setAddTask({ headerId: header._id })}
+                  >
+                    <Icon name="plus" size={14} />
+                    <span className="empty-message">No tasks yet — add one!</span>
+                  </button>
+                )
+              }
+            >
+              {(task, _index, reorder) => (
                 <TaskCard
                   key={task._id}
                   task={task}
-                  isFirst={taskIdx === 0}
-                  isLast={taskIdx === visibleTasks.length - 1}
-                  prevTaskDone={
-                    taskIdx > 0 ? visibleTasks[taskIdx - 1].done : undefined
-                  }
-                  nextTaskDone={
-                    taskIdx < visibleTasks.length - 1
-                      ? visibleTasks[taskIdx + 1].done
-                      : undefined
-                  }
+                  reorder={reorder}
                   goalManaged={oneStepHeaderIds.has(header._id)}
                   origin={originOf(header._id)}
                   streak={
@@ -853,23 +851,12 @@ function App() {
                   }
                   onToggleDone={handleToggleDone(header._id)}
                   onEdit={handleEditTask(header._id)}
-                  onMoveUp={handleMoveTaskUp(header._id)}
-                  onMoveDown={handleMoveTaskDown(header._id)}
                   onMakeUp={handleMakeUp}
                   onDelete={handleDeleteTask(header._id)}
                   onCopy={handleCopyTask}
                 />
-              ))}
-              {visibleTasks.length === 0 && (
-                <button
-                  className="app-empty-row"
-                  onClick={() => setAddTask({ headerId: header._id })}
-                >
-                  <Icon name="plus" size={14} />
-                  <span className="empty-message">No tasks yet — add one!</span>
-                </button>
               )}
-            </div>
+            </ReorderableList>
           </section>
         );
       })}
@@ -913,8 +900,6 @@ function App() {
                   <TaskCard
                     key={task._id}
                     task={task}
-                    isFirst
-                    isLast
                     headerName={headerNameById.get(task.headerId)}
                     goalManaged={oneStepHeaderIds.has(task.headerId)}
                     origin={originOf(task.headerId)}
@@ -925,8 +910,6 @@ function App() {
                     }
                     onToggleDone={handleToggleDone(task.headerId)}
                     onEdit={handleEditTask(task.headerId)}
-                    onMoveUp={handleMoveTaskUp(task.headerId)}
-                    onMoveDown={handleMoveTaskDown(task.headerId)}
                     onMakeUp={handleMakeUp}
                     onDelete={handleDeleteTask(task.headerId)}
                     onCopy={handleCopyTask}

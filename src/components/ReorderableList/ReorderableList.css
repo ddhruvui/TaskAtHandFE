@@ -1,0 +1,30 @@
+/* Drag-to-reorder list (hooks/useDragReorder). The hook moves rows with
+   inline transforms; this file only says how they move. */
+
+.reorder-list {
+  position: relative; /* rows' offsetTop is measured inside the list */
+}
+
+/* Rows glide out of the way of the dragged one… */
+.reorder-list > [data-reorder-row] {
+  transition:
+    transform var(--duration) var(--ease),
+    background var(--duration-fast) var(--ease);
+}
+
+/* …which itself follows the pointer with no lag. */
+.reorder-list--sorting > [data-reorder-lifted] {
+  transition: background var(--duration-fast) var(--ease);
+}
+
+/* While sorting, keep hover effects and text selection out of the way. */
+.reorder-list--sorting {
+  user-select: none;
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reorder-list > [data-reorder-row] {
+    transition: none;
+  }
+}
