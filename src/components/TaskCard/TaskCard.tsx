@@ -91,18 +91,13 @@ function dueState(task: Task): "today" | "overdue" | null {
 
 export default function TaskCard({
   task,
-  isFirst,
-  isLast,
-  prevTaskDone,
-  nextTaskDone,
+  reorder,
   goalManaged,
   streak,
   headerName,
   origin,
   onToggleDone,
   onEdit,
-  onMoveUp,
-  onMoveDown,
   onDelete,
   onCopy,
   onMakeUp,
@@ -130,10 +125,6 @@ export default function TaskCard({
   const notes =
     origin && LEGACY_ORIGIN_NOTE.test(task.notes.trim()) ? "" : task.notes;
 
-  // Not-done tasks must stay above done tasks
-  const canMoveUp = !isFirst && !(task.done && prevTaskDone === false);
-  const canMoveDown = !isLast && !(!task.done && nextTaskDone === true);
-
   const ecdClass = [
     "task-card__ecd",
     ecdRecurring && "task-card__ecd--recurring",
@@ -145,8 +136,31 @@ export default function TaskCard({
 
   return (
     <>
-      <div className={`task-card${task.done ? " task-card--done" : ""}`}>
+      <div
+        className={[
+          "task-card",
+          task.done && "task-card--done",
+          reorder && "task-card--sortable",
+          reorder?.lifted && "task-card--lifted",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        {...reorder?.rowProps}
+      >
         <div className="task-card__header">
+          {/* Drag handle — the list's only way to reorder (the keyboard works
+              on it too). Undone and done tasks never cross. */}
+          {reorder && (
+            <button
+              type="button"
+              className="task-card__grip"
+              aria-label={`Reorder ${task.name}`}
+              title="Drag to reorder"
+              {...reorder.handleProps}
+            >
+              <Icon name="grip-vertical" size={16} />
+            </button>
+          )}
           <button
             className={`task-card__checkbox${task.done ? " task-card__checkbox--checked" : ""}`}
             onClick={() =>
@@ -233,24 +247,6 @@ export default function TaskCard({
           </div>
 
           <div className="task-card__actions">
-            <button
-              className="task-card__action-btn"
-              onClick={() => onMoveUp(task._id)}
-              disabled={!canMoveUp}
-              aria-label="Move up"
-              title="Move up"
-            >
-              <Icon name="arrow-up" size={15} />
-            </button>
-            <button
-              className="task-card__action-btn"
-              onClick={() => onMoveDown(task._id)}
-              disabled={!canMoveDown}
-              aria-label="Move down"
-              title="Move down"
-            >
-              <Icon name="arrow-down" size={15} />
-            </button>
             <button
               className="task-card__action-btn"
               onClick={() => setEditModalOpen(true)}

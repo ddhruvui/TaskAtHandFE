@@ -274,77 +274,107 @@ These tests verify editing task details.
 
 ---
 
-### 5. Tasks - Update Move Priority (10 tests)
+### 5. Tasks - Update Move Priority (14 tests)
 
-These tests verify manual reordering of tasks.
+These tests verify reordering tasks by their grip-vertical drag handle — with
+the mouse (`dragTaskOnto`) and with the keyboard on the grip
+(`moveTaskWithKeyboard`: Space, arrow keys, Space/Escape) — and that a move
+never crosses the done/undone line.
 
-#### Test: "should move task up in priority"
+#### Test: "should show a grip-vertical handle on every task in a header"
 
-- **Description**: Can move a task higher in the list
+- **Description**: Every task row in a header list carries the drag handle; the old one-step arrows are gone
+- **Steps**: Have two undone tasks and one done task
+- **Expected Output**: Each row has a visible `.task-card__grip` titled "Drag to reorder" and named "Reorder <task>"; no "Move up"/"Move down" buttons remain
+
+#### Test: "should move a task up several places with one drag"
+
+- **Description**: One drag moves a task past several others
 - **Steps**:
-  1. Have three tasks
-  2. Click "Move up" on Task 2
+  1. Have Task 1, Task 2, Task 3
+  2. Drag Task 3's grip onto Task 1
+- **Expected Output**: Order becomes: Task 3, Task 1, Task 2
+
+#### Test: "should move a task down several places with one drag"
+
+- **Description**: Dragging works downwards too
+- **Steps**:
+  1. Have Task 1, Task 2, Task 3
+  2. Drag Task 1's grip onto Task 3
+- **Expected Output**: Order becomes: Task 2, Task 3, Task 1
+
+#### Test: "should save a multi-place drag with a single request"
+
+- **Description**: A drag over several places is saved once, not once per place
+- **Steps**:
+  1. Have four tasks
+  2. Record `PUT /tasks/:id` requests
+  3. Drag Task 4 onto Task 1
+- **Expected Output**: Order becomes Task 4, Task 1, Task 2, Task 3; exactly one PUT was sent, with body `{ "priority": 0 }`
+
+#### Test: "should persist a dragged order across a reload"
+
+- **Description**: The new order is the server's order
+- **Steps**:
+  1. Drag Task 3 onto Task 1
+  2. Reload the page
+- **Expected Output**: Order is still Task 3, Task 1, Task 2
+
+#### Test: "should move a task up with the keyboard"
+
+- **Description**: The grip works from the keyboard
+- **Steps**: Focus Task 2's grip, press Space, ↑, Space
 - **Expected Output**: Order becomes: Task 2, Task 1, Task 3
 
-#### Test: "should move task down in priority"
+#### Test: "should move a task down with the keyboard and keep focus on its grip"
 
-- **Description**: Can move a task lower in the list
-- **Steps**:
-  1. Have three tasks
-  2. Click "Move down" on Task 2
-- **Expected Output**: Order becomes: Task 1, Task 3, Task 2
+- **Description**: Several arrow presses move several places; focus follows the moved task
+- **Steps**: Focus Task 1's grip, press Space, ↓, ↓, Space
+- **Expected Output**: Order becomes Task 2, Task 3, Task 1, and Task 1's grip is focused
 
-#### Test: "should disable move up for first undone task"
+#### Test: "should cancel a keyboard move with Escape"
 
-- **Description**: Can't move the first task any higher
-- **Steps**: Create two tasks
-- **Expected Output**: "Move up" button on Task 1 is disabled
+- **Description**: Escape puts the task back and saves nothing
+- **Steps**: Focus Task 1's grip, press Space, ↓, ↓, Escape
+- **Expected Output**: "Move cancelled." is announced; order stays Task 1, Task 2, Task 3
 
-#### Test: "should disable move down for last task"
+#### Test: "should not drag an undone task below a done task"
 
-- **Description**: Can't move the last task any lower
-- **Steps**: Create two tasks
-- **Expected Output**: "Move down" button on Task 2 is disabled
+- **Description**: The drag stops at the done/undone line
+- **Steps**: Have Task 1 (undone) and Done Task; drag Task 1 onto Done Task
+- **Expected Output**: Order stays Task 1, Done Task
 
-#### Test: "should not allow undone task to move below done task"
-
-- **Description**: Undone tasks stay separated from done tasks
-- **Steps**: Have Task 1 (undone) and Task 2 (done)
-- **Expected Output**: "Move down" button on Task 1 is disabled
-
-#### Test: "should not allow done task to move above undone task"
+#### Test: "should not drag a done task above an undone task"
 
 - **Description**: Done tasks stay in their own section
-- **Steps**: Have Task 1 (undone) and Task 2 (done)
-- **Expected Output**: "Move up" button on Task 2 is disabled
+- **Steps**: Have Task 1 (undone) and Done Task; drag Done Task onto Task 1
+- **Expected Output**: Order stays Task 1, Done Task
 
-#### Test: "should move done task up within done section"
+#### Test: "should stop a keyboard move at the done/undone line"
 
-- **Description**: Done tasks can be reordered among themselves
+- **Description**: An arrow press that would cross the line is refused and explained
 - **Steps**:
-  1. Have three done tasks
-  2. Click "Move up" on Done Task 2
+  1. Have Task 1, Task 2 (undone) and Done Task
+  2. Focus Task 1's grip, press Space, ↓, ↓ (the second would cross), Space
+- **Expected Output**: "Tasks that aren't done stay above done ones." is announced; order becomes Task 2, Task 1, Done Task
+
+#### Test: "should move a done task up within the done section"
+
+- **Description**: Done tasks can be reordered among themselves by dragging
+- **Steps**: Have three done tasks; drag Done Task 2 onto Done Task 1
 - **Expected Output**: Order becomes: Done Task 2, Done Task 1, Done Task 3
 
-#### Test: "should move done task down within done section"
+#### Test: "should move a done task down within the done section"
 
-- **Description**: Done tasks can be moved down in their section
-- **Steps**:
-  1. Have three done tasks
-  2. Click "Move down" on Done Task 2
-- **Expected Output**: Order becomes: Done Task 1, Done Task 3, Done Task 2
+- **Description**: Done tasks can be moved down with the keyboard, staying below the undone task
+- **Steps**: Have Undone Task and three done tasks; focus Done Task 1's grip, press Space, ↓, ↓, Space
+- **Expected Output**: Order becomes: Undone Task, Done Task 2, Done Task 3, Done Task 1
 
-#### Test: "should disable move up for first done task"
+#### Test: "should show no grip in By Date view"
 
-- **Description**: First done task can't move into undone section
-- **Steps**: Have one undone task and two done tasks
-- **Expected Output**: "Move up" button on first done task is disabled
-
-#### Test: "should disable move down for last done task"
-
-- **Description**: Last done task can't move any lower
-- **Steps**: Have two done tasks
-- **Expected Output**: "Move down" button on Done Task 2 is disabled
+- **Description**: By Date mixes headers, so it has no order to change
+- **Steps**: Have a task dated today; switch on By date
+- **Expected Output**: The task shows in By Date with no `.task-card__grip` (it had one in the header list)
 
 ---
 
@@ -695,6 +725,9 @@ These tests verify that a task owned by a goal or project is named as such at th
 - `deleteTaskViaUI()`: Deletes task through the interface
 - `toggleTaskDone()`: Toggles task completion status
 - `getTask()`: Gets a task element by name
+- `getGrip()`: Gets a task's grip-vertical drag handle
+- `dragTaskOnto()`: Drags a task by its grip until it just passes another task's centre, then drops it
+- `moveTaskWithKeyboard()`: Focuses a task's grip and moves it with Space, ↑/↓ and Space (or Escape)
 - `isTaskDone()`: Checks if task is marked complete
 - `getTaskNamesInHeader()`: Gets list of all task names in a header
 - `selectTextIn()`: Selects a word inside a contenteditable (the notes editor) like a drag-select
@@ -711,14 +744,14 @@ These tests verify that a task owned by a goal or project is named as such at th
 
 ## Summary
 
-These 74 tests comprehensively verify that:
+These 78 tests comprehensively verify that:
 
 1. ✅ Tasks can be created with various ECD types (date, weekly, monthly, yearly, none)
 2. ✅ Tasks display correctly with all their information
 3. ✅ Tasks can be toggled between done and undone states
 4. ✅ Task information can be edited (name, notes, ECD), including done tasks; postponing a dated task offers an optional reason that is archived on the reschedule event (a reason-less postpone records `reason: null`)
-5. ✅ Tasks can be manually reordered within their priority group
-6. ✅ Done tasks can be reordered within the done section
+5. ✅ Tasks can be reordered by dragging their grip-vertical handle (or with the keyboard on it), several places in one move saved with one request
+6. ✅ Done tasks can be reordered within the done section, and no move crosses the done/undone line
 7. ✅ Tasks can be safely deleted with confirmation, including done tasks; deleting an undone task requires a reason that is archived for AI insights, unless it is marked "No longer required" (a valid delete, not archived)
 8. ✅ Tasks remain isolated within their respective headers
 9. ✅ The UI provides appropriate keyboard shortcuts and focus management

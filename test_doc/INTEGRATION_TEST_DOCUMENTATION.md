@@ -54,7 +54,7 @@ These tests verify end-to-end user journeys through multiple features.
 - **Description**: Multiple operations affecting task order
 - **Steps**:
   1. Create 4 tasks: "Not done first", "Not done second", "Finished first", "Finished second"
-  2. Move "Not done second" up
+  2. Move "Not done second" up one place with the keyboard on its grip
   3. Mark "Not done second" as done (moves to end)
   4. Mark "Finished first" as undone (moves before other done tasks)
 - **Expected Output**:
@@ -191,7 +191,7 @@ These tests ensure data integrity across complex operations.
 - **Steps**:
   1. Create 4 tasks: Task A, Task B, Task C, Task D
   2. Mark Task B as done, verify done class, wait 500ms
-  3. Move Task C up, wait 500ms
+  3. Move Task C up one place with the keyboard on its grip, wait 500ms
   4. Mark Task D as done, verify done class, wait 500ms
   5. Delete Task D
 - **Expected Output**: Final order is Task C, Task A, Task B (consistent and logical)

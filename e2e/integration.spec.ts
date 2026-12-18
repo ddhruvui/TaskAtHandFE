@@ -16,6 +16,7 @@ import {
   deleteTaskViaUI,
   toggleTaskDone,
   getTask,
+  moveTaskWithKeyboard,
   getTaskNamesInHeader,
   getHeaderNames,
   calendarMonthLabel,
@@ -159,8 +160,7 @@ test.describe("Integration - Complete Workflows", () => {
     ]);
 
     // Swap undone tasks
-    const undone2 = getTask(page, "Not done second");
-    await undone2.getByTitle("Move up").click();
+    await moveTaskWithKeyboard(page, "Not done second", -1);
 
     await expect(async () => {
       tasks = await getTaskNamesInHeader(page, "Work");
@@ -491,7 +491,7 @@ test.describe("Integration - Data Consistency", () => {
     await expect(getTask(page, "Task B")).toHaveClass(/task-card--done/);
     await page.waitForTimeout(500);
 
-    await getTask(page, "Task C").getByTitle("Move up").click();
+    await moveTaskWithKeyboard(page, "Task C", -1);
     await page.waitForTimeout(500);
 
     await toggleTaskDone(page, "Task D");

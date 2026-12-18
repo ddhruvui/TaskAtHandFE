@@ -41,7 +41,14 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   — one per day of the fresh start
 - **Headers & Tasks** — create, rename, reorder, and delete headers; add tasks
   with notes and an optional ECD (one-time date, or recurring by day of week /
-  month / year); toggle done, edit, reorder, delete. **Copy** (the button
+  month / year); toggle done, edit, reorder, delete. **Reorder by dragging**
+  the grip (⋮⋮, `grip-vertical`) on the left of a task: the other tasks slide
+  out of the way and the drop is saved once, however many places it moved.
+  The grip works from the keyboard too — Tab to it, Space to pick the task up,
+  ↑/↓ to move it, Space to drop or Escape to cancel (each step announced to
+  screen readers). Unfinished tasks always stay above done ones: a drag or an
+  arrow key stops at that line. By date has no grips (it mixes headers).
+  **Copy** (the button
   beside Delete) replicates a task: it opens the Add task dialog for the same
   header prefilled with its name, notes and due date/schedule, ready to tweak
   and add as a new task (not offered on a goal's habit under "One Step At A
@@ -300,6 +307,7 @@ src/
 ├── index.css                  # Design tokens (light-dark() colour pairs, type, radius, shadow, motion)
 ├── styles/ui.css              # Shared primitives: buttons, fields, chips, segmented, section card, modal, page header
 ├── hooks/useTheme.ts          # Light / dark / system colour-theme preference
+├── hooks/useDragReorder.ts    # Drag/keyboard reorder of a list by row grips (transforms, announcements)
 ├── types.ts                   # Shared types (Task, Header, ECD, Insight*, HabitStat, Vacation*, OnCallShift, JournalPage)
 ├── api/
 │   ├── client.ts              # fetch wrapper (VITE_API_BASE_URL)
@@ -321,6 +329,7 @@ src/
 │   ├── RichNotesField/        # Task notes editor: contenteditable + Bold / Underline toolbar
 │   ├── FormattedText/         # Renders **bold** / __underline__ markup as elements (notes on cards)
 │   ├── MakeUpModal/           # Confirms a habit make-up (covering a missed day)
+│   ├── ReorderableList/       # A header's task list that reorders by the grip (wraps useDragReorder)
 │   ├── AddButton/             # Shared icon-only "+" button (every view's primary action)
 │   ├── Modal/                 # Shared dialog shell (role=dialog, Escape, focus restore, scroll lock)
 │   ├── Icon/                  # Shared stroke icon set
@@ -337,6 +346,7 @@ src/
 │   └── OnCallPanel/  OnCallModal/                       # On-call view (agenda with off-call gaps)
 ├── utils/ecd.ts               # ECD due-today/date-key helpers
 ├── utils/today.ts             # todayTasks — which tasks the Today view lists
+├── utils/reorder.ts           # Drag-to-reorder arithmetic: done/undone bounds, drop index, row shifts
 ├── utils/restart.ts           # Today's "Restarted from …" line: date label, day count, encouragement
 ├── utils/goalSync.ts          # goal step ↔ todo sync + habit-day helpers
 ├── utils/projectSync.ts       # project task ↔ todo sync helpers

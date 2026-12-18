@@ -1,5 +1,6 @@
 import type { Task, ECD } from "../../types";
 import type { HabitStreak } from "../../utils/goalSync";
+import type { ReorderHandle } from "../ReorderableList";
 
 export interface EditPayload {
   name: string;
@@ -17,10 +18,12 @@ export interface TaskOrigin {
 
 export interface TaskCardProps {
   task: Task;
-  isFirst: boolean;
-  isLast: boolean;
-  prevTaskDone?: boolean; // Whether the previous task is done
-  nextTaskDone?: boolean; // Whether the next task is done
+  /**
+   * Drag-to-reorder wiring from the header's `ReorderableList`: shows the
+   * grip handle left of the checkbox. Absent in By Date, where tasks from
+   * every header are mixed and there is no order to change.
+   */
+  reorder?: ReorderHandle;
   /**
    * True for daily habit tasks under "One Step At A Time". Goal steps link to
    * their todo task by name, so the edit modal locks name and schedule (notes
@@ -50,8 +53,6 @@ export interface TaskCardProps {
   origin?: TaskOrigin;
   onToggleDone: (id: string) => void | Promise<void>;
   onEdit: (id: string, payload: EditPayload) => void;
-  onMoveUp: (id: string) => void;
-  onMoveDown: (id: string) => void;
   onDelete: (id: string) => void;
   /**
    * Replicate the task: App opens the add-task dialog for the same header

@@ -23,6 +23,14 @@ test.beforeEach(async ({ page }) => {
   await waitForPageLoad(page);
 });
 
+/** The "(M/D)" date a TaskCard writes after the name of a task with no due
+    chip (not due yet, or done): "M/D", plus "/YY" outside the current year. */
+const nameDate = (key: string) => {
+  const [y, m, d] = key.split("-");
+  const sameYear = Number(y) === new Date().getFullYear();
+  return `${Number(m)}/${Number(d)}${sameYear ? "" : `/${y.slice(-2)}`}`;
+};
+
 const pageTitle = (page: import("@playwright/test").Page) =>
   page.locator(".page-header__title");
 
@@ -223,9 +231,12 @@ test.describe("UI - Task rows", () => {
     await expect(today).toHaveClass(/task-card__ecd--today/);
     await expect(today).toContainText("Today");
 
-    const later = getTask(page, "Later task").locator(".task-card__ecd");
-    await expect(later).not.toHaveClass(/--overdue|--today/);
-    await expect(later.locator(".task-card__ecd-flag")).toHaveCount(0);
+    // Not due yet: no chip (so no urgency flag) — the date reads in the name
+    const later = getTask(page, "Later task");
+    await expect(later.locator(".task-card__ecd")).toHaveCount(0);
+    await expect(later.locator(".task-card__name")).toHaveText(
+      `Later task (${nameDate(dateKey(3))})`,
+    );
   });
 
   test("should drop the overdue flag once the task is done", async ({
@@ -240,11 +251,19 @@ test.describe("UI - Task rows", () => {
     await page.reload();
     await waitForPageLoad(page);
 
+    const task = getTask(page, "Late task");
+    await expect(task.locator(".task-card__ecd")).toHaveClass(
+      /task-card__ecd--overdue/,
+    );
+
     await toggleTaskDone(page, "Late task");
-    const ecd = getTask(page, "Late task").locator(".task-card__ecd");
-    await expect(getTask(page, "Late task")).toHaveClass(/task-card--done/);
-    await expect(ecd).not.toHaveClass(/task-card__ecd--overdue/);
-    await expect(ecd).not.toContainText("Overdue");
+    await expect(task).toHaveClass(/task-card--done/);
+    // Done: the urgency chip goes and the date reads in the name, unflagged
+    await expect(task.locator(".task-card__ecd")).toHaveCount(0);
+    await expect(task.locator(".task-card__name")).toHaveText(
+      `Late task (${nameDate(dateKey(-2))})`,
+    );
+    await expect(task).not.toContainText("Overdue");
   });
 
   test("should keep row actions quiet until the row is hovered", async ({
