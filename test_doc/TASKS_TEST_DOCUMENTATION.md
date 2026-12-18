@@ -370,11 +370,11 @@ never crosses the done/undone line.
 - **Steps**: Have Undone Task and three done tasks; focus Done Task 1's grip, press Space, ↓, ↓, Space
 - **Expected Output**: Order becomes: Undone Task, Done Task 2, Done Task 3, Done Task 1
 
-#### Test: "should show no grip in By Date view"
+#### Test: "should reorder a header's tasks inside a By Date group"
 
-- **Description**: By Date mixes headers, so it has no order to change
-- **Steps**: Have a task dated today; switch on By date
-- **Expected Output**: The task shows in By Date with no `.task-card__grip` (it had one in the header list)
+- **Description**: In By Date a task moves only among its own header's tasks (each group lists them together), saved as that header's order
+- **Steps**: Under Work create "Dated A" and "Dated B", under Home "Home task", all dated today; switch on By date; drag Dated B onto Dated A; then drag Home task onto Dated B
+- **Expected Output**: Every row has a grip; the first drag gives Dated B, Dated A, Home task and `GET /tasks?headerId=<Work>` returns Dated B, Dated A; the second drag changes nothing
 
 ---
 

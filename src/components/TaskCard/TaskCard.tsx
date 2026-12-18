@@ -5,6 +5,7 @@ import { EditNotesModal } from "../EditNotesModal";
 import { FormattedText } from "../FormattedText";
 import { MakeUpModal } from "../MakeUpModal";
 import { Icon } from "../Icon";
+import { GripButton } from "../GripButton";
 import {
   daysLabel,
   makeUpDayLabel,
@@ -151,15 +152,11 @@ export default function TaskCard({
           {/* Drag handle — the list's only way to reorder (the keyboard works
               on it too). Undone and done tasks never cross. */}
           {reorder && (
-            <button
-              type="button"
+            <GripButton
+              handle={reorder}
+              label={`Reorder ${task.name}`}
               className="task-card__grip"
-              aria-label={`Reorder ${task.name}`}
-              title="Drag to reorder"
-              {...reorder.handleProps}
-            >
-              <Icon name="grip-vertical" size={16} />
-            </button>
+            />
           )}
           <button
             className={`task-card__checkbox${task.done ? " task-card__checkbox--checked" : ""}`}

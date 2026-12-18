@@ -68,11 +68,11 @@ These tests verify creating, editing, reordering, completing and deleting life e
 - **Steps**: Create an event via API, click its delete button, confirm
 - **Expected Output**: The panel returns to the empty state and `GET /lifeevents` is empty
 
-#### Test: "should reorder life events with the move buttons"
+#### Test: "should reorder life events by their grip"
 
-- **Description**: Life events carry a contiguous 0-based priority like projects; the arrows move a row
-- **Steps**: Create "First" and "Second" via API, click "Move life event Second up"
-- **Expected Output**: The row order flips to Second, First in the UI and `GET /lifeevents` returns them in that order
+- **Description**: Life events carry a contiguous 0-based priority like projects; a row's grip-vertical handle moves it (the arrows are gone)
+- **Steps**: Create "First", "Second" and "Third" via API; check there are no "Move life event …" buttons and Third has a "Reorder life event Third" grip; drag Third onto First; move First down one with the keyboard on its grip
+- **Expected Output**: Third, First, Second after the drag; Third, Second, First after the keyboard move; `GET /lifeevents` returns that order
 
 #### Test: "should toggle done from the panel (no linked task)"
 

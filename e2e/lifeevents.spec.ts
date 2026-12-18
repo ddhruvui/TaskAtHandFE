@@ -14,6 +14,8 @@ import {
   getTasks,
   toggleTaskDone,
   deleteTaskViaUI,
+  dragRowOnto,
+  moveRowWithKeyboard,
 } from "./helpers";
 
 /** Today's "D/M" in UTC — the calendar the backend cron matches against. */
@@ -158,27 +160,38 @@ test.describe("Life Events - CRUD", () => {
     expect(await getLifeEvents()).toHaveLength(0);
   });
 
-  test("should reorder life events with the move buttons", async ({ page }) => {
+  test("should reorder life events by their grip", async ({ page }) => {
     await createLifeEvent("First", "1/1");
     await createLifeEvent("Second", "2/2");
+    await createLifeEvent("Third", "3/3");
     await page.reload();
     await waitForPageLoad(page);
     await openLifeEventsView(page);
 
-    await eventRow(page, "Second")
-      .getByRole("button", { name: "Move life event Second up" })
-      .click();
+    await expect(
+      page.getByRole("button", { name: /^Move life event / }),
+    ).toHaveCount(0);
+    await expect(
+      eventRow(page, "Third").getByRole("button", {
+        name: "Reorder life event Third",
+      }),
+    ).toBeVisible();
 
+    // One drag moves Third two places up
+    await dragRowOnto(page, eventRow(page, "Third"), eventRow(page, "First"));
     const names = page.locator(".lifeevents-panel__name");
-    await expect(names.first()).toHaveText("Second");
-    await expect(names.nth(1)).toHaveText("First");
+    await expect(names).toHaveText(["Third", "First", "Second"]);
+
+    // …and the keyboard on a grip moves one down
+    await moveRowWithKeyboard(page, eventRow(page, "First"), 1);
+    await expect(names).toHaveText(["Third", "Second", "First"]);
 
     // Priorities persisted contiguously
-    const stored = await getLifeEvents();
-    expect(stored.map((e: { name: string }) => e.name)).toEqual([
-      "Second",
-      "First",
-    ]);
+    await expect
+      .poll(async () =>
+        (await getLifeEvents()).map((e: { name: string }) => e.name),
+      )
+      .toEqual(["Third", "Second", "First"]);
   });
 
   test("should toggle done from the panel (no linked task)", async ({

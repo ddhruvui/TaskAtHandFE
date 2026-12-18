@@ -9,6 +9,8 @@ import {
   createGoal,
   getSection,
   getSectionToggle,
+  dragRowOnto,
+  moveRowWithKeyboard,
   createHeader,
   createTask,
   deleteTaskViaUI,
@@ -437,26 +439,34 @@ test.describe("Goals - Ordering", () => {
       "Walk 20 min",
     ]);
 
-    await page
-      .getByRole("button", { name: "Move step Walk 20 min up" })
-      .click();
+    // One drag moves a step two places up
+    await dragRowOnto(page, stepRow(page, "Walk 20 min"), stepRow(page, "Wake up at 6"));
     await expect(steps).toHaveText([
-      "Wake up at 6",
       "Walk 20 min",
+      "Wake up at 6",
       "Have 1 fruit a day",
     ]);
 
-    await page
-      .getByRole("button", { name: "Move step Wake up at 6 down" })
-      .click();
+    // …and the keyboard on the grip moves one down
+    await moveRowWithKeyboard(page, stepRow(page, "Wake up at 6"), 1);
     await expect(steps).toHaveText([
       "Walk 20 min",
-      "Wake up at 6",
       "Have 1 fruit a day",
+      "Wake up at 6",
+    ]);
+
+    // The order is the goal's stored order
+    await page.reload();
+    await waitForPageLoad(page);
+    await openGoalsView(page);
+    await expect(steps).toHaveText([
+      "Walk 20 min",
+      "Have 1 fruit a day",
+      "Wake up at 6",
     ]);
   });
 
-  test("should disable step arrows at the ends of the step list", async ({
+  test("should show a grip on every step, and no step arrows", async ({
     page,
   }) => {
     await createGoal("Improve Health", [
@@ -465,12 +475,12 @@ test.describe("Goals - Ordering", () => {
     ]);
     await openGoalsView(page);
 
-    await expect(
-      page.getByRole("button", { name: "Move step Wake up at 6 up" }),
-    ).toBeDisabled();
-    await expect(
-      page.getByRole("button", { name: "Move step Have 1 fruit a day down" }),
-    ).toBeDisabled();
+    for (const name of ["Wake up at 6", "Have 1 fruit a day"]) {
+      await expect(
+        stepRow(page, name).getByRole("button", { name: `Reorder step ${name}` }),
+      ).toBeVisible();
+    }
+    await expect(page.getByRole("button", { name: /^Move step / })).toHaveCount(0);
   });
 
   test("should sort under-progress steps above the pending backlog", async ({
@@ -532,13 +542,21 @@ test.describe("Goals - Ordering", () => {
     await openGoalsView(page);
 
     // Neither row may cross the boundary between the started block and the
-    // pending backlog below it
+    // pending backlog below it — a drag stops at the line…
+    const steps = page.locator(".goals-panel__step-name");
+    await dragRowOnto(page, stepRow(page, "Have 1 fruit a day"), stepRow(page, "Wake up at 6"));
+    await page.waitForTimeout(500);
+    await expect(steps).toHaveText(["Wake up at 6", "Have 1 fruit a day"]);
+
+    // …and the keyboard explains why
+    await stepRow(page, "Wake up at 6").locator(".grip-btn").focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowDown");
     await expect(
-      page.getByRole("button", { name: "Move step Wake up at 6 down" }),
-    ).toBeDisabled();
-    await expect(
-      page.getByRole("button", { name: "Move step Have 1 fruit a day up" }),
-    ).toBeDisabled();
+      page.getByText("Steps under progress stay above the backlog."),
+    ).toBeAttached();
+    await page.keyboard.press("Escape");
+    await expect(steps).toHaveText(["Wake up at 6", "Have 1 fruit a day"]);
   });
 
   test("should not offer an Edit control on the goal heading", async ({

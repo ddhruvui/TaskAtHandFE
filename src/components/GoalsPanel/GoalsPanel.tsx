@@ -19,6 +19,8 @@ import { StepDaysModal } from "../StepDaysModal";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
+import { GripButton } from "../GripButton";
+import { ReorderableList } from "../ReorderableList";
 import { SectionToggle } from "../SectionToggle";
 import {
   previewNames,
@@ -157,29 +159,22 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
     }
   };
 
-  /** Reorder steps inside a goal — the step list is replaced wholesale.
-   * Indices address the sorted (started-first) list the panel renders, and
-   * moves never cross the started/pending barrier. */
-  const handleMoveStep = async (
-    goal: Goal,
-    stepIndex: number,
-    delta: -1 | 1,
-  ) => {
+  /** A step dropped (grip drag or keyboard) at index `to` of the sorted
+   * (started-first) list the panel renders: the step list is replaced
+   * wholesale, once. The drag never crosses the started/pending barrier
+   * (`groupOf` below). */
+  const handleDropStep = async (goal: Goal, from: number, to: number) => {
     const steps = sortSteps(goal.steps);
-    const target = stepIndex + delta;
-    if (target < 0 || target >= steps.length) return;
-    const crossesBarrier =
-      (steps[stepIndex].status !== "pending") !==
-      (steps[target].status !== "pending");
-    if (crossesBarrier) return;
-    [steps[stepIndex], steps[target]] = [steps[target], steps[stepIndex]];
-    setBusyStep(`${goal._id}:${stepIndex}`);
+    const [moved] = steps.splice(from, 1);
+    steps.splice(to, 0, moved);
+    setBusyStep(`${goal._id}:${to}`);
     try {
       await goalsApi.update(goal._id, { steps });
       await loadGoals();
       setError(null);
     } catch (err) {
       setError((err as Error).message);
+      await loadGoals();
     } finally {
       setBusyStep(null);
     }
@@ -491,29 +486,50 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
               </p>
             )}
 
-            <div
+            {/* Steps reorder by their grip; a step stays in its group —
+                under-progress above the pending backlog, mirroring the
+                todo's done/undone barrier */}
+            <ReorderableList
               className="readme-tasks"
               id={`goal-body-${goal._id}`}
               hidden={!sections.isOpen(goal._id)}
+              items={steps}
+              getId={(step) => step.name}
+              groupOf={(step) => step.status !== "pending"}
+              getLabel={(step) => step.name}
+              barrierMessage={(step) =>
+                step.status !== "pending"
+                  ? "Steps under progress stay above the backlog."
+                  : "Backlog steps stay below the ones under progress."
+              }
+              onMove={(step, to) =>
+                handleDropStep(goal, steps.indexOf(step), to)
+              }
+              after={
+                goal.steps.length === 0 && (
+                  <p className="empty-message goals-panel__no-steps">
+                    No steps yet — add one!
+                  </p>
+                )
+              }
             >
-              {steps.map((step, i) => {
+              {(step, i, reorder) => {
                 const busy = busyStep === `${goal._id}:${i}`;
                 const started = step.status !== "pending";
                 const days = stepDays(step);
                 const streak = streakFor(streaks, step.name);
-                // Moves stay inside the step's own group — mirrors the todo's
-                // done/undone barrier
-                const canMoveUp =
-                  i > 0 && (steps[i - 1].status !== "pending") === started;
-                const canMoveDown =
-                  i < steps.length - 1 &&
-                  (steps[i + 1].status !== "pending") === started;
                 return (
                   <div
-                    key={`${step.name}-${i}`}
-                    className={`task-card goals-panel__step-row${started ? " goals-panel__step-row--started" : ""}`}
+                    key={step.name}
+                    className={`task-card task-card--sortable goals-panel__step-row${started ? " goals-panel__step-row--started" : ""}${reorder.lifted ? " task-card--lifted" : ""}`}
+                    {...reorder.rowProps}
                   >
                     <div className="task-card__header">
+                      <GripButton
+                        handle={reorder}
+                        label={`Reorder step ${step.name}`}
+                        className="task-card__grip"
+                      />
                       {/* Checkbox drives the step lifecycle: checked = under
                           progress. Deliberately no --done styling — a started
                           step is active, not finished. */}
@@ -575,27 +591,9 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
                         </span>
                       </div>
 
-                      {/* Same action cluster the todo puts on a task, in the
-                          same order: move up, move down, edit, delete */}
+                      {/* Same action cluster the todo puts on a task:
+                          days, delete (moving is the grip's job) */}
                       <div className="task-card__actions">
-                        <button
-                          className="task-card__action-btn"
-                          onClick={() => handleMoveStep(goal, i, -1)}
-                          disabled={busy || !canMoveUp}
-                          aria-label={`Move step ${step.name} up`}
-                          title="Move up"
-                        >
-                          <Icon name="arrow-up" size={15} />
-                        </button>
-                        <button
-                          className="task-card__action-btn"
-                          onClick={() => handleMoveStep(goal, i, 1)}
-                          disabled={busy || !canMoveDown}
-                          aria-label={`Move step ${step.name} down`}
-                          title="Move down"
-                        >
-                          <Icon name="arrow-down" size={15} />
-                        </button>
                         {/* Only a started step has a schedule to change; a
                             pending one is asked for its days when it starts.
                             The todo can't do it — EditNotesModal locks the ECD
@@ -628,13 +626,8 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
                     </div>
                   </div>
                 );
-              })}
-              {goal.steps.length === 0 && (
-                <p className="empty-message goals-panel__no-steps">
-                  No steps yet — add one!
-                </p>
-              )}
-            </div>
+              }}
+            </ReorderableList>
           </section>
         );
       })}

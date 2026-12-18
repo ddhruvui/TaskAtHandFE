@@ -10,7 +10,7 @@ This document describes the end-to-end (E2E) tests for the **Today** view — th
 
 ## Purpose
 
-These tests verify, from a user's perspective, that the app lands on Today, that exactly the right tasks are listed (and nothing else about them is shown), and that marking a task done from Today persists it and removes it from the list. Which-tasks logic is also unit-tested in `src/utils/today.test.ts` (see `TEST_REFERENCE.md`).
+These tests verify, from a user's perspective, that the app lands on Today, that exactly the right tasks are listed (and nothing else about them is shown), and that a row's grip reorders it among its own header's tasks, and that marking a task done from Today persists it and removes it from the list. Which-tasks logic is also unit-tested in `src/utils/today.test.ts` (see `TEST_REFERENCE.md`).
 
 Tests create tasks relative to the real system date via `dateKey(offset)` and today's weekday, so they can be date-boundary sensitive — do not hardcode dates.
 
@@ -46,13 +46,31 @@ Tests create tasks relative to the real system date via `dateKey(offset)` and to
 - **Steps**: Under "Work" create tasks dated today, three days ago, tomorrow, and with no date; under "Home" create a weekly task on today's weekday, a weekly task on another weekday, and a done task dated today; open Today
 - **Expected Output**: `.today-list__name` texts are exactly "Due today", "Overdue", "Weekly today"; the Today sidebar count reads "3"; the page description contains "3 to do"
 
-#### Test: "should show only the name and a checkbox — no headers, dates or actions"
+#### Test: "should show only a grip, a checkbox and the name — no headers, dates or actions"
 
-- **Description**: A row carries nothing but the task name and its checkbox
+- **Description**: A row carries nothing but its grip-vertical handle, the task name and its checkbox
 - **Steps**: Create an overdue task with notes; open Today
-- **Expected Output**: The row's text is exactly the task name; the row has one button, named `Mark "Write report" as done`; there are no header headings, no `.task-card__ecd` date chips and no "Add header" button on the page
+- **Expected Output**: The row's text is exactly the task name; the row has two buttons, "Reorder Write report" and `Mark "Write report" as done`; there are no header headings, no `.task-card__ecd` date chips and no "Add header" button on the page
 
-### 3. Today - Mark done (2 tests)
+### 3. Today - Reorder (2 tests)
+
+These tests verify reordering Today's rows by their grip: a task moves only among its own header's tasks (Today lists each header's tasks together) and the move is saved as that header's task order.
+
+#### Test: "should reorder a header's tasks by their grip, saved as that header's order"
+
+- **Description**: One drag moves a task several places within its header's run of rows
+- **Steps**: Under Work create "Write report", "Plan sprint", "Send invoice", under Home "Fix sink", all dated today; open Today; drag Send invoice's grip onto Write report (`dragRowOnto`)
+- **Expected Output**: Today lists Send invoice, Write report, Plan sprint, Fix sink, and `GET /tasks?headerId=<Work>` returns Send invoice, Write report, Plan sprint
+
+#### Test: "should keep a task among its own header's tasks"
+
+- **Description**: A task can't move into another header's rows
+- **Steps**: Under Work create "Write report", under Home "Fix sink", both dated today; open Today; drag Fix sink onto Write report; then pick up Fix sink's grip with Space, press ↑, then Escape
+- **Expected Output**: The drag changes nothing; the keyboard move announces "Fix sink moves only among the other Home tasks." and the order stays Write report, Fix sink
+
+---
+
+### 4. Today - Mark done (2 tests)
 
 #### Test: "should mark a task done and drop it from the list"
 
@@ -68,7 +86,7 @@ Tests create tasks relative to the real system date via `dateKey(offset)` and to
 
 ---
 
-### 4. Today - Make-up (4 tests)
+### 5. Today - Make-up (4 tests)
 
 Each missed-day test builds a daily habit under "One Step At A Time" (name suffixed with `Date.now()`, since streaks are matched by name and the archive outlives `cleanDatabase`) and calls `runCron()`, which archives yesterday as a miss and leaves the habit due and undone today.
 
@@ -98,7 +116,7 @@ Each missed-day test builds a daily habit under "One Step At A Time" (name suffi
 
 ---
 
-### 5. Today - Restart line (3 tests)
+### 6. Today - Restart line (3 tests)
 
 #### Test: "should show the restart date in bold after a restart"
 
@@ -138,4 +156,4 @@ Each missed-day test builds a daily habit under "One Step At A Time" (name suffi
 
 ## Summary
 
-14 tests total: 3 landing-page tests (opens on Today, the standing quote, empty state), 2 which-tasks tests (today/overdue/recurring-due-today only, in todo order with the sidebar and header counts; rows show only name and checkbox) and 2 mark-done tests (done persists and drops the row; Today reachable from Tasks and from a panel), 4 make-up tests (row shows streak and miss, accept records the tick and the make-up; "No, just today" ticks only; Escape changes nothing; no dialog without an open miss) and 3 restart-line tests (bold restart date after a real restart; day count and message; no line without a restart).
+16 tests total: 3 landing-page tests (opens on Today, the standing quote, empty state), 2 which-tasks tests (today/overdue/recurring-due-today only, in todo order with the sidebar and header counts; rows show only a grip, the name and the checkbox), 2 reorder tests (a grip drag moves a task within its header and saves the header order; never into another header) and 2 mark-done tests (done persists and drops the row; Today reachable from Tasks and from a panel), 4 make-up tests (row shows streak and miss, accept records the tick and the make-up; "No, just today" ticks only; Escape changes nothing; no dialog without an open miss) and 3 restart-line tests (bold restart date after a real restart; day count and message; no line without a restart).

@@ -12,6 +12,7 @@ import {
   createProject,
   getSection,
   getSectionToggle,
+  dragRowOnto,
   createHeader,
   deleteProject,
   createTask,
@@ -570,7 +571,7 @@ test.describe("Projects - Tasks", () => {
     ]);
   });
 
-  test("should reorder tasks with move up/down but not across the done barrier", async ({
+  test("should reorder tasks by their grip but not across the done barrier", async ({
     page,
   }) => {
     await createProject("Automated Stock Market", [
@@ -580,23 +581,22 @@ test.describe("Projects - Tasks", () => {
     ]);
     await openProjectsView(page);
 
-    await page
-      .getByRole("button", { name: "Move task get data from Nasdaq up" })
-      .click();
+    await expect(page.getByRole("button", { name: /^Move task / })).toHaveCount(0);
+    await dragRowOnto(page, taskRow(page, "get data from Nasdaq"), taskRow(page, "get data from EODHD"));
     await expect(page.locator(".projects-panel__task-name")).toHaveText([
       /^get data from Nasdaq( \(\d+\/\d+(\/\d+)?\))?$/,
       /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,
       /^deploy to cpu( \(\d+\/\d+(\/\d+)?\))?$/,
     ]);
 
-    // The last undone task cannot move down into the done zone,
-    // and the done task's moves are disabled at the barrier too
-    await expect(
-      page.getByRole("button", { name: "Move task get data from EODHD down" }),
-    ).toBeDisabled();
-    await expect(
-      page.getByRole("button", { name: "Move task deploy to cpu up" }),
-    ).toBeDisabled();
+    // The done task can't be dragged up into the undone zone
+    await dragRowOnto(page, taskRow(page, "deploy to cpu"), taskRow(page, "get data from Nasdaq"));
+    await page.waitForTimeout(500);
+    await expect(page.locator(".projects-panel__task-name")).toHaveText([
+      /^get data from Nasdaq( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^deploy to cpu( \(\d+\/\d+(\/\d+)?\))?$/,
+    ]);
   });
 
   test("should sort undone dated tasks above undated ones", async ({
@@ -651,9 +651,7 @@ test.describe("Projects - Tasks", () => {
     await openProjectsView(page);
 
     // Moves inside each group still work
-    await page
-      .getByRole("button", { name: "Move task get data from Nasdaq up" })
-      .click();
+    await dragRowOnto(page, taskRow(page, "get data from Nasdaq"), taskRow(page, "get data from EODHD"));
     await expect(page.locator(".projects-panel__task-name")).toHaveText([
       /^get data from Nasdaq( \(\d+\/\d+(\/\d+)?\))?$/,
       /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,
@@ -661,14 +659,22 @@ test.describe("Projects - Tasks", () => {
       /^write the README( \(\d+\/\d+(\/\d+)?\))?$/,
     ]);
 
-    // …but the last dated task can't move down into the undated zone,
-    // and the first undated task can't move up into the dated one
+    // …but the first undated task can't move up into the dated zone (wait
+    // for the drag's save — project, then linked todo order — to finish)
+    await page.waitForLoadState("networkidle");
+    await taskRow(page, "deploy to cpu").locator(".grip-btn").focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowUp");
     await expect(
-      page.getByRole("button", { name: "Move task get data from EODHD down" }),
-    ).toBeDisabled();
-    await expect(
-      page.getByRole("button", { name: "Move task deploy to cpu up" }),
-    ).toBeDisabled();
+      page.getByText("Undated tasks stay between the dated and the done ones."),
+    ).toBeAttached();
+    await page.keyboard.press("Space");
+    await expect(page.locator(".projects-panel__task-name")).toHaveText([
+      /^get data from Nasdaq( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^deploy to cpu( \(\d+\/\d+(\/\d+)?\))?$/,
+      /^write the README( \(\d+\/\d+(\/\d+)?\))?$/,
+    ]);
   });
 
   test("should lift a task above the undated ones once it is given a date", async ({
@@ -952,9 +958,7 @@ test.describe("Projects - Todo edit & order sync", () => {
     await waitForPageLoad(page);
     await openProjectsView(page);
 
-    await page
-      .getByRole("button", { name: "Move task get data from Nasdaq up" })
-      .click();
+    await dragRowOnto(page, taskRow(page, "get data from Nasdaq"), taskRow(page, "get data from EODHD"));
     await expect(page.locator(".projects-panel__task-name")).toHaveText([
       /^get data from Nasdaq( \(\d+\/\d+(\/\d+)?\))?$/,
       /^get data from EODHD( \(\d+\/\d+(\/\d+)?\))?$/,

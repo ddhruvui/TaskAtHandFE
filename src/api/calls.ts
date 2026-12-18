@@ -8,9 +8,9 @@
  * day of the month.
  *
  * Endpoints:
- *   GET    /calls         – get all calls sorted by createdAt ASC
- *   POST   /calls         – create new call
- *   PUT    /calls/:id     – update call name/frequency/done
+ *   GET    /calls         – get all calls sorted by priority ASC
+ *   POST   /calls         – create new call (appended at the end)
+ *   PUT    /calls/:id     – update call name/frequency/done/priority
  *   DELETE /calls/:id     – delete call
  *
  * See: API_REFERENCE.md
@@ -32,6 +32,7 @@ export interface UpdateCallBody {
   name?: string; // Non-empty string
   frequency?: CallFrequency;
   done?: boolean; // true stamps doneAt, false clears it
+  priority?: number; // 0-based; the server shifts the calls in between
 }
 
 export interface DeleteCallResponse {
@@ -40,7 +41,7 @@ export interface DeleteCallResponse {
 
 // ── API functions ────────────────────────────────────────────────────────────
 
-/** GET /calls — returns all calls sorted by createdAt ASC */
+/** GET /calls — returns all calls sorted by priority ASC */
 export const getAll = (): Promise<Call[]> => apiFetch<Call[]>("/calls");
 
 /** POST /calls — creates a new call */
@@ -50,7 +51,7 @@ export const create = (body: CreateCallBody): Promise<Call> =>
     body: JSON.stringify(body),
   });
 
-/** PUT /calls/:id — updates a call's name, frequency, and/or done state */
+/** PUT /calls/:id — updates a call's name, frequency, done state and/or priority */
 export const update = (id: string, body: UpdateCallBody): Promise<Call> =>
   apiFetch<Call>(`/calls/${id}`, {
     method: "PUT",

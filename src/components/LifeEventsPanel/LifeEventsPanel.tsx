@@ -6,6 +6,9 @@ import { LifeEventModal } from "../LifeEventModal";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
+import { GripButton } from "../GripButton";
+import { ReorderableList } from "../ReorderableList";
+import { targetPriority } from "../../utils/reorder";
 import "./LifeEventsPanel.css";
 
 /**
@@ -120,15 +123,16 @@ export default function LifeEventsPanel({
     }
   };
 
-  const handleMove = async (event: LifeEvent, delta: -1 | 1) => {
+  /** A life event dropped (grip drag or keyboard) at `priority`: one save —
+      the server shifts the others — then reload. */
+  const handleMove = async (event: LifeEvent, priority: number) => {
     try {
-      await lifeEventsApi.update(event._id, {
-        priority: event.priority + delta,
-      });
+      await lifeEventsApi.update(event._id, { priority });
       await loadEvents();
       setError(null);
     } catch (err) {
       setError((err as Error).message);
+      await loadEvents();
     }
   };
 
@@ -179,12 +183,33 @@ export default function LifeEventsPanel({
           every year (like a birthday); it lands in your todo on the day.
         </p>
       ) : (
-        <ul className="lifeevents-panel__list">
-          {events.map((event, idx) => (
+        <ReorderableList
+          as="ul"
+          className="lifeevents-panel__list"
+          items={events}
+          getId={(event) => event._id}
+          getLabel={(event) => event.name}
+          onMove={(event, to) =>
+            handleMove(
+              event,
+              targetPriority(
+                events.map((e) => e.priority),
+                to,
+              ),
+            )
+          }
+        >
+          {(event, _idx, reorder) => (
             <li
               key={event._id}
               className={`lifeevents-panel__row${event.done ? " lifeevents-panel__row--done" : ""}`}
+              {...reorder.rowProps}
             >
+              <GripButton
+                handle={reorder}
+                label={`Reorder life event ${event.name}`}
+                className="lifeevents-panel__grip"
+              />
               <button
                 type="button"
                 className={`lifeevents-panel__checkbox${event.done ? " lifeevents-panel__checkbox--checked" : ""}`}
@@ -233,26 +258,6 @@ export default function LifeEventsPanel({
                 <button
                   type="button"
                   className="icon-btn lifeevents-panel__action-btn"
-                  onClick={() => handleMove(event, -1)}
-                  disabled={idx === 0}
-                  aria-label={`Move life event ${event.name} up`}
-                  title="Move up"
-                >
-                  <Icon name="arrow-up" size={15} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-btn lifeevents-panel__action-btn"
-                  onClick={() => handleMove(event, 1)}
-                  disabled={idx === events.length - 1}
-                  aria-label={`Move life event ${event.name} down`}
-                  title="Move down"
-                >
-                  <Icon name="arrow-down" size={15} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-btn lifeevents-panel__action-btn"
                   onClick={() =>
                     setModalState({ mode: "edit", lifeEvent: event })
                   }
@@ -272,8 +277,8 @@ export default function LifeEventsPanel({
                 </button>
               </div>
             </li>
-          ))}
-        </ul>
+          )}
+        </ReorderableList>
       )}
 
       {/* Modals */}

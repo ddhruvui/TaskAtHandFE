@@ -4,6 +4,9 @@ import { makeUpDayPhrase, type HabitStreak } from "../../utils/goalSync";
 import { TODAY_QUOTE, type RestartBanner } from "../../utils/restart";
 import { Icon } from "../Icon";
 import { MakeUpModal } from "../MakeUpModal";
+import { ReorderableList } from "../ReorderableList";
+import { GripButton } from "../GripButton";
+import { targetPriority } from "../../utils/reorder";
 import "../TaskCard/TaskCard.css";
 import "./TodayList.css";
 
@@ -25,6 +28,14 @@ interface TodayListProps {
   streakFor?: (task: Task) => HabitStreak | undefined;
   /** The latest restart, from `restartBanner()`; null hides the line. */
   restart?: RestartBanner | null;
+  /**
+   * Save a drag of a row's grip: the task now sits at `priority` in its own
+   * header (one `PUT /tasks/:id`). Today lists each header's tasks together,
+   * so a task moves only among the tasks of its header. Without it, no grips.
+   */
+  onMove?: (task: Task, priority: number) => void | Promise<void>;
+  /** The task's header name, for the "moves only among…" announcement. */
+  headerNameOf?: (task: Task) => string | undefined;
 }
 
 /**
@@ -57,6 +68,8 @@ export default function TodayList({
   onToggleDone,
   streakFor,
   restart = null,
+  onMove,
+  headerNameOf,
 }: TodayListProps) {
   const [asking, setAsking] = useState<{
     task: Task;
@@ -104,15 +117,45 @@ export default function TodayList({
     <>
       {intro}
       <section className="readme-section today-list" aria-label="Today's tasks">
-      <ul className="readme-tasks today-list__items">
-        {tasks.map((task) => {
+      <ReorderableList
+        as="ul"
+        className="readme-tasks today-list__items"
+        items={tasks}
+        getId={(task) => task._id}
+        groupOf={(task) => task.headerId}
+        getLabel={(task) => task.name}
+        barrierMessage={(task) =>
+          `${task.name} moves only among the other ${headerNameOf?.(task) ?? "header"} tasks.`
+        }
+        onMove={(task, to) =>
+          onMove?.(
+            task,
+            targetPriority(
+              tasks.map((t) => t.priority),
+              to,
+            ),
+          )
+        }
+      >
+        {(task, _index, reorder) => {
           const streak = streakFor?.(task);
           const missed = streak?.makeUp
             ? makeUpDayPhrase(streak.makeUp.dueDate)
             : null;
           return (
-          <li key={task._id} className="task-card today-list__row">
+          <li
+            key={task._id}
+            className={`task-card today-list__row${onMove ? " task-card--sortable" : ""}${reorder.lifted ? " task-card--lifted" : ""}`}
+            {...reorder.rowProps}
+          >
             <div className="task-card__header today-list__row-inner">
+              {onMove && (
+                <GripButton
+                  handle={reorder}
+                  label={`Reorder ${task.name}`}
+                  className="task-card__grip"
+                />
+              )}
               <button
                 className="task-card__checkbox"
                 onClick={() => tick(task)}
@@ -141,8 +184,8 @@ export default function TodayList({
             </div>
           </li>
           );
-        })}
-      </ul>
+        }}
+      </ReorderableList>
       </section>
       {asking && (
         <MakeUpModal

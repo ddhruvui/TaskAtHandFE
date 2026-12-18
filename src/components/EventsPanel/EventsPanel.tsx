@@ -9,6 +9,21 @@ import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
 import { SectionToggle } from "../SectionToggle";
+import { GripButton } from "../GripButton";
+import { ReorderableList } from "../ReorderableList";
+
+/**
+ * Event tasks are plain strings and may repeat, so each row gets a stable
+ * key from its name and how many times that name came before it.
+ */
+function keyedTasks(tasks: readonly string[]) {
+  const seen = new Map<string, number>();
+  return tasks.map((name, index) => {
+    const n = seen.get(name) ?? 0;
+    seen.set(name, n + 1);
+    return { name, index, key: `${name}#${n}` };
+  });
+}
 import { formatDateKey } from "../../utils/ecd";
 import "./EventsPanel.css";
 
@@ -108,6 +123,26 @@ export default function EventsPanel({
       setError(null);
     } catch (err) {
       setError((err as Error).message);
+    }
+  };
+
+  /** A task of the event dropped (grip drag or keyboard) at index `to`:
+      the event's task list is replaced once. Event tasks have no barrier. */
+  const handleDropTask = async (
+    event: EventTemplate,
+    from: number,
+    to: number,
+  ) => {
+    const tasks = [...event.tasks];
+    const [moved] = tasks.splice(from, 1);
+    tasks.splice(to, 0, moved);
+    try {
+      await eventsApi.update(event._id, { tasks });
+      await loadEvents();
+      setError(null);
+    } catch (err) {
+      setError((err as Error).message);
+      await loadEvents();
     }
   };
 
@@ -292,9 +327,26 @@ export default function EventsPanel({
                 </div>
 
                 {isOpen && (
-                  <ol id={listId} className="events-panel__task-list">
-                    {event.tasks.map((task, i) => (
-                      <li key={i} className="events-panel__task-row">
+                  <ReorderableList
+                    as="ol"
+                    id={listId}
+                    className="events-panel__task-list"
+                    items={keyedTasks(event.tasks)}
+                    getId={(row) => row.key}
+                    getLabel={(row) => row.name}
+                    onMove={(row, to) => handleDropTask(event, row.index, to)}
+                  >
+                    {({ name: task, key }, i, reorder) => (
+                      <li
+                        key={key}
+                        className="events-panel__task-row"
+                        {...reorder.rowProps}
+                      >
+                        <GripButton
+                          handle={reorder}
+                          label={`Reorder ${task}`}
+                          className="events-panel__task-grip"
+                        />
                         <span
                           className="events-panel__task-num"
                           aria-hidden="true"
@@ -315,8 +367,8 @@ export default function EventsPanel({
                           Add
                         </button>
                       </li>
-                    ))}
-                  </ol>
+                    )}
+                  </ReorderableList>
                 )}
               </section>
             );
