@@ -81,8 +81,9 @@ export interface UpdateTaskBody {
   // outside every vacation range. Never stored on the task.
   journalDate?: string; // "YYYY-MM-DD", the local day. When the update marks
   // the task done, the backend writes it into that day's journal page (a
-  // repeating task or goal habit as a habit line, anything else into the
-  // page's unsorted tray). `update` fills it in for every done: true.
+  // repeating task or "One Step At A Time" goal habit as a habit line,
+  // anything else as an "Achieved Today" line). `update` fills it in for
+  // every done: true.
 }
 
 export interface DeleteTaskResponse {

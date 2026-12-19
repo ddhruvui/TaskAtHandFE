@@ -12,10 +12,8 @@ const page = {
   _id: "j1",
   date: "2026-12-04",
   habits: ["**Dhun** - 100ct"],
-  shortTasks: [],
-  longTasks: [],
+  achieved: [],
   notes: "",
-  unsorted: [],
   capturedTaskIds: [],
   createdAt: "2026-12-04T08:00:00.000Z",
   updatedAt: "2026-12-04T08:00:00.000Z",
@@ -47,7 +45,7 @@ describe("journalApi", () => {
 
   it("save calls PUT /journal/:date with the body", async () => {
     apiFetchMock.mockResolvedValue(page);
-    const body = { habits: ["**Dhun** - 100ct"], shortTasks: [], longTasks: [], notes: "" };
+    const body = { habits: ["**Dhun** - 100ct"], achieved: ["Called the bank"], notes: "" };
     await journalApi.save("2026-12-04", body);
     expect(apiFetchMock).toHaveBeenCalledWith("/journal/2026-12-04", {
       method: "PUT",
@@ -65,13 +63,8 @@ describe("journalApi", () => {
     });
   });
 
-  it("sort calls POST /journal/:date/sort with taskId and target", async () => {
-    apiFetchMock.mockResolvedValue(page);
-    await journalApi.sort("2026-12-04", "t1", "longTasks");
-    expect(apiFetchMock).toHaveBeenCalledWith("/journal/2026-12-04/sort", {
-      method: "POST",
-      body: JSON.stringify({ taskId: "t1", to: "longTasks" }),
-    });
+  it("has no sort endpoint (the done-task tray is gone)", () => {
+    expect("sort" in journalApi).toBe(false);
   });
 
   it("remove calls DELETE /journal/:date", async () => {

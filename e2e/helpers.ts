@@ -349,7 +349,7 @@ export async function cleanJournal() {
  */
 export async function saveJournalPage(
   date: string,
-  body: { habits?: string[]; shortTasks?: string[]; longTasks?: string[]; notes?: string },
+  body: { habits?: string[]; achieved?: string[]; notes?: string },
 ) {
   const res = await fetch(`${API_BASE}/journal/${date}`, {
     method: "PUT",

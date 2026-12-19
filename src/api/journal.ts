@@ -9,8 +9,7 @@
  * Endpoints:
  *   GET    /journal?from&to   – pages with something written, oldest first
  *   GET    /journal/:date     – the day's page (blank if none)
- *   PUT    /journal/:date     – save { habits?, shortTasks?, longTasks?, notes? }
- *   POST   /journal/:date/sort – file an unsorted done task { taskId, to }
+ *   PUT    /journal/:date     – save { habits?, achieved?, notes? }
  *   DELETE /journal/:date     – clear the day's page
  *
  * See: API_REFERENCE.md
@@ -23,8 +22,7 @@ export type { JournalPage };
 
 export interface SaveJournalPageBody {
   habits?: string[];
-  shortTasks?: string[];
-  longTasks?: string[];
+  achieved?: string[];
   notes?: string;
 }
 
@@ -58,19 +56,6 @@ export const save = (
     method: "PUT",
     body: JSON.stringify(body),
     ...(options.keepalive ? { keepalive: true } : {}),
-  });
-
-/** Where an unsorted done task can be filed; "skip" drops it. */
-export type JournalSortTarget = "shortTasks" | "longTasks" | "skip";
-
-/**
- * POST /journal/:date/sort — file a done task from the page's unsorted tray
- * as a short or long task (appended to that list), or drop it.
- */
-export const sort = (date: string, taskId: string, to: JournalSortTarget): Promise<JournalPage> =>
-  apiFetch<JournalPage>(`/journal/${date}/sort`, {
-    method: "POST",
-    body: JSON.stringify({ taskId, to }),
   });
 
 /** DELETE /journal/:date — clear the day's page */

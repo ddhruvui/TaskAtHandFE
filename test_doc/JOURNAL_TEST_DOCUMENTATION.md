@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the end-to-end (E2E) tests for the Journal view in the Task At Hand application. The Journal is one ruled paper page per local day with four sections — **Habits**, **Short tasks** and **Long tasks** (each line a "–" pointer) and free-form **Notes**. Every page starts blank and nothing written carries over between days; tasks ticked done in the app are added to that day's page (repeating tasks and Goal habits to Habits, anything else into a "short or long?" tray). Lines nest under the line above as an outline ("1.", then "a."), stored as leading tabs. Text can be made bold, underlined or struck through; it is stored on the backend (`/journal/:date`) as `**bold**`, `__underline__` and `~~strike~~` markers. Turning to another day animates a page turn.
+This document describes the end-to-end (E2E) tests for the Journal view in the Task At Hand application. The Journal is one ruled paper page per local day with three sections — **Habits** and **Achieved Today** (each line a "–" pointer) and free-form **Notes**. Every page starts blank and nothing written carries over between days; tasks ticked done in the app are added to that day's page (repeating tasks and Goal habits to Habits, anything else straight to Achieved Today). Lines nest under the line above as an outline ("1.", then "a."), stored as leading tabs. Text can be made bold, underlined or struck through; it is stored on the backend (`/journal/:date`) as `**bold**`, `__underline__` and `~~strike~~` markers. Turning to another day animates a page turn.
 
 ## Test File Location
 
@@ -36,7 +36,7 @@ These tests verify the nav item and what a page shows.
 - **Steps**: Open the Journal with no stored pages
 - **Expected Output**:
   - The date reads today in "4 December 2026" form, with a "Today" stamp
-  - Section titles read Habits, Short tasks, Long tasks, Notes
+  - Section titles read Habits, Achieved Today, Notes
   - Each list section has one empty line, prefixed with "–"
 
 #### Test: "should show a stored page with its formatting"
@@ -52,8 +52,8 @@ These tests verify typing, adding and removing lines, and saving.
 #### Test: "should save lines typed into each section"
 
 - **Description**: Verifies typing and Enter in the list sections
-- **Steps**: Type "Dhun - 100ct" in the first habit line, press Enter, type "Morning walk", then type "Call the bank" in the first short-task line
-- **Expected Output**: Enter focuses a new second habit line; the stored page has habits `["Dhun - 100ct", "Morning walk"]` and short tasks `["Call the bank"]`
+- **Steps**: Type "Dhun - 100ct" in the first habit line, press Enter, type "Morning walk", then type "Call the bank" in the first Achieved Today line
+- **Expected Output**: Enter focuses a new second habit line; the stored page has habits `["Dhun - 100ct", "Morning walk"]` and achieved `["Call the bank"]`
 
 #### Test: "should save multi-line notes"
 
@@ -76,13 +76,13 @@ These tests verify typing, adding and removing lines, and saving.
 #### Test: "should add a line from the section's add row"
 
 - **Description**: Verifies the "+ Add …" row
-- **Steps**: Seed long tasks `["Tax"]`; click "+ Add a long task" and type "Garage"
-- **Expected Output**: A new focused second line; the stored long tasks are `["Tax", "Garage"]`
+- **Steps**: Seed achieved `["Tax"]`; click "+ Add an achievement" and type "Garage"
+- **Expected Output**: A new focused second line; the stored achieved lines are `["Tax", "Garage"]`
 
 #### Test: "should delete the stored page when everything is cleared"
 
 - **Description**: Verifies an emptied page is removed from the backend
-- **Steps**: Seed short tasks `["Call"]`; delete that line
+- **Steps**: Seed achieved `["Call"]`; delete that line ("Delete achieved today line 1")
 - **Expected Output**: `GET /journal/:date` returns the blank page (`_id: null`)
 
 ### 3. Journal - Nesting (5 tests)
@@ -92,14 +92,14 @@ These tests verify outline nesting: a line moved in under the one above is numbe
 #### Test: "should show stored nested lines as 1. and a. under their pointer"
 
 - **Description**: Verifies stored levels render as an outline whose numbering restarts under each parent
-- **Steps**: Seed short tasks `["Project", "\tWeb", "\t\tDates", "\t\tCopy", "\tPhone", "Other", "\tSheet"]`; open the Journal
-- **Expected Output**: Pointers read `– 1. a. b. 2. – 1.`; line 3's accessible name is "Short tasks line 3, point a."
+- **Steps**: Seed achieved `["Project", "\tWeb", "\t\tDates", "\t\tCopy", "\tPhone", "Other", "\tSheet"]`; open the Journal
+- **Expected Output**: Pointers read `– 1. a. b. 2. – 1.`; line 3's accessible name is "Achieved Today line 3, point a."
 
 #### Test: "should move a line in with Tab and out with Shift+Tab"
 
 - **Description**: Verifies the keyboard nesting flow and that Enter keeps the level
 - **Steps**: Type "Task At Hand", Enter, Tab, "Web", Enter, Tab, "Dates", Enter, Shift+Tab, "Phone"
-- **Expected Output**: Pointers `– 1. a. 2.`; stored short tasks are `["Task At Hand", "\tWeb", "\t\tDates", "\tPhone"]`
+- **Expected Output**: Pointers `– 1. a. 2.`; stored achieved lines are `["Task At Hand", "\tWeb", "\t\tDates", "\tPhone"]`
 
 #### Test: "should never go more than one level below the line above"
 
@@ -110,7 +110,7 @@ These tests verify outline nesting: a line moved in under the one above is numbe
 #### Test: "should move the focused line from the toolbar buttons"
 
 - **Description**: Verifies the toolbar's "Move line in" / "Move line out" buttons act on the line being edited
-- **Steps**: Seed long tasks `["Tax", "Forms"]`; click line 2; click "Move line in", then "Move line out"
+- **Steps**: Seed achieved `["Tax", "Forms"]`; click line 2; click "Move line in", then "Move line out"
 - **Expected Output**: The line keeps focus; pointers go `– 1.` then back to `– –`
 
 #### Test: "should move an empty nested line out before Backspace removes it"
@@ -134,13 +134,13 @@ These tests verify bold, underline and strikethrough.
 #### Test: "should show a format bubble over a selection"
 
 - **Description**: Verifies the floating bubble that appears over selected text
-- **Steps**: Seed short tasks `["Book dentist"]`; select "Book"; click Strikethrough in the "Format selection" bubble
+- **Steps**: Seed achieved `["Book dentist"]`; select "Book"; click Strikethrough in the "Format selection" bubble
 - **Expected Output**: The bubble is visible; the stored line becomes `~~Book~~ dentist`
 
 #### Test: "should apply strikethrough with Cmd/Ctrl+Shift+X"
 
 - **Description**: Verifies the strikethrough keyboard shortcut
-- **Steps**: Seed long tasks `["Garage"]`; select the whole line; press Cmd/Ctrl+Shift+X
+- **Steps**: Seed achieved `["Garage"]`; select the whole line; press Cmd/Ctrl+Shift+X
 - **Expected Output**: The stored line becomes `~~Garage~~`
 
 ### 5. Journal - Pages (6 tests)
@@ -159,8 +159,8 @@ These tests verify turning between days, the calendar and persistence.
 #### Test: "should start every day blank (nothing carries over)"
 
 - **Description**: Confirms yesterday's lines are not copied to today
-- **Steps**: Seed yesterday with habits `["Walk"]` and long tasks `["Tax"]`; open the Journal, then turn back a day
-- **Expected Output**: Today's habit and long-task lines are empty; yesterday's page shows "Walk" and "Tax"
+- **Steps**: Seed yesterday with habits `["Walk"]` and achieved `["Tax"]`; open the Journal, then turn back a day
+- **Expected Output**: Today's Habits and Achieved Today lines are empty; yesterday's page shows "Walk" and "Tax"
 
 #### Test: "should turn pages with the arrow keys when not typing"
 
@@ -183,10 +183,10 @@ These tests verify turning between days, the calendar and persistence.
 #### Test: "should persist across a reload"
 
 - **Description**: Verifies saved writing is loaded again after a reload
-- **Steps**: Type "Pay bill" in the first short-task line; wait for the save; reload and reopen the Journal
+- **Steps**: Type "Pay bill" in the first Achieved Today line; wait for the save; reload and reopen the Journal
 - **Expected Output**: The line still reads "Pay bill"
 
-### 6. Journal - Done tasks (4 tests)
+### 6. Journal - Done tasks (2 tests)
 
 These tests verify that tasks ticked done in the Tasks view land in the journal.
 
@@ -194,30 +194,19 @@ These tests verify that tasks ticked done in the Tasks view land in the journal.
 
 - **Description**: A repeating task goes straight to Habits
 - **Steps**: Seed a daily `day_of_week` task "Dhun - 100ct"; tick it done in the Tasks view; open the Journal
-- **Expected Output**: The stored page's habits are `["Dhun - 100ct"]`; Habits line 1 shows it; no tray is shown
+- **Expected Output**: The stored page's habits are `["Dhun - 100ct"]` and achieved is empty; Habits line 1 shows it and Achieved Today line 1 stays blank
 
-#### Test: "should ask short or long for other tasks ticked done"
+#### Test: "should add a one-time task ticked done to Achieved Today"
 
-- **Description**: Non-repeating tasks wait in the tray and are filed from it
-- **Steps**: Seed a task dated today ("Call the bank") and an undated one ("Finish tax documents"); tick both done; open the Journal; file the first as short and the second as long
+- **Description**: Non-repeating tasks go straight to Achieved Today, appended after lines already written (there is no "short or long?" tray)
+- **Steps**: Seed today's page with achieved `["Groceries"]`; seed a task dated today ("Call the bank") and an undated one ("Finish tax documents"); tick both done in the Tasks view; open the Journal
 - **Expected Output**:
-  - The tray reads "Done today — short or long?" and lists both tasks in tick order
-  - After filing, Short tasks line 1 is "Call the bank", Long tasks line 1 is "Finish tax documents", the tray disappears, and the stored page matches
-
-#### Test: "should leave a done task out when skipped"
-
-- **Description**: The tray's leave-out button drops the task
-- **Steps**: Seed and tick "Water plants"; open the Journal; click "Leave "Water plants" out of the journal"
-- **Expected Output**: The tray disappears and, with nothing else on it, the page is deleted on the server (`_id: null`)
-
-#### Test: "should keep lines written while a done task is filed"
-
-- **Description**: Filing a task doesn't lose unsaved writing
-- **Steps**: Seed and tick "Call the bank"; open the Journal; type "Groceries" in Short tasks line 1; immediately file "Call the bank" as short
-- **Expected Output**: Short tasks read "Groceries" then "Call the bank"
+  - The stored page's achieved lines are `["Groceries", "Call the bank", "Finish tax documents"]` (tick order) and habits stay empty
+  - Achieved Today lines 1–3 show them in that order
+  - No "short or long" text appears anywhere on the page
 
 ---
 
 ## Summary
 
-Total: **27 tests** — Page (3), Writing (6), Nesting (5), Formatting (3), Pages (6), Done tasks (4).
+Total: **25 tests** — Page (3), Writing (6), Nesting (5), Formatting (3), Pages (6), Done tasks (2).

@@ -120,7 +120,7 @@ Validates frontend wrapper methods for the Journal (7 tests):
 | get calls GET `/journal/:date` | Maps to the date route and returns the page |
 | save calls PUT `/journal/:date` with the body | Body is serialized with `method: "PUT"` |
 | save passes keepalive when asked | `{ keepalive: true }` is forwarded so a save sent on page close completes |
-| sort calls POST `/journal/:date/sort` with taskId and target | Files an unsorted done task: `{ taskId, to }` |
+| has no sort endpoint (the done-task tray is gone) | `journalApi` no longer exports `sort` — done tasks go straight to Achieved Today server-side |
 | remove calls DELETE `/journal/:date` | Delete request maps to the date route |
 
 ### `src/api/calls.test.ts`
@@ -223,7 +223,7 @@ Validates on-call shift maths (one-day, overnight and multi-day shifts), the qui
 
 ### `src/utils/journal.test.ts`
 
-Journal page dates, the save body and line nesting (15 tests):
+Journal page dates, the sections, the save body and line nesting (16 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -234,7 +234,8 @@ Journal page dates, the save body and line nesting (15 tests):
 | isoWeek | ISO weeks, including 2027-01-01 belonging to week 53 |
 | monthBounds | First and last day of the month |
 | pageStamp | "Today", "Yesterday", and no stamp for any other day (future included) |
-| drops blank lines and blank notes | `pageBody` filters whitespace-only and marker-only lines |
+| Habits then Achieved Today (no short/long task sections) | `JOURNAL_SECTIONS` is exactly `habits` "Habits", `achieved` "Achieved Today", with the "Something you got done" placeholder and "Add an achievement" label |
+| drops blank lines and blank notes | `pageBody` filters whitespace-only and marker-only lines from `habits` and `achieved` |
 | isPageEmpty | Blank lines count as empty; a real line or note does not |
 | splitIndent reads leading tabs as the level, capped at MAX_INDENT | `"\tWeb"` is level 1; four tabs read as level 2; markers in the text untouched |
 | joinIndent writes the level back as tabs | Level 2 → two tabs; out-of-range levels clamped to 0–2 |

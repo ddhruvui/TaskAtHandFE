@@ -14,9 +14,10 @@ import {
   joinIndent,
   lineMarkers,
   shiftIndent,
+  JOURNAL_SECTIONS,
 } from "./journal";
 
-const blank = { habits: [], shortTasks: [], longTasks: [], notes: "" };
+const blank = { habits: [], achieved: [], notes: "" };
 
 describe("journal dates", () => {
   test("journalDateKey uses the local calendar day", () => {
@@ -59,17 +60,29 @@ describe("journal dates", () => {
   });
 });
 
+describe("sections", () => {
+  test("Habits then Achieved Today (no short/long task sections)", () => {
+    expect(JOURNAL_SECTIONS.map((s) => [s.key, s.title])).toEqual([
+      ["habits", "Habits"],
+      ["achieved", "Achieved Today"],
+    ]);
+    const achieved = JOURNAL_SECTIONS[1];
+    expect(achieved.placeholder).toBe("Something you got done");
+    expect(achieved.addLabel).toBe("Add an achievement");
+  });
+});
+
 describe("page body", () => {
   test("drops blank lines and blank notes", () => {
     expect(
-      pageBody({ habits: ["Walk", "", "  ** **"], shortTasks: [""], longTasks: ["Tax"], notes: "  " }),
-    ).toEqual({ habits: ["Walk"], shortTasks: [], longTasks: ["Tax"], notes: "" });
+      pageBody({ habits: ["Walk", "", "  ** **"], achieved: ["", "Tax"], notes: "  " }),
+    ).toEqual({ habits: ["Walk"], achieved: ["Tax"], notes: "" });
   });
 
   test("isPageEmpty", () => {
     expect(isPageEmpty({ ...blank, habits: [""] })).toBe(true);
     expect(isPageEmpty({ ...blank, notes: "x" })).toBe(false);
-    expect(isPageEmpty({ ...blank, longTasks: ["Tax"] })).toBe(false);
+    expect(isPageEmpty({ ...blank, achieved: ["Tax"] })).toBe(false);
   });
 });
 
@@ -112,7 +125,7 @@ describe("nesting", () => {
   });
 
   test("pageBody drops a nested line with no text", () => {
-    expect(pageBody({ ...blank, shortTasks: ["Project", "\t", "\t\tDates"] }).shortTasks).toEqual([
+    expect(pageBody({ ...blank, achieved: ["Project", "\t", "\t\tDates"] }).achieved).toEqual([
       "Project",
       "\t\tDates",
     ]);
