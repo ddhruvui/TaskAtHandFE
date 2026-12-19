@@ -6,7 +6,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import type { JournalPage, JournalUnsortedTask } from "../../types";
+import type { JournalPage } from "../../types";
 import * as journalApi from "../../api/journal";
 import { Icon } from "../Icon";
 import {
@@ -29,8 +29,8 @@ import { htmlToMarkup, isBlankMarkup, markupToHtml } from "../../utils/journalMa
 import "./JournalPanel.css";
 
 /* ═══════════════════════════════════════════════════════════════════════
-   Journal: one ruled paper page per local day — Habits, Short tasks and
-   Long tasks as "–" pointer lines (nested lines numbered "1." then "a.",
+   Journal: one ruled paper page per local day — Habits and Achieved Today
+   as "–" pointer lines (nested lines numbered "1." then "a.",
    moved in and out with Tab / Shift+Tab), then free-form Notes. Every day starts
    blank; nothing carries over. Lines are contenteditable and stored as
    marked-up text (**bold**, __underline__, ~~strike~~). Edits are kept
@@ -46,11 +46,8 @@ interface Line {
 
 interface PageModel {
   habits: Line[];
-  shortTasks: Line[];
-  longTasks: Line[];
+  achieved: Line[];
   notes: string;
-  /** Done tasks waiting to be filed as short or long (server-owned) */
-  unsorted: JournalUnsortedTask[];
 }
 
 type FormatCommand = "bold" | "underline" | "strikeThrough";
@@ -76,18 +73,15 @@ function toModel(page: JournalPage): PageModel {
       : [newLine()];
   return {
     habits: lines(page.habits),
-    shortTasks: lines(page.shortTasks),
-    longTasks: lines(page.longTasks),
+    achieved: lines(page.achieved),
     notes: page.notes,
-    unsorted: page.unsorted ?? [],
   };
 }
 
 function toBody(model: PageModel) {
   return pageBody({
     habits: model.habits.map((l) => joinIndent(l.level, l.text)),
-    shortTasks: model.shortTasks.map((l) => joinIndent(l.level, l.text)),
-    longTasks: model.longTasks.map((l) => joinIndent(l.level, l.text)),
+    achieved: model.achieved.map((l) => joinIndent(l.level, l.text)),
     notes: model.notes,
   });
 }
@@ -241,8 +235,6 @@ interface SheetProps {
   onAddLine?: (sec: JournalSectionKey) => void;
   onNotesChange?: (text: string) => void;
   onTurn?: (days: number) => void;
-  onSort?: (taskId: string, to: journalApi.JournalSortTarget) => void;
-  sorting?: string | null;
 }
 
 function JournalSheet({
@@ -261,8 +253,6 @@ function JournalSheet({
   onAddLine,
   onNotesChange,
   onTurn,
-  onSort,
-  sorting,
 }: SheetProps) {
   const date = dateFromKey(dateKey);
   const weekday = date.toLocaleDateString("en-GB", { weekday: "long" });
@@ -287,62 +277,6 @@ function JournalSheet({
       </header>
 
       <div className="journal-sheet__lines">
-        {page.unsorted.length > 0 && (
-          <section className="journal-tray" aria-label="Done tasks to file">
-            <h3 className="journal-tray__title">
-              Done {stamp === "Today" ? "today" : "this day"} — short or long?
-            </h3>
-            <ul className="journal-tray__list">
-              {page.unsorted.map((t) => {
-                const plain = t.text.replace(/\\(.)/g, "$1");
-                return (
-                  <li key={t.taskId} className="journal-tray__item">
-                    <span className="journal-line__dash journal-tray__check" aria-hidden="true">
-                      ✓
-                    </span>
-                    <span
-                      className="journal-tray__text"
-                      dangerouslySetInnerHTML={{ __html: markupToHtml(t.text) }}
-                    />
-                    <span className="journal-tray__actions">
-                      <button
-                        type="button"
-                        className="journal-tray__btn"
-                        tabIndex={live ? 0 : -1}
-                        disabled={sorting === t.taskId}
-                        aria-label={`File "${plain}" as a short task`}
-                        onClick={() => onSort?.(t.taskId, "shortTasks")}
-                      >
-                        Short
-                      </button>
-                      <button
-                        type="button"
-                        className="journal-tray__btn"
-                        tabIndex={live ? 0 : -1}
-                        disabled={sorting === t.taskId}
-                        aria-label={`File "${plain}" as a long task`}
-                        onClick={() => onSort?.(t.taskId, "longTasks")}
-                      >
-                        Long
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn journal-tray__skip"
-                        tabIndex={live ? 0 : -1}
-                        disabled={sorting === t.taskId}
-                        aria-label={`Leave "${plain}" out of the journal`}
-                        title="Leave it out"
-                        onClick={() => onSort?.(t.taskId, "skip")}
-                      >
-                        <Icon name="x" size={14} />
-                      </button>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
         {JOURNAL_SECTIONS.map((section) => {
           const markers = lineMarkers(page[section.key].map((l) => l.level));
           return (
@@ -584,11 +518,6 @@ export default function JournalPanel() {
   const [page, setPage] = useState<PageModel | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [sortError, setSortError] = useState<string | null>(null);
-  const [sorting, setSorting] = useState<string | null>(null);
-  // Bumped when the page is replaced from the server, so the uncontrolled
-  // line editors remount with the new text.
-  const [revision, setRevision] = useState(0);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [focusId, setFocusId] = useState<string | null>(null);
   const [flip, setFlip] = useState<{ dir: 1 | -1; key: string; page: PageModel } | null>(null);
@@ -772,33 +701,6 @@ export default function JournalPanel() {
   };
 
   const clearFocus = useCallback(() => setFocusId(null), []);
-
-  /* ── Filing done tasks from the tray ── */
-
-  const onSort = async (taskId: string, to: journalApi.JournalSortTarget) => {
-    const key = dateRef.current;
-    setSorting(taskId);
-    setSortError(null);
-    // Let pending writing reach the server first, so the page that comes
-    // back (and replaces the local copy) already has it.
-    flushSave();
-    try {
-      await saveChain.current;
-      const model = toModel(await journalApi.sort(key, taskId, to));
-      if (dateRef.current === key) {
-        pageRef.current = model;
-        cache.current.set(key, model);
-        setPage(model);
-        setRevision((r) => r + 1);
-      } else {
-        cache.current.delete(key);
-      }
-    } catch (err) {
-      setSortError((err as Error).message);
-    } finally {
-      setSorting(null);
-    }
-  };
 
   /* ── Turning pages ── */
 
@@ -1044,20 +946,13 @@ export default function JournalPanel() {
         </div>
       )}
 
-      {sortError && (
-        <div className="alert alert--danger journal-panel__error" role="alert">
-          <Icon name="alert" />
-          <span>Couldn't file that task: {sortError}</span>
-        </div>
-      )}
-
       {!page && !loadError && <p className="empty-message">Opening your journal…</p>}
 
       {page && (
         <div className="journal-book-wrap">
           <div className="journal-book" onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
             <JournalSheet
-              key={`${dateKey}#${revision}`}
+              key={dateKey}
               dateKey={dateKey}
               todayKey={todayKey}
               page={page}
@@ -1073,8 +968,6 @@ export default function JournalPanel() {
               onAddLine={onAddLine}
               onNotesChange={onNotesChange}
               onTurn={turn}
-              onSort={onSort}
-              sorting={sorting}
             />
             {flip && (
               <div

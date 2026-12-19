@@ -80,7 +80,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   - **By Date** — undone tasks grouped by calendar date under Today, Overdue
     and Upcoming labels (today first, then past dates, then future dates,
     with dividers between the sections); each task is tagged with its header
-  - **Journal** — one paper page per day for habits, tasks and notes (see below)
+  - **Journal** — one paper page per day for habits, achievements and notes (see below)
   - **Insights** — habit stats and the AI coach (see below)
   - **Events** — manage reusable task bundles (see below)
   - **Life Events** — annual dates the cron adds to the todo (see below)
@@ -196,8 +196,8 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   completed step (its date is kept for the record)
 - **Journal view** — one ruled paper page per local day, with the date top
   right ("Today" / "Yesterday" stamped beside it) and "Day N · Week N" top
-  left. Four sections: **Habits**, **Short tasks** and **Long tasks** — each
-  line a "–" pointer in the red margin — then free-form **Notes**. Every page
+  left. Three sections: **Habits** and **Achieved Today** — each line a "–"
+  pointer in the red margin — then free-form **Notes**. Every page
   starts blank; nothing carries over from the day before. Click a line and
   type; Enter adds the next pointer, Backspace on an empty one removes it,
   and each section has a "+ Add …" row. **Lines nest like a book's outline**:
@@ -214,9 +214,8 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   corners, ← / → or a swipe — the leaf turns like a book (skipped with reduced
   motion); "Today" jumps back and the calendar marks the days you've written on.
   **Tasks you tick done land in that day's page**: repeating tasks and Goal
-  habits are added to Habits as ordinary lines; anything else waits at the top
-  of the page under "Done today — short or long?" with Short / Long / leave-out
-  buttons. Every tick sends the local day (`journalDate`, added in
+  habits are added to Habits as ordinary lines; anything else goes straight
+  to Achieved Today (no sorting step). Every tick sends the local day (`journalDate`, added in
   `src/api/tasks.ts`), and un-ticking a task leaves its line alone
 - **Affirmations view** — a flat list of short lines the user reads daily
   (e.g. "Thank you blessing"), sorted by creation time. Add, edit, and delete

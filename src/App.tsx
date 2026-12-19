@@ -114,7 +114,7 @@ const NAV_GROUPS: { label: string | null; items: PanelNavItem[] }[] = [
         label: "Journal",
         noun: "journal",
         icon: "journal",
-        description: "One page a day: habits, short tasks, long tasks and notes.",
+        description: "One page a day: habits, what you achieved and notes.",
       },
       {
         key: "insights",

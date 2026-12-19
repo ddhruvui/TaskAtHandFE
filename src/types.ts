@@ -137,21 +137,13 @@ export interface Affirmation {
  * (`**bold**`, `__underline__`, `~~strike~~`) — see src/utils/journalMarkup.ts.
  * A day nothing was written on comes back with `_id: null`.
  */
-/** A task ticked done that isn't a habit, waiting to be filed. */
-export interface JournalUnsortedTask {
-  taskId: string;
-  text: string; // marked-up line (marker characters in the name are escaped)
-}
-
 export interface JournalPage {
   _id: string | null; // MongoDB ObjectId, null for a blank day
   date: string; // "YYYY-MM-DD", the user's local day
   habits: string[];
-  shortTasks: string[];
-  longTasks: string[];
+  /** "Achieved Today" lines — tasks ticked done (other than habits) land here */
+  achieved: string[];
   notes: string; // may contain "\n"
-  /** Done tasks captured on this day that wait to be filed as short or long */
-  unsorted: JournalUnsortedTask[];
   /** Tasks already captured on this day (a re-tick adds nothing) */
   capturedTaskIds: string[];
   createdAt: string | null;

@@ -11,7 +11,7 @@
 import type { JournalPage } from "../types";
 import { isBlankMarkup } from "./journalMarkup";
 
-export type JournalSectionKey = "habits" | "shortTasks" | "longTasks";
+export type JournalSectionKey = "habits" | "achieved";
 
 export const JOURNAL_SECTIONS: {
   key: JournalSectionKey;
@@ -20,8 +20,7 @@ export const JOURNAL_SECTIONS: {
   addLabel: string;
 }[] = [
   { key: "habits", title: "Habits", placeholder: "e.g. Dhun - 100ct", addLabel: "Add a habit" },
-  { key: "shortTasks", title: "Short tasks", placeholder: "Something small for today", addLabel: "Add a short task" },
-  { key: "longTasks", title: "Long tasks", placeholder: "A bigger thing you're working on", addLabel: "Add a long task" },
+  { key: "achieved", title: "Achieved Today", placeholder: "Something you got done", addLabel: "Add an achievement" },
 ];
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -81,8 +80,7 @@ export function pageBody(page: Pick<JournalPage, JournalSectionKey | "notes">) {
   const lines = (list: string[]) => list.filter((l) => !isBlankMarkup(l));
   return {
     habits: lines(page.habits),
-    shortTasks: lines(page.shortTasks),
-    longTasks: lines(page.longTasks),
+    achieved: lines(page.achieved),
     notes: isBlankMarkup(page.notes) ? "" : page.notes,
   };
 }
@@ -90,7 +88,7 @@ export function pageBody(page: Pick<JournalPage, JournalSectionKey | "notes">) {
 /** True when a page has nothing written on it. */
 export function isPageEmpty(page: Pick<JournalPage, JournalSectionKey | "notes">): boolean {
   const b = pageBody(page);
-  return !b.habits.length && !b.shortTasks.length && !b.longTasks.length && !b.notes;
+  return !b.habits.length && !b.achieved.length && !b.notes;
 }
 
 /* ── Nesting ─────────────────────────────────────────────────────────── */

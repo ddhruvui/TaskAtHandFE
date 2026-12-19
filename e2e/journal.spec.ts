@@ -1,6 +1,6 @@
 /**
- * E2E tests for the Journal view (one paper page per day: habits, short
- * tasks, long tasks and notes, with bold / underline / strikethrough)
+ * E2E tests for the Journal view (one paper page per day: habits, achieved
+ * today and notes, with bold / underline / strikethrough)
  */
 
 import { test, expect, type Page } from "@playwright/test";
@@ -88,11 +88,10 @@ test.describe("Journal - Page", () => {
     await expect(liveSheet(page).locator(".journal-sheet__stamp")).toHaveText("Today");
     await expect(liveSheet(page).locator(".journal-section__title")).toHaveText([
       "Habits",
-      "Short tasks",
-      "Long tasks",
+      "Achieved Today",
       "Notes",
     ]);
-    for (const section of ["Habits", "Short tasks", "Long tasks"]) {
+    for (const section of ["Habits", "Achieved Today"]) {
       await expect(line(page, section, 1)).toHaveText("");
     }
     await expect(liveSheet(page).locator(".journal-line__dash").first()).toHaveText("–");
@@ -101,12 +100,12 @@ test.describe("Journal - Page", () => {
   test("should show a stored page with its formatting", async ({ page }) => {
     await saveJournalPage(dateKey(0), {
       habits: ["**Dhun** - 100ct"],
-      longTasks: ["__Tax__ documents"],
+      achieved: ["__Tax__ documents"],
       notes: "Quiet day.\n~~Gym~~ tomorrow",
     });
     await openJournal(page);
     await expect(line(page, "Habits", 1).locator("b")).toHaveText("Dhun");
-    await expect(line(page, "Long tasks", 1).locator("u")).toHaveText("Tax");
+    await expect(line(page, "Achieved Today", 1).locator("u")).toHaveText("Tax");
     await expect(page.getByRole("textbox", { name: "Notes" }).locator("s")).toHaveText("Gym");
   });
 });
@@ -119,14 +118,14 @@ test.describe("Journal - Writing", () => {
     await page.keyboard.press("Enter");
     await expect(line(page, "Habits", 2)).toBeFocused();
     await page.keyboard.type("Morning walk");
-    await line(page, "Short tasks", 1).click();
+    await line(page, "Achieved Today", 1).click();
     await page.keyboard.type("Call the bank");
 
     await expectSaved(
       dateKey(0),
       (p) =>
         JSON.stringify(p.habits) === JSON.stringify(["Dhun - 100ct", "Morning walk"]) &&
-        JSON.stringify(p.shortTasks) === JSON.stringify(["Call the bank"]),
+        JSON.stringify(p.achieved) === JSON.stringify(["Call the bank"]),
     );
   });
 
@@ -161,19 +160,19 @@ test.describe("Journal - Writing", () => {
   });
 
   test("should add a line from the section's add row", async ({ page }) => {
-    await saveJournalPage(dateKey(0), { longTasks: ["Tax"] });
+    await saveJournalPage(dateKey(0), { achieved: ["Tax"] });
     await openJournal(page);
-    await page.getByRole("button", { name: "+ Add a long task" }).click();
-    await expect(line(page, "Long tasks", 2)).toBeFocused();
+    await page.getByRole("button", { name: "+ Add an achievement" }).click();
+    await expect(line(page, "Achieved Today", 2)).toBeFocused();
     await page.keyboard.type("Garage");
-    await expectSaved(dateKey(0), (p) => JSON.stringify(p.longTasks) === JSON.stringify(["Tax", "Garage"]));
+    await expectSaved(dateKey(0), (p) => JSON.stringify(p.achieved) === JSON.stringify(["Tax", "Garage"]));
   });
 
   test("should delete the stored page when everything is cleared", async ({ page }) => {
-    await saveJournalPage(dateKey(0), { shortTasks: ["Call"] });
+    await saveJournalPage(dateKey(0), { achieved: ["Call"] });
     await openJournal(page);
-    await line(page, "Short tasks", 1).hover();
-    await page.getByRole("button", { name: "Delete short tasks line 1" }).click();
+    await line(page, "Achieved Today", 1).hover();
+    await page.getByRole("button", { name: "Delete achieved today line 1" }).click();
     await expectSaved(dateKey(0), (p) => p._id === null);
   });
 });
@@ -188,17 +187,17 @@ test.describe("Journal - Nesting", () => {
 
   test("should show stored nested lines as 1. and a. under their pointer", async ({ page }) => {
     await saveJournalPage(dateKey(0), {
-      shortTasks: ["Project", "\tWeb", "\t\tDates", "\t\tCopy", "\tPhone", "Other", "\tSheet"],
+      achieved: ["Project", "\tWeb", "\t\tDates", "\t\tCopy", "\tPhone", "Other", "\tSheet"],
     });
     await openJournal(page);
-    await expect(line(page, "Short tasks", 7)).toHaveText("Sheet");
-    await expect.poll(() => markers(page, "shortTasks")).toEqual(["–", "1.", "a.", "b.", "2.", "–", "1."]);
-    await expect(line(page, "Short tasks", 3)).toHaveAccessibleName("Short tasks line 3, point a.");
+    await expect(line(page, "Achieved Today", 7)).toHaveText("Sheet");
+    await expect.poll(() => markers(page, "achieved")).toEqual(["–", "1.", "a.", "b.", "2.", "–", "1."]);
+    await expect(line(page, "Achieved Today", 3)).toHaveAccessibleName("Achieved Today line 3, point a.");
   });
 
   test("should move a line in with Tab and out with Shift+Tab", async ({ page }) => {
     await openJournal(page);
-    await line(page, "Short tasks", 1).click();
+    await line(page, "Achieved Today", 1).click();
     await page.keyboard.type("Task At Hand");
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
@@ -209,11 +208,11 @@ test.describe("Journal - Nesting", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.type("Phone");
-    await expect(line(page, "Short tasks", 4)).toBeFocused();
-    await expect.poll(() => markers(page, "shortTasks")).toEqual(["–", "1.", "a.", "2."]);
+    await expect(line(page, "Achieved Today", 4)).toBeFocused();
+    await expect.poll(() => markers(page, "achieved")).toEqual(["–", "1.", "a.", "2."]);
     await expectSaved(
       dateKey(0),
-      (p) => JSON.stringify(p.shortTasks) === JSON.stringify(["Task At Hand", "\tWeb", "\t\tDates", "\tPhone"]),
+      (p) => JSON.stringify(p.achieved) === JSON.stringify(["Task At Hand", "\tWeb", "\t\tDates", "\tPhone"]),
     );
   });
 
@@ -230,14 +229,14 @@ test.describe("Journal - Nesting", () => {
   });
 
   test("should move the focused line from the toolbar buttons", async ({ page }) => {
-    await saveJournalPage(dateKey(0), { longTasks: ["Tax", "Forms"] });
+    await saveJournalPage(dateKey(0), { achieved: ["Tax", "Forms"] });
     await openJournal(page);
-    await line(page, "Long tasks", 2).click();
+    await line(page, "Achieved Today", 2).click();
     await page.getByRole("button", { name: "Move line in" }).click();
-    await expect(line(page, "Long tasks", 2)).toBeFocused();
-    await expect.poll(() => markers(page, "longTasks")).toEqual(["–", "1."]);
+    await expect(line(page, "Achieved Today", 2)).toBeFocused();
+    await expect.poll(() => markers(page, "achieved")).toEqual(["–", "1."]);
     await page.getByRole("button", { name: "Move line out" }).click();
-    await expect.poll(() => markers(page, "longTasks")).toEqual(["–", "–"]);
+    await expect.poll(() => markers(page, "achieved")).toEqual(["–", "–"]);
   });
 
   test("should move an empty nested line out before Backspace removes it", async ({ page }) => {
@@ -277,21 +276,21 @@ test.describe("Journal - Formatting", () => {
   });
 
   test("should show a format bubble over a selection", async ({ page }) => {
-    await saveJournalPage(dateKey(0), { shortTasks: ["Book dentist"] });
+    await saveJournalPage(dateKey(0), { achieved: ["Book dentist"] });
     await openJournal(page);
-    await selectText(page, "Short tasks line 1", 0, 4);
+    await selectText(page, "Achieved Today line 1", 0, 4);
     const bubble = page.getByRole("toolbar", { name: "Format selection" });
     await expect(bubble).toBeVisible();
     await bubble.getByRole("button", { name: "Strikethrough" }).click();
-    await expectSaved(dateKey(0), (p) => JSON.stringify(p.shortTasks) === JSON.stringify(["~~Book~~ dentist"]));
+    await expectSaved(dateKey(0), (p) => JSON.stringify(p.achieved) === JSON.stringify(["~~Book~~ dentist"]));
   });
 
   test("should apply strikethrough with Cmd/Ctrl+Shift+X", async ({ page }) => {
-    await saveJournalPage(dateKey(0), { longTasks: ["Garage"] });
+    await saveJournalPage(dateKey(0), { achieved: ["Garage"] });
     await openJournal(page);
-    await selectText(page, "Long tasks line 1", 0, 6);
+    await selectText(page, "Achieved Today line 1", 0, 6);
     await page.keyboard.press("ControlOrMeta+Shift+X");
-    await expectSaved(dateKey(0), (p) => JSON.stringify(p.longTasks) === JSON.stringify(["~~Garage~~"]));
+    await expectSaved(dateKey(0), (p) => JSON.stringify(p.achieved) === JSON.stringify(["~~Garage~~"]));
   });
 });
 
@@ -316,13 +315,13 @@ test.describe("Journal - Pages", () => {
   });
 
   test("should start every day blank (nothing carries over)", async ({ page }) => {
-    await saveJournalPage(dateKey(-1), { habits: ["Walk"], longTasks: ["Tax"] });
+    await saveJournalPage(dateKey(-1), { habits: ["Walk"], achieved: ["Tax"] });
     await openJournal(page);
     await expect(line(page, "Habits", 1)).toHaveText("");
-    await expect(line(page, "Long tasks", 1)).toHaveText("");
+    await expect(line(page, "Achieved Today", 1)).toHaveText("");
     await page.getByRole("button", { name: "Previous day" }).first().click();
     await expect(line(page, "Habits", 1)).toHaveText("Walk");
-    await expect(line(page, "Long tasks", 1)).toHaveText("Tax");
+    await expect(line(page, "Achieved Today", 1)).toHaveText("Tax");
   });
 
   test("should turn pages with the arrow keys when not typing", async ({ page }) => {
@@ -366,13 +365,13 @@ test.describe("Journal - Pages", () => {
 
   test("should persist across a reload", async ({ page }) => {
     await openJournal(page);
-    await line(page, "Short tasks", 1).click();
+    await line(page, "Achieved Today", 1).click();
     await page.keyboard.type("Pay bill");
-    await expectSaved(dateKey(0), (p) => JSON.stringify(p.shortTasks) === JSON.stringify(["Pay bill"]));
+    await expectSaved(dateKey(0), (p) => JSON.stringify(p.achieved) === JSON.stringify(["Pay bill"]));
     await page.reload();
     await waitForPageLoad(page);
     await openJournal(page);
-    await expect(line(page, "Short tasks", 1)).toHaveText("Pay bill");
+    await expect(line(page, "Achieved Today", 1)).toHaveText("Pay bill");
   });
 });
 
@@ -387,69 +386,40 @@ test.describe("Journal - Done tasks", () => {
     await page.reload();
     await waitForPageLoad(page);
     await toggleTaskDone(page, "Dhun - 100ct");
-    await expectSaved(dateKey(0), (p) => JSON.stringify(p.habits) === JSON.stringify(["Dhun - 100ct"]));
+    await expectSaved(
+      dateKey(0),
+      (p) =>
+        JSON.stringify(p.habits) === JSON.stringify(["Dhun - 100ct"]) &&
+        JSON.stringify(p.achieved) === JSON.stringify([]),
+    );
 
     await openJournal(page);
     await expect(line(page, "Habits", 1)).toHaveText("Dhun - 100ct");
-    await expect(page.locator(".journal-tray")).toHaveCount(0);
+    await expect(line(page, "Achieved Today", 1)).toHaveText("");
   });
 
-  test("should ask short or long for other tasks ticked done", async ({ page }) => {
+  test("should add a one-time task ticked done to Achieved Today", async ({ page }) => {
+    await saveJournalPage(dateKey(0), { achieved: ["Groceries"] });
     const header = await createHeader("Home");
     await createTask({ name: "Call the bank", headerId: header._id, ecd: { type: "date", value: dateKey(0) } });
     await createTask({ name: "Finish tax documents", headerId: header._id });
     await page.reload();
     await waitForPageLoad(page);
     await toggleTaskDone(page, "Call the bank");
-    await expectSaved(dateKey(0), (p) => (p.unsorted as unknown[]).length === 1);
+    await expectSaved(dateKey(0), (p) => (p.achieved as unknown[]).length === 2);
     await toggleTaskDone(page, "Finish tax documents");
-    await expectSaved(dateKey(0), (p) => (p.unsorted as unknown[]).length === 2);
-
-    await openJournal(page);
-    const tray = page.getByRole("region", { name: "Done tasks to file" });
-    await expect(tray.locator(".journal-tray__title")).toHaveText("Done today — short or long?");
-    await expect(tray.locator(".journal-tray__text")).toHaveText(["Call the bank", "Finish tax documents"]);
-
-    await page.getByRole("button", { name: 'File "Call the bank" as a short task' }).click();
-    await expect(line(page, "Short tasks", 1)).toHaveText("Call the bank");
-    await page.getByRole("button", { name: 'File "Finish tax documents" as a long task' }).click();
-    await expect(line(page, "Long tasks", 1)).toHaveText("Finish tax documents");
-    await expect(page.locator(".journal-tray")).toHaveCount(0);
     await expectSaved(
       dateKey(0),
       (p) =>
-        JSON.stringify(p.shortTasks) === JSON.stringify(["Call the bank"]) &&
-        JSON.stringify(p.longTasks) === JSON.stringify(["Finish tax documents"]),
+        JSON.stringify(p.achieved) ===
+          JSON.stringify(["Groceries", "Call the bank", "Finish tax documents"]) &&
+        JSON.stringify(p.habits) === JSON.stringify([]),
     );
-  });
-
-  test("should leave a done task out when skipped", async ({ page }) => {
-    const header = await createHeader("Home");
-    await createTask({ name: "Water plants", headerId: header._id });
-    await page.reload();
-    await waitForPageLoad(page);
-    await toggleTaskDone(page, "Water plants");
-    await expectSaved(dateKey(0), (p) => (p.unsorted as unknown[]).length === 1);
 
     await openJournal(page);
-    await page.getByRole("button", { name: 'Leave "Water plants" out of the journal' }).click();
-    await expect(page.locator(".journal-tray")).toHaveCount(0);
-    await expectSaved(dateKey(0), (p) => p._id === null);
-  });
-
-  test("should keep lines written while a done task is filed", async ({ page }) => {
-    const header = await createHeader("Home");
-    await createTask({ name: "Call the bank", headerId: header._id });
-    await page.reload();
-    await waitForPageLoad(page);
-    await toggleTaskDone(page, "Call the bank");
-    await expectSaved(dateKey(0), (p) => (p.unsorted as unknown[]).length === 1);
-
-    await openJournal(page);
-    await line(page, "Short tasks", 1).click();
-    await page.keyboard.type("Groceries");
-    await page.getByRole("button", { name: 'File "Call the bank" as a short task' }).click();
-    await expect(line(page, "Short tasks", 1)).toHaveText("Groceries");
-    await expect(line(page, "Short tasks", 2)).toHaveText("Call the bank");
+    await expect(line(page, "Achieved Today", 1)).toHaveText("Groceries");
+    await expect(line(page, "Achieved Today", 2)).toHaveText("Call the bank");
+    await expect(line(page, "Achieved Today", 3)).toHaveText("Finish tax documents");
+    await expect(page.getByText("short or long", { exact: false })).toHaveCount(0);
   });
 });
