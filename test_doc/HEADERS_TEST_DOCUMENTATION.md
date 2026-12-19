@@ -108,7 +108,7 @@ These tests verify that headers display correctly and show appropriate informati
 
 ---
 
-### 3. Headers - Collapse (2 tests)
+### 3. Headers - Collapse (3 tests)
 
 These tests verify that a header's section folds away like an Events card, and that every header starts open.
 
@@ -128,6 +128,12 @@ These tests verify that a header's section folds away like an Events card, and t
 - **Expected Output**:
   - After the first click: `aria-expanded="false"` and named "Expand Work", the section has `readme-section--collapsed`, Work's tasks (open and done) are hidden, the preview line reads "Write report · Plan sprint", the count still reads 2, "Add task to Work" is still visible, and Home's task stays visible
   - After the second click: expanded again, the tasks are visible and the preview is gone
+
+#### Test: "should fold a header from a click on its name only"
+
+- **Description**: The header's name folds it like the chevron; the count beside it doesn't
+- **Steps**: Click the "Work" name, then its count badge, then the name again
+- **Expected Output**: After the first click the chevron reads `aria-expanded="false"`, the task is hidden and the heading text is still exactly "Work"; clicking the count changes nothing; the second name click opens it again
 
 ---
 
@@ -283,10 +289,10 @@ This test verifies the app handles connection problems gracefully.
 
 ## Summary
 
-These 27 tests comprehensively verify that:
+These 28 tests comprehensively verify that:
 
 1. ✅ Headers can be created with proper validation
-2. ✅ Headers display correctly with appropriate empty states, all open by default, and each collapses to a one-line preview of its open tasks from its heading
+2. ✅ Headers display correctly with appropriate empty states, all open by default, and each collapses to a one-line preview of its open tasks from its heading chevron or a click on its name
 3. ✅ Headers can be renamed, and reordered by dragging their grip (or with the keyboard on it) — one save per drop
 4. ✅ Headers can be safely deleted with confirmation
 5. ✅ The UI handles errors gracefully when the backend is unavailable

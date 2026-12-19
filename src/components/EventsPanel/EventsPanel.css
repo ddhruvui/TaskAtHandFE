@@ -1,14 +1,16 @@
 /* ═══════════════════════════════════════════════════════════════════════
    Events view — one section card per event, as an accordion.
 
-   Head:  [⋮⋮ grip] [name  2 tasks ] [✎ 🗑] [+ Add to todo] [› chevron]
+   Head:  [⋮⋮ grip] [☐ all] [name  2 ] [✎ 🗑] [+] [› chevron]
           [preview when collapsed ]
-   Rows:  [① ] [task name                     ] [+ Add]
+          (the "+" adds the ticked rows; disabled until one is)
+   Rows:  [⋮⋮] [☐] [task name                                      ]
 
-   Card, buttons, icon buttons and alerts come from styles/ui.css
-   (.readme-section, .btn, .icon-btn, .alert); this file only lays out what
-   is specific to the accordion. Edit/delete and the per-task "Add" stay
-   quiet until hovered or focused on pointer devices, like TaskCard.
+   Card, buttons, icon buttons, the count badge and alerts come from
+   styles/ui.css (.readme-section, .btn, .readme-heading__add-btn,
+   .readme-heading__count, .alert); this file only lays out what is specific
+   to the accordion. Edit/delete stay quiet until hovered or focused on
+   pointer devices, like a Tasks header; the "+" is always on.
    ═══════════════════════════════════════════════════════════════════════ */
 
 .events-panel {
@@ -129,12 +131,10 @@
   white-space: nowrap;
 }
 
+/* Count badge: .readme-heading__count, as on a Tasks header */
 .events-panel__event-count {
   flex-shrink: 0;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text-subtle);
-  font-variant-numeric: tabular-nums;
+  margin-left: 0;
   white-space: nowrap;
 }
 
@@ -147,7 +147,7 @@
   white-space: nowrap;
 }
 
-/* ── Head actions: edit/delete quiet until hover, "Add to todo" always on ── */
+/* ── Head actions: edit/delete quiet until hover, "+" always on ── */
 .events-panel__event-actions {
   flex-shrink: 0;
   display: flex;
@@ -162,11 +162,17 @@
   transition: opacity var(--duration-fast) var(--ease);
 }
 
-.events-panel__schedule-btn .ui-icon {
-  margin-left: -2px;
+/* The "+" reads as the event's main action, like Add task on a header */
+.readme-heading__add-btn.events-panel__schedule-btn {
+  color: var(--accent-text);
 }
 
-/* ── Expanded task list ── */
+.readme-heading__add-btn.events-panel__schedule-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* ── Task rows ── */
 .events-panel__task-list {
   list-style: none;
   margin: 0;
@@ -182,10 +188,12 @@
   min-height: 44px;
   padding: 7px 10px 7px 4px; /* the grip takes the left inset */
   border-top: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none; /* press-and-drag paints rows, never text */
   transition: background var(--duration-fast) var(--ease);
 }
 
-/* The grip sits a little closer to the number than the row gap */
+/* The grip sits a little closer to the checkbox than the row gap */
 .events-panel__task-grip {
   margin-right: -6px;
 }
@@ -199,20 +207,49 @@
   background: var(--surface-hover);
 }
 
-/* Step number in the checkbox column, so rows line up with the todo's */
-.events-panel__task-num {
+.events-panel__task-row--selected,
+.events-panel__task-row--selected:hover {
+  background: var(--accent-soft);
+}
+
+/* Square checkbox in the todo's checkbox column — a pick, not a done ring */
+.events-panel__checkbox {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--border);
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--text-on-accent);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease);
+}
+
+.events-panel__checkbox:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.events-panel__checkbox--checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.events-panel__checkbox:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* The heading's select-all: the name keeps its own small inset after it */
+.events-panel__select-all {
+  margin-left: 2px;
 }
 
 .events-panel__task-name {
@@ -225,33 +262,15 @@
   overflow-wrap: anywhere;
 }
 
-.btn.events-panel__task-add-btn {
-  flex-shrink: 0;
-  gap: 4px;
-  margin: -4px 0;
-  transition:
-    opacity var(--duration-fast) var(--ease),
-    background var(--duration-fast) var(--ease),
-    color var(--duration-fast) var(--ease);
-}
-
-.btn.events-panel__task-add-btn:hover:not(:disabled) {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
 /* Secondary actions reveal on hover/focus where hover exists; touch screens
    always show them. */
 @media (hover: hover) {
-  .events-panel__event-tools,
-  .events-panel__task-add-btn {
+  .events-panel__event-tools {
     opacity: 0;
   }
 
   .events-panel__event-head:hover .events-panel__event-tools,
-  .events-panel__event-head:focus-within .events-panel__event-tools,
-  .events-panel__task-row:hover .events-panel__task-add-btn,
-  .events-panel__task-row:focus-within .events-panel__task-add-btn {
+  .events-panel__event-head:focus-within .events-panel__event-tools {
     opacity: 1;
   }
 }

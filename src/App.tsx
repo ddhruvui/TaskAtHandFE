@@ -781,7 +781,15 @@ function App() {
                 <Icon name="grip-vertical" size={16} />
               </button>
               <div className="readme-heading__title">
-                <h2 className="readme-heading__text">{header.name}</h2>
+                {/* A click on the name folds the section too (the chevron
+                    stays the keyboard / screen-reader control) */}
+                <h2
+                  className="readme-heading__text readme-heading__name-toggle"
+                  onClick={() => headerSections.toggle(header._id)}
+                  title={open ? "Collapse" : "Expand"}
+                >
+                  {header.name}
+                </h2>
                 <span
                   className="readme-heading__count"
                   title={`${openInHeader} open`}
@@ -936,7 +944,13 @@ function App() {
               >
                 <div className="readme-heading">
                   <div className="readme-heading__title">
-                    <h2 className="readme-heading__text">{group.label}</h2>
+                    <h2
+                      className="readme-heading__text readme-heading__name-toggle"
+                      onClick={() => dateSections.toggle(group.key)}
+                      title={open ? "Collapse" : "Expand"}
+                    >
+                      {group.label}
+                    </h2>
                     <span className="readme-heading__count">
                       {group.tasks.length}
                     </span>

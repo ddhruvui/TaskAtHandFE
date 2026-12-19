@@ -2,7 +2,8 @@
    Shell, title, segmented control, buttons and labels come from the shared
    primitives (Modal + .ui-modal*, .segmented, .btn, .field__label in
    styles/ui.css); the calendar is EcdCalendar as-is. This file only lays
-   out the date shortcuts and the task checklist. */
+   out the date shortcuts and the one-line summary of the ticked tasks
+   (they are picked in the Events view; the dialog only asks for a date). */
 
 .schedule-modal {
   width: min(460px, 100%);
@@ -47,98 +48,15 @@
   color: var(--accent-text);
 }
 
-/* ── Task checklist ── */
-.schedule-modal__tasks-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 28px;
-}
-
-.btn.schedule-modal__toggle-all {
-  margin-right: -6px;
-  color: var(--accent-text);
-}
-
-.btn.schedule-modal__toggle-all:hover:not(:disabled) {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.schedule-modal__task-list {
-  list-style: none;
+/* ── The ticked tasks, one quiet line under the calendar ── */
+.schedule-modal__summary {
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
   overflow: hidden;
-}
-
-.schedule-modal__task-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 6px 12px;
-  border-top: 1px solid var(--border);
-  transition: background var(--duration-fast) var(--ease);
-}
-
-.schedule-modal__task-row:first-child {
-  border-top: 0;
-}
-
-.schedule-modal__task-row:hover {
-  background: var(--surface-hover);
-}
-
-/* Square checkbox — a choice for this dialog, not a done ring */
-.schedule-modal__checkbox {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 1.5px solid var(--border-strong);
-  border-radius: var(--radius-xs);
-  background: var(--surface);
-  color: var(--text-on-accent);
-  cursor: pointer;
-  transition:
-    background var(--duration-fast) var(--ease),
-    border-color var(--duration-fast) var(--ease),
-    box-shadow var(--duration-fast) var(--ease);
-}
-
-.schedule-modal__checkbox:hover {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.schedule-modal__checkbox--checked {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.schedule-modal__task-name {
-  flex: 1;
-  min-width: 0;
-  font-weight: 500;
-  color: var(--text);
-  cursor: pointer;
-  user-select: none;
-  overflow-wrap: anywhere;
-  transition: color var(--duration-fast) var(--ease);
-}
-
-.schedule-modal__task-name--unselected {
-  font-weight: 400;
-  color: var(--text-subtle);
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--text-subtle), transparent 40%);
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }

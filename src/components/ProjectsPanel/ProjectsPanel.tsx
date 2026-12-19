@@ -485,7 +485,15 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
               {/* Progress stays outside the <h2> — e2e reads the heading
                   text as exactly the project name. */}
               <div className="readme-heading__title">
-                <h2 className="readme-heading__text">{project.name}</h2>
+                {/* A click on the name folds the project too (the chevron
+                    stays the keyboard / screen-reader control) */}
+                <h2
+                  className="readme-heading__text readme-heading__name-toggle"
+                  onClick={() => sections.toggle(project._id)}
+                  title={sections.isOpen(project._id) ? "Collapse" : "Expand"}
+                >
+                  {project.name}
+                </h2>
                 {project.tasks.length > 0 && (
                   <span
                     className="readme-heading__count projects-panel__progress"

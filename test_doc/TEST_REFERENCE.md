@@ -380,6 +380,31 @@ Validates the life event↔todo sync helpers (mocks `lifeEventsApi.getAll` / `li
 | keeps the done state as-is when unlinking | Deleting the task isn't completing it — `done` untouched |
 | skips the fetch entirely for an empty id list | Early return — no API calls |
 
+### `src/utils/dragSelect.test.ts`
+
+Validates the press-and-drag selection arithmetic behind the Events task list:
+
+| Test | What it checks |
+| --- | --- |
+| ticks every row from the anchor down to the pointer | `paintRange` sets the inclusive range |
+| works upward too | Range is the same when dragging up |
+| unticks the range when the drag started on a ticked row | `checked: false` clears the range |
+| restores rows outside the range from the base when dragging back | Rows left behind return to their pre-drag state |
+| never mutates the base | Returns a new set |
+| selects every row when some are missing | `toggleAll` → all indices |
+| clears the selection when every row is already in | `toggleAll` → empty |
+
+### `src/hooks/useDragSelect.test.tsx`
+
+Validates the checkbox-row hook (`elementFromPoint` stubbed, since jsdom has no layout):
+
+| Test | What it checks |
+| --- | --- |
+| toggles one row on click (keyboard / touch path) | A click with no press toggles once, twice untoggles |
+| paints every row the mouse passes over while pressed | Press + move paints the range, moving back unpaints, the trailing click doesn't undo, moves after release do nothing |
+| unticks when the press starts on a ticked row | Drag mode follows the pressed row |
+| leaves the grip to reorder and touch to scroll | Presses on `[data-reorder-handle]` and touch presses don't select |
+
 ### `src/hooks/useTheme.test.ts`
 
 Validates the colour-theme preference (follow the OS, or pin light/dark via `<html data-theme>`, persisted in `localStorage["tah-theme"]`):

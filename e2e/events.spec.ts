@@ -23,6 +23,19 @@ async function openEventsView(page: Page) {
   await expect(page.getByText("Loading events…")).not.toBeVisible();
 }
 
+/** Ticks every task of the event from its heading's select-all checkbox,
+    then opens the date dialog with the heading's "+". */
+async function addAllToTodo(page: Page, eventName: string) {
+  await page
+    .getByRole("checkbox", { name: `Select all tasks in ${eventName}` })
+    .click();
+  await page.getByRole("button", { name: `Add ${eventName} to todo` }).click();
+}
+
+/** The task rows' checkboxes (the heading's select-all is a "Select …" too). */
+const taskBoxes = (page: Page) =>
+  page.locator(".events-panel__task-row").getByRole("checkbox");
+
 test.beforeEach(async ({ page }) => {
   await cleanDatabase();
   await cleanEvents();
@@ -199,7 +212,29 @@ test.describe("Events - Delete", () => {
 });
 
 test.describe("Events - Add to todo", () => {
-  test("should open the schedule modal with all tasks preselected", async ({
+  test("should keep the + disabled until a task is ticked", async ({
+    page,
+  }) => {
+    await createEvent("Burger Night", ["Procure onion", "Procure bun"]);
+    await openEventsView(page);
+
+    // No per-task Add, no "Add N to todo", no "N selected" — just checkboxes
+    await expect(
+      page.getByRole("button", { name: 'Add "Procure onion" to todo' }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Add \d+ to todo/ })).toHaveCount(0);
+    await expect(taskBoxes(page)).toHaveCount(2);
+
+    const add = page.getByRole("button", { name: "Add Burger Night to todo" });
+    await expect(add).toBeDisabled();
+    await page.getByRole("checkbox", { name: "Select Procure bun" }).click();
+    await expect(add).toBeEnabled();
+    await expect(page.getByText(/\d selected/)).toHaveCount(0);
+    await page.getByRole("checkbox", { name: "Select Procure bun" }).click();
+    await expect(add).toBeDisabled();
+  });
+
+  test("should ask only for the date, listing nothing to tick", async ({
     page,
   }) => {
     await createEvent("Burger Night", [
@@ -208,18 +243,21 @@ test.describe("Events - Add to todo", () => {
       "Procure patty",
     ]);
     await openEventsView(page);
-
+    await page.getByRole("checkbox", { name: "Select Procure onion" }).click();
+    await page.getByRole("checkbox", { name: "Select Procure patty" }).click();
     await page
       .getByRole("button", { name: "Add Burger Night to todo" })
       .click();
 
-    await expect(page.getByText("Add to todo — Burger Night")).toBeVisible();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Add to todo — Burger Night")).toBeVisible();
+    await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+    await expect(dialog.locator(".schedule-modal__summary")).toHaveText(
+      "Procure onion · Procure patty",
+    );
     await expect(
-      page.getByRole("button", { name: "Add 3 tasks" }),
-    ).toBeVisible();
-    await expect(
-      page.locator(".schedule-modal__checkbox--checked"),
-    ).toHaveCount(3);
+      dialog.getByRole("button", { name: "Add 2 tasks" }),
+    ).toBeEnabled();
   });
 
   test("should add all event tasks under a header named after the event", async ({
@@ -228,9 +266,7 @@ test.describe("Events - Add to todo", () => {
     await createEvent("Burger Night", ["Procure onion", "Procure bun"]);
     await openEventsView(page);
 
-    await page
-      .getByRole("button", { name: "Add Burger Night to todo" })
-      .click();
+    await addAllToTodo(page, "Burger Night");
     await page.getByRole("button", { name: "Add 2 tasks" }).click();
 
     await expect(
@@ -250,74 +286,125 @@ test.describe("Events - Add to todo", () => {
     expect(names).toEqual([withDate("Procure onion"), withDate("Procure bun")]);
   });
 
-  test("should only add the selected tasks", async ({ page }) => {
-    await createEvent("Burger Night", ["Procure onion", "Procure bun"]);
+  test("should add only the ticked tasks", async ({ page }) => {
+    await createEvent("Burger Night", [
+      "Procure onion",
+      "Procure bun",
+      "Grill patties",
+    ]);
     await openEventsView(page);
 
+    await page.getByRole("checkbox", { name: "Select Procure onion" }).click();
+    // Clicking a row's name ticks it too
+    await page
+      .locator(".events-panel__task-row", { hasText: "Grill patties" })
+      .locator(".events-panel__task-name")
+      .click();
     await page
       .getByRole("button", { name: "Add Burger Night to todo" })
       .click();
-    await page.getByRole("button", { name: "Unmark Procure onion" }).click();
-    await page.getByRole("button", { name: "Add 1 task", exact: true }).click();
+    await page.getByRole("button", { name: "Add 2 tasks" }).click();
     // The modal closes only once the tasks have been created
     await expect(
       page.getByText("Add to todo — Burger Night"),
     ).not.toBeVisible();
 
+    // The ticks clear once added, so the + waits again
+    await expect(taskBoxes(page).and(page.locator('[aria-checked="true"]'))).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Add Burger Night to todo" }),
+    ).toBeDisabled();
+
     await page.locator(".events-toggle-btn").click();
     const section = page.locator(".readme-section", {
       hasText: "Burger Night",
     });
-    await expect(section.locator(".task-card")).toHaveCount(1);
+    await expect(section.locator(".task-card")).toHaveCount(2);
     const names = await getTaskNamesInHeader(page, "Burger Night");
-    expect(names).toEqual([withDate("Procure bun")]);
+    expect(names).toEqual([withDate("Procure onion"), withDate("Grill patties")]);
   });
 
-  test("should toggle all tasks with the select all button", async ({
+  test("should tick every task with the heading's select-all checkbox", async ({
     page,
   }) => {
     await createEvent("Burger Night", ["Procure onion", "Procure bun"]);
     await openEventsView(page);
 
-    await page
-      .getByRole("button", { name: "Add Burger Night to todo" })
-      .click();
+    // It sits in the heading, right after the grip, before the name
+    const head = page.locator(".events-panel__event-head");
+    const selectAll = head.getByRole("checkbox", {
+      name: "Select all tasks in Burger Night",
+    });
+    await expect(head.locator(":scope > *").nth(1)).toHaveClass(
+      /events-panel__select-all/,
+    );
+    await expect(page.locator(".events-panel__select-bar")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Unselect all" }).click();
+    await expect(selectAll).toHaveAttribute("aria-checked", "false");
+    await selectAll.click();
     await expect(
-      page.getByRole("button", { name: "Add 0 tasks" }),
-    ).toBeDisabled();
+      taskBoxes(page).and(page.locator('[aria-checked="true"]')),
+    ).toHaveCount(2);
+    await expect(selectAll).toHaveAttribute("aria-checked", "true");
 
-    await page.getByRole("button", { name: "Select all" }).click();
+    // One unticked shows a dash ("mixed"); a click then ticks them all
+    await page.getByRole("checkbox", { name: "Select Procure bun" }).click();
+    await expect(selectAll).toHaveAttribute("aria-checked", "mixed");
+    await selectAll.click();
+    await expect(selectAll).toHaveAttribute("aria-checked", "true");
+
+    // …and once all are ticked it clears them
+    await selectAll.click();
     await expect(
-      page.getByRole("button", { name: "Add 2 tasks" }),
-    ).toBeEnabled();
+      taskBoxes(page).and(page.locator('[aria-checked="true"]')),
+    ).toHaveCount(0);
   });
 
-  test("should quick add a single task from its row", async ({ page }) => {
-    await createEvent("Burger Night", ["Procure onion", "Procure bun"]);
+  test("should tick a run of tasks by pressing and dragging down", async ({
+    page,
+  }) => {
+    await createEvent("Burger Night", [
+      "Procure onion",
+      "Procure bun",
+      "Procure patty",
+      "Grill patties",
+    ]);
     await openEventsView(page);
 
-    await page
-      .getByRole("button", { name: 'Add "Procure onion" to todo' })
-      .click();
+    const name = (task: string) =>
+      page
+        .locator(".events-panel__task-row", { hasText: task })
+        .locator(".events-panel__task-name");
+    const centre = async (task: string) => {
+      const box = (await name(task).boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const ticked = taskBoxes(page).and(page.locator('[aria-checked="true"]'));
 
-    await expect(
-      page.getByRole("button", { name: "Add 1 task", exact: true }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Add 1 task", exact: true }).click();
-    // The modal closes only once the tasks have been created
-    await expect(
-      page.getByText("Add to todo — Burger Night"),
-    ).not.toBeVisible();
+    // Press on the second row, drag down to the fourth, release
+    const from = await centre("Procure bun");
+    const to = await centre("Grill patties");
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
 
-    await page.locator(".events-toggle-btn").click();
-    const section = page.locator(".readme-section", {
-      hasText: "Burger Night",
+    await expect(ticked).toHaveCount(3);
+    await expect(
+      page.getByRole("checkbox", { name: "Select Procure onion" }),
+    ).not.toBeChecked();
+
+    // Starting on a ticked row and dragging up unticks the run
+    await page.mouse.move(to.x, to.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x, (await centre("Procure patty")).y, {
+      steps: 6,
     });
-    await expect(section.locator(".task-card")).toHaveCount(1);
-    const names = await getTaskNamesInHeader(page, "Burger Night");
-    expect(names).toEqual([withDate("Procure onion")]);
+    await page.mouse.up();
+    await expect(ticked).toHaveCount(1);
+    await expect(
+      page.getByRole("checkbox", { name: "Select Procure bun" }),
+    ).toBeChecked();
   });
 
   test("should reuse the existing header when scheduling twice", async ({
@@ -326,15 +413,11 @@ test.describe("Events - Add to todo", () => {
     await createEvent("Burger Night", ["Procure onion"]);
     await openEventsView(page);
 
-    await page
-      .getByRole("button", { name: "Add Burger Night to todo" })
-      .click();
+    await addAllToTodo(page, "Burger Night");
     await page.getByRole("button", { name: "Add 1 task", exact: true }).click();
     await expect(page.getByText('under "Burger Night"')).toBeVisible();
 
-    await page
-      .getByRole("button", { name: "Add Burger Night to todo" })
-      .click();
+    await addAllToTodo(page, "Burger Night");
     await page.getByRole("button", { name: "Add 1 task", exact: true }).click();
     // The modal closes only once the tasks have been created
     await expect(
@@ -372,13 +455,15 @@ test.describe("Events - Accordion", () => {
     ).toHaveCount(1);
     await expect(page.locator(".events-panel__task-list")).toHaveCount(1);
 
-    // The collapsed event shows its task count and a one-line preview
+    // The collapsed event shows its task count — the same number badge as
+    // a Tasks header — and a one-line preview
     const collapsed = page.locator(".readme-section", {
       has: page.locator('.events-panel__toggle[aria-expanded="false"]'),
     });
-    await expect(collapsed.locator(".events-panel__event-count")).toHaveText(
-      "2 tasks",
-    );
+    const count = collapsed.locator(".events-panel__event-count");
+    await expect(count).toHaveText("2");
+    await expect(count).toHaveClass(/readme-heading__count/);
+    await expect(count).toHaveAttribute("title", "2 tasks");
     await expect(
       collapsed.locator(".events-panel__event-preview"),
     ).toBeVisible();
@@ -416,6 +501,28 @@ test.describe("Events - Accordion", () => {
       "Procure dough",
     ]);
   });
+
+  test("should fold an event from a click on its name only", async ({
+    page,
+  }) => {
+    await createEvent("Burger Night", ["Procure onion"]);
+    await openEventsView(page);
+
+    const section = page.locator(".readme-section", { hasText: "Burger Night" });
+    const toggle = section.locator(".events-panel__toggle");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    await section.locator(".events-panel__event-name").click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(".events-panel__task-list")).toHaveCount(0);
+
+    // The count badge doesn't fold anything — only the name does
+    await section.locator(".events-panel__event-count").click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await section.locator(".events-panel__event-name").click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
 });
 
 test.describe("Events - Reorder tasks", () => {
@@ -439,8 +546,8 @@ test.describe("Events - Reorder tasks", () => {
     // One drag moves the last task to the top
     await dragRowOnto(page, row("Grill patties"), row("Procure onion"));
     await expect(names).toHaveText(["Grill patties", "Procure onion", "Procure bun"]);
-    // The numbers follow the new order
-    await expect(page.locator(".events-panel__task-num")).toHaveText(["1", "2", "3"]);
+    // Rows carry no numbering
+    await expect(page.locator(".events-panel__task-num")).toHaveCount(0);
 
     // …and the keyboard on a grip moves one down
     await moveRowWithKeyboard(page, row("Procure onion"), 1);
@@ -494,9 +601,7 @@ test.describe("Events - Date shortcuts and notice", () => {
     await createEvent("Burger Night", ["Procure onion"]);
     await openEventsView(page);
 
-    await page
-      .getByRole("button", { name: "Add Burger Night to todo" })
-      .click();
+    await addAllToTodo(page, "Burger Night");
 
     // Scoped to the dialog: the sidebar's "Today" item would match too.
     const dialog = page.getByRole("dialog");
@@ -519,9 +624,7 @@ test.describe("Events - Date shortcuts and notice", () => {
     await createEvent("Burger Night", ["Procure onion"]);
     await openEventsView(page);
 
-    await page
-      .getByRole("button", { name: "Add Burger Night to todo" })
-      .click();
+    await addAllToTodo(page, "Burger Night");
     await page.getByRole("button", { name: "Add 1 task", exact: true }).click();
     await page.getByRole("button", { name: "View in todo" }).click();
 

@@ -34,7 +34,7 @@ These tests verify the Projects view toggle and empty state.
   - After the first click `aria-pressed` is "true", the button gets the active style, and the panel is visible
   - After the second click `aria-pressed` is "false" and the panel is hidden
 
-### 2. Projects - Collapse (1 test)
+### 2. Projects - Collapse (2 tests)
 
 #### Test: "should start open and collapse to a preview of its open tasks"
 
@@ -43,6 +43,12 @@ These tests verify the Projects view toggle and empty state.
   1. Create "Stock Market" (a dated task, an undated task and a done task) and "Garden" (one task); open Projects
   2. Click the chevron at the far right of "Stock Market"'s heading (`.section-toggle`), then click it again
 - **Expected Output**: It starts `aria-expanded="true"`; collapsed, its tasks (open and done) are hidden, the preview reads "Get data · Backtest", the "1/3 done" badge stays and "Garden" stays open; expanding shows the tasks again
+
+#### Test: "should fold a project from a click on its name"
+
+- **Description**: The project's name folds it like the chevron
+- **Steps**: Click "Garden" twice
+- **Expected Output**: Collapsed (`aria-expanded="false"`, task hidden), then open again
 
 ---
 
@@ -295,4 +301,4 @@ _The ordering itself is enforced by the backend (`POST /headers { projectId }` a
 
 ## Summary
 
-Total: **38 tests** across 8 categories, covering the Projects panel toggle, copying a task into a prefilled Add task dialog, collapsing a project to a preview of its open tasks (open by default), project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel with their bold / underline formatting, and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.
+Total: **39 tests** across 8 categories, covering the Projects panel toggle, copying a task into a prefilled Add task dialog, collapsing a project to a preview of its open tasks (open by default; folds from its chevron or its name), project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel with their bold / underline formatting, and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.

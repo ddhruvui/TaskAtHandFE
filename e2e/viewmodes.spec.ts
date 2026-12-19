@@ -243,6 +243,31 @@ test.describe("View Modes - By Date", () => {
 
     await expect(page.getByText("No dated tasks to show.")).toBeVisible();
   });
+
+  test("should fold a date group from a click on its name", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await createTask({
+      name: "Today task",
+      headerId: header._id,
+      ecd: { type: "date", value: dateKey(0) },
+    });
+
+    await page.reload();
+    await waitForPageLoad(page);
+    await page.locator(".bydate-toggle-btn").click();
+
+    const label = formatDateKey(dateKey(0));
+    const toggle = getSectionToggle(page, label);
+    const name = getSection(page, label).locator(".readme-heading__text");
+    await name.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(getTask(page, "Today task")).toBeHidden();
+    await name.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(getTask(page, "Today task")).toBeVisible();
+  });
 });
 
 test.describe("View Modes - Panel switching", () => {

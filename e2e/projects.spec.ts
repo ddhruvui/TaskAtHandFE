@@ -128,6 +128,20 @@ test.describe("Projects - Collapse", () => {
     await toggle.click();
     await expect(taskRow(page, "Backtest")).toBeVisible();
   });
+
+  test("should fold a project from a click on its name", async ({ page }) => {
+    await createProject("Garden", [{ name: "Plant tomatoes" }]);
+    await openProjectsView(page);
+
+    const toggle = getSectionToggle(page, "Garden");
+    const name = getSection(page, "Garden").locator(".readme-heading__text");
+    await name.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(taskRow(page, "Plant tomatoes")).toBeHidden();
+    await name.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(taskRow(page, "Plant tomatoes")).toBeVisible();
+  });
 });
 
 test.describe("Projects - Create & order", () => {

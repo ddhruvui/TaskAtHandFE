@@ -16,9 +16,11 @@ interface SectionToggleProps {
  * By Date groups, Goals, Projects (Events draws its own with the same look).
  * It sits at the very right of the heading row, after the section's other
  * buttons: a chevron pointing right when collapsed and down when open,
- * named "Collapse <name>" / "Expand <name>". The section's name stays plain
- * `<h2>` text. Its body takes `id={controls}` and `hidden={!open}`; every
- * section starts open.
+ * named "Collapse <name>" / "Expand <name>". A click on the section's name
+ * (`.readme-heading__name-toggle` on its `<h2>`) calls the same toggle — a
+ * mouse shortcut; this button stays the keyboard / screen-reader control.
+ * Its body takes `id={controls}` and `hidden={!open}`; every section starts
+ * open.
  */
 export default function SectionToggle({
   name,

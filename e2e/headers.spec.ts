@@ -188,6 +188,34 @@ test.describe("Headers - Collapse", () => {
     await expect(getTask(page, "Write report")).toBeVisible();
     await expect(section.locator(".readme-section__preview")).toHaveCount(0);
   });
+
+  test("should fold a header from a click on its name only", async ({
+    page,
+  }) => {
+    const work = await createHeader("Work");
+    await createTask({ name: "Write report", headerId: work._id });
+
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const toggle = getSectionToggle(page, "Work");
+    const section = getSection(page, "Work");
+    const name = section.locator(".readme-heading__text");
+
+    await name.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(getTask(page, "Write report")).toBeHidden();
+    // The heading text is still exactly the name
+    await expect(name).toHaveText("Work");
+
+    // The count next to it doesn't fold anything — only the name does
+    await section.locator(".readme-heading__count").click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    await name.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(getTask(page, "Write report")).toBeVisible();
+  });
 });
 
 test.describe("Headers - Update", () => {

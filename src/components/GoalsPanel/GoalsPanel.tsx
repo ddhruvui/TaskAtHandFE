@@ -445,7 +445,15 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
               {/* Progress stays outside the <h2> — e2e reads the heading
                   text as exactly the goal name. */}
               <div className="readme-heading__title">
-                <h2 className="readme-heading__text">{goal.name}</h2>
+                {/* A click on the name folds the goal too (the chevron
+                    stays the keyboard / screen-reader control) */}
+                <h2
+                  className="readme-heading__text readme-heading__name-toggle"
+                  onClick={() => sections.toggle(goal._id)}
+                  title={sections.isOpen(goal._id) ? "Collapse" : "Expand"}
+                >
+                  {goal.name}
+                </h2>
                 {goal.steps.length > 0 && (
                   <span
                     className={`readme-heading__count goals-panel__progress${underProgressCount > 0 ? " goals-panel__progress--active" : ""}`}
