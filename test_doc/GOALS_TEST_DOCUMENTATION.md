@@ -38,7 +38,7 @@ These tests verify the Goals view toggle and empty state.
   - After the first click `aria-pressed` is "true", the button gets the active style, and the panel is visible
   - After the second click `aria-pressed` is "false" and the panel is hidden
 
-### 2. Goals - Collapse (1 test)
+### 2. Goals - Collapse (2 tests)
 
 #### Test: "should start open and collapse to a preview of its steps"
 
@@ -47,6 +47,12 @@ These tests verify the Goals view toggle and empty state.
   1. Create "Improve Health" (two steps) and "Learn Spanish" (one step); open Goals
   2. Click the chevron at the far right of "Improve Health"'s heading (`.section-toggle`), then click it again
 - **Expected Output**: It starts `aria-expanded="true"` with steps visible; collapsed, its steps are hidden, the preview reads "Walk 20 min · Sleep by 11", the "0/2 under progress" badge and "Add step to Improve Health" stay, and "Learn Spanish" stays open; expanding shows the steps again
+
+#### Test: "should fold a goal from a click on its name"
+
+- **Description**: The goal's name folds it like the chevron
+- **Steps**: Click "Improve Health" twice
+- **Expected Output**: Collapsed (`aria-expanded="false"`, step hidden), then open again
 
 ---
 
@@ -469,11 +475,11 @@ The four tick tests below build a daily habit straight under "One Step At A Time
 
 ## Summary
 
-These 56 tests comprehensively verify that:
+These 57 tests comprehensively verify that:
 
 1. ✅ Goals can be created (with or without steps) with proper validation
 2. ✅ Steps can be added one at a time from the goal heading's `+`, exactly as tasks are added to a header — appended in order, validated against blank names, submitted on Enter and discarded on Escape
-3. ✅ Goals display correctly with empty states and ordered steps carrying the todo's row markup and status badges; every goal starts open and collapses to a one-line preview of its steps
+3. ✅ Goals display correctly with empty states and ordered steps carrying the todo's row markup and status badges; every goal starts open and collapses to a one-line preview of its steps (from its chevron or its name)
 4. ✅ Goals are ordered by a persisted priority (not by name) and reorder by the grip in their heading (drag or keyboard), surviving a reload
 5. ✅ Steps reorder within their goal by their grip-vertical handle (drag or keyboard), one save per drop; under-progress steps always sort above the pending backlog (starting a step lifts it to the top group, persisted across reloads) and moves never cross that barrier
 6. ✅ There is no Edit control on a goal heading — a goal's name and starting steps are fixed at creation

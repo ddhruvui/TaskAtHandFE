@@ -12,6 +12,8 @@ import { SectionToggle } from "../SectionToggle";
 import { GripButton } from "../GripButton";
 import { ReorderableList } from "../ReorderableList";
 import { targetPriority } from "../../utils/reorder";
+import { toggleAll } from "../../utils/dragSelect";
+import { useDragSelect } from "../../hooks/useDragSelect";
 
 /**
  * Event tasks are plain strings and may repeat, so each row gets a stable
@@ -53,10 +55,16 @@ export default function EventsPanel({
     mode: "add" | "edit";
     event?: EventTemplate;
   } | null>(null);
+  /** The event whose ticked tasks are being added, and those tasks (in the
+      event's order) — the dialog only asks for the date. */
   const [scheduleState, setScheduleState] = useState<{
     event: EventTemplate;
-    initialSelected?: string[];
+    tasks: string[];
   } | null>(null);
+  /** Each event's ticked task rows (indices into `event.tasks`). */
+  const [selection, setSelection] = useState<Map<string, Set<number>>>(
+    new Map(),
+  );
   const [deleteTarget, setDeleteTarget] = useState<EventTemplate | null>(null);
 
   const loadEvents = useCallback(async () => {
@@ -98,6 +106,27 @@ export default function EventsPanel({
 
   const expand = (id: string) => setExpanded((prev) => new Set(prev).add(id));
 
+  const selectedIn = (id: string): ReadonlySet<number> =>
+    selection.get(id) ?? EMPTY;
+
+  const setSelected = (id: string, next: Set<number>) =>
+    setSelection((prev) => new Map(prev).set(id, next));
+
+  /** The event's ticked tasks, in its own order. */
+  const tickedTasks = (event: EventTemplate) => {
+    const picked = selectedIn(event._id);
+    return event.tasks.filter((_, i) => picked.has(i));
+  };
+
+  /** Ticks point at task positions, so they go whenever the list changes. */
+  const clearSelected = (id: string) =>
+    setSelection((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Map(prev);
+      next.delete(id);
+      return next;
+    });
+
   const toggleExpanded = (id: string) =>
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -118,6 +147,7 @@ export default function EventsPanel({
       } else {
         await eventsApi.update(eventModalState.event!._id, draft);
         expand(eventModalState.event!._id);
+        clearSelected(eventModalState.event!._id);
       }
       await loadEvents();
       setEventModalState(null);
@@ -150,6 +180,7 @@ export default function EventsPanel({
     const tasks = [...event.tasks];
     const [moved] = tasks.splice(from, 1);
     tasks.splice(to, 0, moved);
+    clearSelected(event._id);
     try {
       await eventsApi.update(event._id, { tasks });
       await loadEvents();
@@ -196,6 +227,7 @@ export default function EventsPanel({
         });
       }
       setScheduleState(null);
+      clearSelected(event._id);
       setError(null);
       setNotice(
         `Added ${taskCountLabel(draft.tasks.length)} under "${event.name}" for ${formatDateKey(draft.date)}.`,
@@ -285,6 +317,9 @@ export default function EventsPanel({
           {(event, _index, eventReorder) => {
             const isOpen = expanded.has(event._id);
             const listId = `event-tasks-${event._id}`;
+            const ticked = selectedIn(event._id).size;
+            const allTicked =
+              event.tasks.length > 0 && ticked === event.tasks.length;
             return (
               <section
                 key={event._id}
@@ -298,13 +333,53 @@ export default function EventsPanel({
                     label={`Reorder event ${event.name}`}
                     className="readme-heading__grip events-panel__grip"
                   />
+                  {/* Select-all for this event's tasks, right after the
+                      grip: ticks every task, or clears them once all are
+                      ticked; a dash while only some are */}
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={
+                      allTicked ? true : ticked > 0 ? "mixed" : false
+                    }
+                    aria-label={`Select all tasks in ${event.name}`}
+                    title={allTicked ? "Unselect all" : "Select all"}
+                    disabled={event.tasks.length === 0}
+                    className={`events-panel__checkbox events-panel__select-all${ticked > 0 ? " events-panel__checkbox--checked" : ""}`}
+                    onClick={() =>
+                      setSelected(
+                        event._id,
+                        toggleAll(selectedIn(event._id), event.tasks.length),
+                      )
+                    }
+                  >
+                    {ticked > 0 && (
+                      <Icon
+                        name={allTicked ? "check" : "minus"}
+                        size={12}
+                        strokeWidth={3.5}
+                        className="events-panel__check-icon"
+                      />
+                    )}
+                  </button>
                   <div className="events-panel__event-text">
                     <span className="events-panel__event-title">
-                      <h3 className="events-panel__event-name">
+                      {/* A click on the name folds the event too (the
+                          chevron stays the keyboard / screen-reader
+                          control) */}
+                      <h3
+                        className="events-panel__event-name readme-heading__name-toggle"
+                        onClick={() => toggleExpanded(event._id)}
+                        title={isOpen ? "Collapse" : "Expand"}
+                      >
                         {event.name}
                       </h3>
-                      <span className="events-panel__event-count">
-                        {taskCountLabel(event.tasks.length)}
+                      {/* The same count badge as a Tasks header */}
+                      <span
+                        className="readme-heading__count events-panel__event-count"
+                        title={taskCountLabel(event.tasks.length)}
+                      >
+                        {event.tasks.length}
                       </span>
                     </span>
                     {!isOpen && event.tasks.length > 0 && (
@@ -337,17 +412,23 @@ export default function EventsPanel({
                         <Icon name="trash" size={15} />
                       </button>
                     </div>
+                    {/* "+" stays visible, like a Tasks header's Add task;
+                        it adds the ticked tasks, so it waits for a tick */}
                     <button
                       type="button"
-                      className="btn btn--soft btn--sm events-panel__schedule-btn"
-                      onClick={() => setScheduleState({ event })}
+                      className="readme-heading__add-btn events-panel__schedule-btn"
+                      onClick={() =>
+                        setScheduleState({ event, tasks: tickedTasks(event) })
+                      }
+                      disabled={ticked === 0}
                       aria-label={`Add ${event.name} to todo`}
-                      title="Add to todo"
+                      title={
+                        ticked === 0
+                          ? "Tick tasks to add them to the todo"
+                          : `Add ${taskCountLabel(ticked)} to todo`
+                      }
                     >
-                      <Icon name="plus" size={14} strokeWidth={2.4} />
-                      <span className="events-panel__schedule-btn-label">
-                        Add to todo
-                      </span>
+                      <Icon name="plus" size={16} />
                     </button>
                   </div>
                   {/* Expand/collapse at the very right, like every
@@ -362,48 +443,13 @@ export default function EventsPanel({
                 </div>
 
                 {isOpen && (
-                  <ReorderableList
-                    as="ol"
-                    id={listId}
-                    className="events-panel__task-list"
-                    items={keyedTasks(event.tasks)}
-                    getId={(row) => row.key}
-                    getLabel={(row) => row.name}
-                    onMove={(row, to) => handleDropTask(event, row.index, to)}
-                  >
-                    {({ name: task, key }, i, reorder) => (
-                      <li
-                        key={key}
-                        className="events-panel__task-row"
-                        {...reorder.rowProps}
-                      >
-                        <GripButton
-                          handle={reorder}
-                          label={`Reorder ${task}`}
-                          className="events-panel__task-grip"
-                        />
-                        <span
-                          className="events-panel__task-num"
-                          aria-hidden="true"
-                        >
-                          {i + 1}
-                        </span>
-                        <span className="events-panel__task-name">{task}</span>
-                        <button
-                          type="button"
-                          className="btn btn--ghost btn--sm events-panel__task-add-btn"
-                          onClick={() =>
-                            setScheduleState({ event, initialSelected: [task] })
-                          }
-                          aria-label={`Add "${task}" to todo`}
-                          title="Add this task to todo"
-                        >
-                          <Icon name="plus" size={13} strokeWidth={2.4} />
-                          Add
-                        </button>
-                      </li>
-                    )}
-                  </ReorderableList>
+                  <EventTaskList
+                    event={event}
+                    listId={listId}
+                    selected={selectedIn(event._id)}
+                    onSelect={(next) => setSelected(event._id, next)}
+                    onDropTask={(from, to) => handleDropTask(event, from, to)}
+                  />
                 )}
               </section>
             );
@@ -432,7 +478,7 @@ export default function EventsPanel({
       {scheduleState && (
         <ScheduleEventModal
           event={scheduleState.event}
-          initialSelected={scheduleState.initialSelected}
+          tasks={scheduleState.tasks}
           onConfirm={handleSchedule}
           onCancel={() => setScheduleState(null)}
         />
@@ -445,6 +491,82 @@ export default function EventsPanel({
           onCancel={() => setDeleteTarget(null)}
         />
       )}
+    </div>
+  );
+}
+
+const EMPTY: ReadonlySet<number> = new Set();
+
+interface EventTaskListProps {
+  event: EventTemplate;
+  listId: string;
+  selected: ReadonlySet<number>;
+  onSelect: (next: Set<number>) => void;
+  onDropTask: (from: number, to: number) => void;
+}
+
+/**
+ * An open event's tasks as checkbox rows, like the todo's: tick rows (or
+ * press one and drag across the others, or use the select-all checkbox) to
+ * pick what goes to the todo; the heading's "+" then adds just those. Each
+ * row still reorders by its grip.
+ */
+function EventTaskList({
+  event,
+  listId,
+  selected,
+  onSelect,
+  onDropTask,
+}: EventTaskListProps) {
+  const { itemProps } = useDragSelect({ selected, onChange: onSelect });
+
+  return (
+    <div id={listId} className="events-panel__body">
+      <ReorderableList
+        as="ul"
+        className="events-panel__task-list"
+        items={keyedTasks(event.tasks)}
+        getId={(row) => row.key}
+        getLabel={(row) => row.name}
+        onMove={(row, to) => onDropTask(row.index, to)}
+      >
+        {({ name: task, key, index }, _i, reorder) => {
+          const checked = selected.has(index);
+          return (
+            <li
+              key={key}
+              className={`events-panel__task-row${checked ? " events-panel__task-row--selected" : ""}`}
+              {...reorder.rowProps}
+              {...itemProps(index)}
+            >
+              <GripButton
+                handle={reorder}
+                label={`Reorder ${task}`}
+                className="events-panel__task-grip"
+              />
+              {/* The row handles the toggle; this button gives keyboard
+                  and screen-reader users the same checkbox */}
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                aria-label={`Select ${task}`}
+                className={`events-panel__checkbox${checked ? " events-panel__checkbox--checked" : ""}`}
+              >
+                {checked && (
+                  <Icon
+                    name="check"
+                    size={12}
+                    strokeWidth={3.5}
+                    className="events-panel__check-icon"
+                  />
+                )}
+              </button>
+              <span className="events-panel__task-name">{task}</span>
+            </li>
+          );
+        }}
+      </ReorderableList>
     </div>
   );
 }

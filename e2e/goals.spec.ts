@@ -162,6 +162,22 @@ test.describe("Goals - Collapse", () => {
     await toggle.click();
     await expect(stepRow(page, "Walk 20 min")).toBeVisible();
   });
+
+  test("should fold a goal from a click on its name", async ({ page }) => {
+    await createGoal("Improve Health", [{ name: "Walk 20 min" }]);
+    await openGoalsView(page);
+
+    const toggle = getSectionToggle(page, "Improve Health");
+    const name = getSection(page, "Improve Health").locator(
+      ".readme-heading__text",
+    );
+    await name.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(stepRow(page, "Walk 20 min")).toBeHidden();
+    await name.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(stepRow(page, "Walk 20 min")).toBeVisible();
+  });
 });
 
 test.describe("Goals - Create", () => {

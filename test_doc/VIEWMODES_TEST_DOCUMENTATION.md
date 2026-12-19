@@ -18,7 +18,7 @@ Several tests depend on the real system date (tasks are created relative to toda
 
 ## Test Categories
 
-### 1. View Modes - By Date (9 tests)
+### 1. View Modes - By Date (10 tests)
 
 These tests verify the By Date toggle, which regroups undone tasks under date headings ordered today first, then past, then future.
 
@@ -79,6 +79,13 @@ These tests verify the By Date toggle, which regroups undone tasks under date he
 - **Steps**: Enable By Date on an empty database
 - **Expected Output**: The text "No dated tasks to show." is displayed
 
+#### Test: "should fold a date group from a click on its name"
+
+- **Description**: A By Date group's label folds it like the chevron
+- **Steps**: With a task due today, open By date and click today's group name twice
+- **Expected Output**: Collapsed (`aria-expanded="false"`, task hidden), then open again
+
+
 ### 2. View Modes - Panel switching (2 tests)
 
 These tests verify that the panel toggles are mutually exclusive — clicking one always shows that panel and deactivates whichever panel was open — while By Date stays independent.
@@ -120,4 +127,4 @@ These tests verify that the panel toggles are mutually exclusive — clicking on
 
 ## Summary
 
-11 tests total: 9 By Date tests covering toggle state, collapsing a date group (open by default), today→past→future group ordering, present/past/future dividers, date grouping (one-time and recurring), done-task exclusion, the trailing "No date" group, and the empty state; plus 2 panel-switching tests covering mutual exclusivity of the panel toggles and By Date's independence from them.
+12 tests total: 10 By Date tests covering toggle state, collapsing a date group (open by default; from its chevron or its name), today→past→future group ordering, present/past/future dividers, date grouping (one-time and recurring), done-task exclusion, the trailing "No date" group, and the empty state; plus 2 panel-switching tests covering mutual exclusivity of the panel toggles and By Date's independence from them.

@@ -3,7 +3,6 @@ import type { EventTemplate } from "../../types";
 import { addDaysToDateKey, formatDateKey, todayDateKey } from "../../utils/ecd";
 import { EcdCalendar } from "../DatePicker";
 import { Modal } from "../Modal";
-import { Icon } from "../Icon";
 import "./ScheduleEventModal.css";
 
 /** Quick date picks above the calendar: today, tomorrow and the next
@@ -23,15 +22,16 @@ function dateShortcuts(): { label: string; key: string }[] {
 
 interface ScheduleEventModalProps {
   event: EventTemplate;
-  /** Tasks pre-checked when the modal opens. Defaults to all of them. */
-  initialSelected?: string[];
+  /** The tasks ticked in the Events view, in the event's order. The dialog
+      only asks for the date — what to add was picked on the list. */
+  tasks: string[];
   onConfirm: (draft: { date: string; tasks: string[] }) => void;
   onCancel: () => void;
 }
 
 export default function ScheduleEventModal({
   event,
-  initialSelected,
+  tasks,
   onConfirm,
   onCancel,
 }: ScheduleEventModalProps) {
@@ -44,42 +44,13 @@ export default function ScheduleEventModal({
     setDate(key);
     setCalendarKey((k) => k + 1);
   }
-  const [selected, setSelected] = useState<Set<number>>(() => {
-    if (!initialSelected) return new Set(event.tasks.map((_, i) => i));
-    return new Set(
-      event.tasks
-        .map((task, i) => (initialSelected.includes(task) ? i : -1))
-        .filter((i) => i >= 0),
-    );
-  });
-
-  const allSelected = selected.size === event.tasks.length;
-
-  function toggleTask(index: number) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
-      }
-      return next;
-    });
-  }
-
-  function toggleAll() {
-    setSelected(
-      allSelected ? new Set() : new Set(event.tasks.map((_, i) => i)),
-    );
-  }
 
   function handleConfirm() {
-    if (selected.size === 0) return;
-    onConfirm({
-      date,
-      tasks: event.tasks.filter((_, i) => selected.has(i)),
-    });
+    if (tasks.length === 0) return;
+    onConfirm({ date, tasks });
   }
+
+  const countLabel = `${tasks.length} task${tasks.length === 1 ? "" : "s"}`;
 
   return (
     <Modal
@@ -131,49 +102,11 @@ export default function ScheduleEventModal({
         />
       </div>
 
-      {/* Task checklist */}
-      <div className="schedule-modal__section">
-        <div className="schedule-modal__tasks-header">
-          <span className="field__label schedule-modal__label">Tasks</span>
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm schedule-modal__toggle-all"
-            onClick={toggleAll}
-          >
-            {allSelected ? "Unselect all" : "Select all"}
-          </button>
-        </div>
-        <ul className="schedule-modal__task-list">
-          {event.tasks.map((task, i) => (
-            <li key={i} className="schedule-modal__task-row">
-              <button
-                type="button"
-                className={`schedule-modal__checkbox${selected.has(i) ? " schedule-modal__checkbox--checked" : ""}`}
-                onClick={() => toggleTask(i)}
-                aria-label={
-                  selected.has(i) ? `Unmark ${task}` : `Mark ${task}`
-                }
-                aria-pressed={selected.has(i)}
-              >
-                {selected.has(i) && (
-                  <Icon
-                    name="check"
-                    size={12}
-                    strokeWidth={3.5}
-                    className="schedule-modal__check-icon"
-                  />
-                )}
-              </button>
-              <span
-                className={`schedule-modal__task-name${selected.has(i) ? "" : " schedule-modal__task-name--unselected"}`}
-                onClick={() => toggleTask(i)}
-              >
-                {task}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {/* What's being added, as one quiet line — the list itself was
+          picked in the Events view */}
+      <p className="schedule-modal__summary" title={tasks.join("\n")}>
+        {tasks.join(" · ")}
+      </p>
 
       <div className="ui-modal__actions schedule-modal__actions">
         <button
@@ -187,9 +120,9 @@ export default function ScheduleEventModal({
           type="button"
           className="btn btn--primary schedule-modal__btn schedule-modal__btn--confirm"
           onClick={handleConfirm}
-          disabled={selected.size === 0}
+          disabled={tasks.length === 0}
         >
-          Add {selected.size} task{selected.size === 1 ? "" : "s"}
+          Add {countLabel}
         </button>
       </div>
     </Modal>

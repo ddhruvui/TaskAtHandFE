@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the end-to-end (E2E) tests for the Events functionality in the Task At Hand application. An event is a reusable bundle of tasks (like "Burger Night" with its shopping list). The Events view lists them as an accordion: each row shows the event name, a task count, a one-line preview when collapsed, edit/delete icons (revealed on hover) and an always-visible "Add to todo" button; expanding a row shows its numbered tasks. "Add to todo" opens a modal with Today / Tomorrow / Saturday date shortcuts, a calendar and a checklist of the event's tasks. Confirming creates the selected tasks, in template order, as one-time date tasks under a header named after the event (reused case-insensitively, created otherwise). The template is never consumed.
+This document describes the end-to-end (E2E) tests for the Events functionality in the Task At Hand application. An event is a reusable bundle of tasks (like "Burger Night" with its shopping list). The Events view lists them as an accordion: each heading shows the grip, a select-all checkbox for the event's tasks ("Select all tasks in <event>", a dash/`aria-checked="mixed"` while only some are ticked), the event name, a task-count badge (the Tasks header's `.readme-heading__count`), a one-line preview when collapsed, edit/delete icons (revealed on hover) and a "+" ("Add <event> to todo"); expanding a row shows its tasks as checkbox rows (no numbering, no per-task add). Rows tick by click or by pressing on one and dragging across the others. The "+" adds only the ticked tasks and is disabled until one is: it opens a modal that only asks for the date — Today / Tomorrow / Saturday shortcuts and a calendar, with the ticked tasks summarised on one line. Confirming creates them, in template order, as one-time date tasks under a header named after the event (reused case-insensitively, created otherwise) and clears the ticks. The template is never consumed.
 
 ## Test File Location
 
@@ -90,49 +90,55 @@ These tests verify the add-event modal.
 - **Steps**: Click "Delete event Burger Night", click "Cancel"
 - **Expected Output**: The event's section is still visible
 
-### 5. Events - Add to todo (6 tests)
+### 5. Events - Add to todo (7 tests)
 
-These tests verify the schedule modal and how tasks land in the todo.
+These tests verify picking tasks on the list, the date-only modal and how tasks land in the todo. `addAllToTodo` ticks the heading's select-all, then clicks "+".
 
-#### Test: "should open the schedule modal with all tasks preselected"
+#### Test: "should keep the + disabled until a task is ticked"
 
-- **Description**: Checks the schedule modal's initial state
-- **Steps**: Click "Add Burger Night to todo" for a three-task event
-- **Expected Output**: The title reads "Add to todo — Burger Night", the confirm reads "Add 3 tasks" and three checkboxes are checked
+- **Description**: The "+" adds ticked tasks only, and there's no other add control
+- **Steps**: Open a two-task event; tick and untick "Procure bun"
+- **Expected Output**: No `Add "Procure onion" to todo` or "Add N to todo" button and no "N selected" text; two task checkboxes; "+" is disabled, enabled once a task is ticked, disabled again when unticked
+
+#### Test: "should ask only for the date, listing nothing to tick"
+
+- **Description**: The modal doesn't repeat the checklist
+- **Steps**: Tick "Procure onion" and "Procure patty", click "+"
+- **Expected Output**: The dialog reads "Add to todo — Burger Night", has no checkboxes, its summary reads "Procure onion · Procure patty" and "Add 2 tasks" is enabled
 
 #### Test: "should add all event tasks under a header named after the event"
 
 - **Description**: Schedules every task for today
-- **Steps**: Open the schedule modal and click "Add 2 tasks"
+- **Steps**: `addAllToTodo`, then "Add 2 tasks"
 - **Expected Output**: The notice reads `Added 2 tasks under "Burger Night" for <today>.`, the event is still listed, and the todo's "Burger Night" header holds both tasks in order, each named with today's date as the card shows it ("Procure onion (M/D)", `withDate`)
 
-#### Test: "should only add the selected tasks"
+#### Test: "should add only the ticked tasks"
 
-- **Description**: Unmarked tasks are skipped
-- **Steps**: Unmark "Procure onion", click "Add 1 task"
-- **Expected Output**: The modal closes and the todo header holds only "Procure bun (M/D)" (today's date)
+- **Description**: Unticked tasks are skipped; ticks clear after adding
+- **Steps**: Tick "Procure onion" by its checkbox and "Grill patties" by its name, click "+", then "Add 2 tasks"
+- **Expected Output**: The modal closes, no task is ticked and "+" is disabled again; the todo header holds "Procure onion (M/D)" and "Grill patties (M/D)"
 
-#### Test: "should toggle all tasks with the select all button"
+#### Test: "should tick every task with the heading's select-all checkbox"
 
-- **Description**: Verifies "Unselect all" / "Select all"
-- **Steps**: Click "Unselect all", then "Select all"
-- **Expected Output**: The confirm becomes "Add 0 tasks" (disabled), then "Add 2 tasks" (enabled)
+- **Description**: The select-all sits in the heading and is tri-state
+- **Steps**: Click the select-all; untick "Procure bun"; click select-all twice
+- **Expected Output**: It is the heading's second child (right after the grip) and no `.events-panel__select-bar` row exists; it goes false → true (both ticked) → "mixed" → true → false (none ticked)
 
-#### Test: "should quick add a single task from its row"
+#### Test: "should tick a run of tasks by pressing and dragging down"
 
-- **Description**: The per-task add opens the modal with only that task selected
-- **Steps**: Click `Add "Procure onion" to todo` on the task row, then "Add 1 task"
-- **Expected Output**: The todo header holds only "Procure onion (M/D)" (today's date)
+- **Description**: Press-and-drag paints rows; starting on a ticked row unpaints
+- **Steps**: Mouse down on "Procure bun", move to "Grill patties", release; then mouse down on "Grill patties", move up to "Procure patty", release
+- **Expected Output**: Three rows ticked (not "Procure onion"); after the second drag only "Procure bun" stays ticked
 
 #### Test: "should reuse the existing header when scheduling twice"
 
 - **Description**: A second schedule joins the existing header
-- **Steps**: Schedule the event twice
+- **Steps**: `addAllToTodo` and add, twice
 - **Expected Output**: Exactly one "Burger Night" header exists, holding two tasks, both "Procure onion (M/D)"
 
-### 6. Events - Accordion (2 tests)
+### 6. Events - Accordion (3 tests)
 
-These tests verify the expand/collapse behaviour of the event list. Each card's toggle (`.events-panel__toggle`) is the chevron at the far right of its head, after the "Add to todo" button.
+These tests verify the expand/collapse behaviour of the event list. Each card's toggle (`.events-panel__toggle`) is the chevron at the far right of its head, after the "+" button.
 
 #### Test: "should expand exactly one event on load and toggle others"
 
@@ -140,7 +146,7 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 - **Steps**: Create two events via the API, open the view, expand the collapsed one, then collapse the first
 - **Expected Output**:
   - On load exactly one toggle has `aria-expanded="true"` and one task list is shown
-  - The collapsed event shows "2 tasks" and a preview line
+  - The collapsed event's count badge reads "2" (class `readme-heading__count`, title "2 tasks") and it shows a preview line
   - After expanding it, both lists show and no preview remains
   - After collapsing the first, one list remains
 
@@ -150,13 +156,20 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 - **Steps**: With one event already listed, add "Pizza Night" through the modal
 - **Expected Output**: "Pizza Night" has `aria-expanded="true"` and lists "Procure dough"
 
+#### Test: "should fold an event from a click on its name only"
+
+- **Description**: The event's name folds it like the chevron; the count badge doesn't
+- **Steps**: Click "Burger Night", then its count badge, then the name again
+- **Expected Output**: Collapsed (no task list), the count click changes nothing, then open again
+
+
 ### 7. Events - Reorder tasks (1 test)
 
 #### Test: "should reorder an event's tasks by their grip, and keep the order"
 
 - **Description**: An event's tasks move by their grip-vertical handle (no barrier) and the event stores the new task list
 - **Steps**: Create "Burger Night" with Procure onion, Procure bun, Grill patties; open Events; drag Grill patties' grip onto Procure onion; move Procure onion down one with the keyboard; reload
-- **Expected Output**: Grill patties, Procure onion, Procure bun after the drag, numbered 1–3; Grill patties, Procure bun, Procure onion after the keyboard move and after the reload
+- **Expected Output**: Grill patties, Procure onion, Procure bun after the drag, with no row numbering (`.events-panel__task-num` gone); Grill patties, Procure bun, Procure onion after the keyboard move and after the reload
 
 ---
 
@@ -194,9 +207,9 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 | Events - Create                     | 5      |
 | Events - Update                     | 1      |
 | Events - Delete                     | 2      |
-| Events - Add to todo                | 6      |
-| Events - Accordion                  | 2      |
+| Events - Add to todo                | 7      |
+| Events - Accordion                  | 3      |
 | Events - Reorder tasks              | 1      |
 | Events - Reorder events             | 1      |
 | Events - Date shortcuts and notice  | 2      |
-| **Total**                           | **22** |
+| **Total**                           | **24** |

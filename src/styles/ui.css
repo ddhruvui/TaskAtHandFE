@@ -688,6 +688,14 @@
   margin-left: 0;
 }
 
+/* A collapsible section's name: a click folds it like the chevron (which
+   stays the keyboard and screen-reader control). Only the name — the count
+   and the rest of the heading don't react. */
+.readme-heading__name-toggle {
+  cursor: pointer;
+  user-select: none;
+}
+
 .ui-modal:focus {
   outline: none;
 }

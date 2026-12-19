@@ -53,9 +53,11 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   **Headers move the same way**: drag a header by the grip left of its name
   (or Space / ↑↓ / Space on it) — one save per drop.
   **Sections fold like Events**: the chevron at the far right of a header
-  (› / ⌄) collapses its tasks to a one-line preview of the open ones, and
-  expands them again — the same chevron sits at the right of By date groups,
-  goals, projects and events. Everything starts open on every visit.
+  (› / ⌄) — or a click on the header's name — collapses its tasks to a
+  one-line preview of the open ones, and expands them again. The same works
+  for By date groups, goals, projects and events (the name only; the count
+  and the rest of the heading don't fold). Everything starts open on every
+  visit.
   **Copy** (the button
   beside Delete) replicates a task: it opens the Add task dialog for the same
   header prefilled with its name, notes and due date/schedule, ready to tweak
@@ -98,17 +100,21 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   panel closes.
 - **Events view** — reusable task bundles (e.g. "Burger Night" with its
   shopping list), shown as an accordion list in your own order (drag a card's
-  grip to move it): each row has the event name, a
-  task count, a one-line task preview when collapsed, edit/delete icons and a
-  green "Add to todo" button; expanding a row shows its numbered tasks, each
-  with a grip to reorder the event's task list (the
-  first event starts open, and a newly added or edited event opens). "Add to
-  todo" opens a date picker with Today / Tomorrow / Saturday shortcuts plus a
-  checklist of the event's tasks (all selected by default, tap to unmark);
-  confirming adds the selected tasks, dated for the chosen day, under a header
-  named after the event (reused if it already exists, so later additions join
-  it). Each task row also has a per-task quick add (revealed on hover). The
-  success notice has a "View in todo" link back to the todo list. Templates
+  grip to move it): each heading has the grip, a select-all checkbox for the
+  event's tasks (a dash while only some are ticked), the event name, the
+  same task-count badge as a Tasks header, a one-line task preview when
+  collapsed, edit/delete icons and a "+" (like a header's Add task);
+  expanding a row shows its tasks as checkbox rows (no numbering), each with
+  a grip to reorder the event's task list (the first event starts open, and
+  a newly added or edited event opens). Pick what to add by ticking rows —
+  click a row, use the heading's select-all, or press on a row and drag up
+  or down to tick (or, starting on a ticked row, untick) every row you pass.
+  The "+" adds just the ticked tasks and stays disabled until one is: it
+  opens a dialog that only asks for the date (Today / Tomorrow / Saturday
+  shortcuts and a calendar, with the ticked tasks on one line); confirming
+  adds them, dated for the chosen day, under a header named after the event
+  (reused if it already exists, so later additions join it), and clears the
+  ticks. The success notice has a "View in todo" link back to the todo list. Templates
   are never consumed, so an event can be scheduled again and again
 - **Life Events view** — dates that repeat every year (e.g. "Wife's birthday"
   on March 7), stored as a day + month with no year. Every year on the day,
@@ -322,6 +328,7 @@ src/
 ├── hooks/useTheme.ts          # Light / dark / system colour-theme preference
 ├── hooks/useDragReorder.ts    # Drag/keyboard reorder of a list by row grips (transforms, announcements)
 ├── hooks/useCollapsedSections.ts # Which sections are folded (all open by default) + the collapsed preview line
+├── hooks/useDragSelect.ts     # Checkbox rows that tick by click or press-and-drag (Events task list)
 ├── types.ts                   # Shared types (Task, Header, ECD, Insight*, HabitStat, Vacation*, OnCallShift, JournalPage)
 ├── api/
 │   ├── client.ts              # fetch wrapper (VITE_API_BASE_URL)
@@ -363,6 +370,7 @@ src/
 ├── utils/ecd.ts               # ECD due-today/date-key helpers
 ├── utils/today.ts             # todayTasks — which tasks the Today view lists
 ├── utils/reorder.ts           # Drag-to-reorder arithmetic: group bounds, drop index, row shifts
+├── utils/dragSelect.ts        # Press-and-drag selection arithmetic (paintRange, toggleAll)
 ├── utils/restart.ts           # Today's "Restarted from …" line: date label, day count, encouragement
 ├── utils/goalSync.ts          # goal step ↔ todo sync + habit-day helpers
 ├── utils/projectSync.ts       # project task ↔ todo sync helpers
