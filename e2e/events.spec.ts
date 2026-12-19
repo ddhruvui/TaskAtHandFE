@@ -151,27 +151,33 @@ test.describe("Events - Create", () => {
 });
 
 test.describe("Events - Update", () => {
-  test("should edit an event via UI", async ({ page }) => {
-    await createEvent("Burger Night", ["Procure onion"]);
+  test("should rename an event via UI, leaving its tasks alone", async ({
+    page,
+  }) => {
+    await createEvent("Burger Night", ["Procure onion", "Procure bun"]);
     await openEventsView(page);
 
+    // A tick survives the rename
+    await page.getByRole("checkbox", { name: "Select Procure bun" }).click();
     await page.getByRole("button", { name: "Edit event Burger Night" }).click();
     await expect(page.getByText("Edit Event")).toBeVisible();
+    // Edit is name only: no task list in the dialog
+    await expect(page.locator(".event-modal__textarea")).toHaveCount(0);
 
     const nameInput = page.getByPlaceholder("Event name… (e.g. Burger Night)");
     await expect(nameInput).toHaveValue("Burger Night");
     await nameInput.fill("Pizza Night");
-    await page
-      .locator(".event-modal__textarea")
-      .fill("Procure dough\nProcure cheese");
     await page.getByRole("button", { name: "Save" }).click();
 
     const section = page.locator(".readme-section", { hasText: "Pizza Night" });
     await expect(section).toBeVisible();
     await expect(section.locator(".events-panel__task-name")).toHaveText([
-      "Procure dough",
-      "Procure cheese",
+      "Procure onion",
+      "Procure bun",
     ]);
+    await expect(
+      page.getByRole("checkbox", { name: "Select Procure bun" }),
+    ).toBeChecked();
     await expect(
       page.locator(".readme-section", { hasText: "Burger Night" }),
     ).not.toBeVisible();
@@ -437,6 +443,98 @@ test.describe("Events - Add to todo", () => {
     await expect(section.locator(".task-card")).toHaveCount(2);
     const names = await getTaskNamesInHeader(page, "Burger Night");
     expect(names).toEqual([withDate("Procure onion"), withDate("Procure onion")]);
+  });
+});
+
+test.describe("Events - Edit tasks", () => {
+  test("should add a task to the event with the heading's +", async ({
+    page,
+  }) => {
+    await createEvent("Burger Night", ["Procure onion"]);
+    await openEventsView(page);
+
+    await page.getByRole("button", { name: "Add task to Burger Night" }).click();
+    await expect(page.getByText("Add task — Burger Night")).toBeVisible();
+    await page.getByPlaceholder("Task name…").fill("Buy cheese");
+    await page.getByPlaceholder("Task name…").press("Enter");
+
+    await expect(page.locator(".events-panel__task-name")).toHaveText([
+      "Procure onion",
+      "Buy cheese",
+    ]);
+    await expect(page.locator(".events-panel__event-count")).toHaveText("2");
+
+    // It's stored on the event
+    await page.reload();
+    await waitForPageLoad(page);
+    await openEventsView(page);
+    await expect(page.locator(".events-panel__task-name")).toHaveText([
+      "Procure onion",
+      "Buy cheese",
+    ]);
+  });
+
+  test("should delete a task from its row, keeping the other ticks", async ({
+    page,
+  }) => {
+    await createEvent("Burger Night", [
+      "Procure onion",
+      "Procure bun",
+      "Grill patties",
+    ]);
+    await openEventsView(page);
+
+    await page.getByRole("checkbox", { name: "Select Grill patties" }).click();
+    await page
+      .locator(".events-panel__task-row", { hasText: "Procure onion" })
+      .hover();
+    await page
+      .getByRole("button", { name: "Delete task Procure onion" })
+      .click();
+
+    await expect(page.locator(".events-panel__task-name")).toHaveText([
+      "Procure bun",
+      "Grill patties",
+    ]);
+    // The delete didn't tick anything, and the tick stayed on its task
+    await expect(
+      page.getByRole("checkbox", { name: "Select Grill patties" }),
+    ).toBeChecked();
+    await expect(
+      page.getByRole("checkbox", { name: "Select Procure bun" }),
+    ).not.toBeChecked();
+
+    await page.reload();
+    await waitForPageLoad(page);
+    await openEventsView(page);
+    await expect(page.locator(".events-panel__task-name")).toHaveText([
+      "Procure bun",
+      "Grill patties",
+    ]);
+  });
+
+  test("should not delete an event's last task", async ({ page }) => {
+    await createEvent("Burger Night", ["Procure onion"]);
+    await openEventsView(page);
+
+    await expect(
+      page.getByRole("button", { name: "Delete task Procure onion" }),
+    ).toBeDisabled();
+  });
+
+  test("should add to the todo from the calendar button", async ({ page }) => {
+    await createEvent("Burger Night", ["Procure onion"]);
+    await openEventsView(page);
+
+    // The calendar (not the +) adds ticked tasks on a date
+    const calendar = page.getByRole("button", {
+      name: "Add Burger Night to todo",
+    });
+    await expect(calendar.locator("svg")).toHaveCount(1);
+    await expect(calendar).toHaveClass(/events-panel__schedule-btn/);
+    await page.getByRole("checkbox", { name: "Select Procure onion" }).click();
+    await calendar.click();
+    await expect(page.getByText("Add to todo — Burger Night")).toBeVisible();
   });
 });
 

@@ -5,6 +5,7 @@ import * as headersApi from "../../api/headers";
 import * as tasksApi from "../../api/tasks";
 import { EventModal } from "../EventModal";
 import { ScheduleEventModal } from "../ScheduleEventModal";
+import { AddEventTaskModal } from "../AddEventTaskModal";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
@@ -66,6 +67,11 @@ export default function EventsPanel({
     new Map(),
   );
   const [deleteTarget, setDeleteTarget] = useState<EventTemplate | null>(null);
+  /** The event the heading's "+" is adding a task to. */
+  const [addTaskTarget, setAddTaskTarget] = useState<EventTemplate | null>(
+    null,
+  );
+  const [addingTask, setAddingTask] = useState(false);
 
   const loadEvents = useCallback(async () => {
     try {
@@ -137,17 +143,22 @@ export default function EventsPanel({
 
   /* ── Event CRUD ── */
 
-  const handleSaveEvent = async (draft: { name: string; tasks: string[] }) => {
+  const handleSaveEvent = async (draft: { name: string; tasks?: string[] }) => {
     if (!eventModalState) return;
     try {
-      // The event just added or edited opens so its tasks are in view
+      // The event just added or renamed opens so its tasks are in view
       if (eventModalState.mode === "add") {
-        const created = await eventsApi.create(draft);
+        const created = await eventsApi.create({
+          name: draft.name,
+          tasks: draft.tasks ?? [],
+        });
         expand(created._id);
       } else {
-        await eventsApi.update(eventModalState.event!._id, draft);
+        // Edit renames only — the tasks (and their ticks) are untouched
+        await eventsApi.update(eventModalState.event!._id, {
+          name: draft.name,
+        });
         expand(eventModalState.event!._id);
-        clearSelected(eventModalState.event!._id);
       }
       await loadEvents();
       setEventModalState(null);
@@ -183,6 +194,49 @@ export default function EventsPanel({
     clearSelected(event._id);
     try {
       await eventsApi.update(event._id, { tasks });
+      await loadEvents();
+      setError(null);
+    } catch (err) {
+      setError((err as Error).message);
+      await loadEvents();
+    }
+  };
+
+  /** The heading's "+": one task appended to the event's list. Ticks keep
+      their positions (nothing before them moved); the event opens. */
+  const handleAddTask = async (name: string) => {
+    if (!addTaskTarget) return;
+    setAddingTask(true);
+    try {
+      await eventsApi.update(addTaskTarget._id, {
+        tasks: [...addTaskTarget.tasks, name],
+      });
+      expand(addTaskTarget._id);
+      await loadEvents();
+      setAddTaskTarget(null);
+      setError(null);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setAddingTask(false);
+    }
+  };
+
+  /** A task row's delete: the event's list without it, saved once. Ticks
+      after it shift up one so the same tasks stay ticked. An event keeps at
+      least one task (the server requires it), so the last one can't go. */
+  const handleDeleteTask = async (event: EventTemplate, index: number) => {
+    if (event.tasks.length <= 1) return;
+    const tasks = event.tasks.filter((_, i) => i !== index);
+    const picked = selectedIn(event._id);
+    const shifted = new Set<number>();
+    for (const i of picked) {
+      if (i < index) shifted.add(i);
+      else if (i > index) shifted.add(i - 1);
+    }
+    try {
+      await eventsApi.update(event._id, { tasks });
+      setSelected(event._id, shifted);
       await loadEvents();
       setError(null);
     } catch (err) {
@@ -412,8 +466,8 @@ export default function EventsPanel({
                         <Icon name="trash" size={15} />
                       </button>
                     </div>
-                    {/* "+" stays visible, like a Tasks header's Add task;
-                        it adds the ticked tasks, so it waits for a tick */}
+                    {/* Calendar: the ticked tasks go to the todo on a date
+                        picked next, so it waits for a tick */}
                     <button
                       type="button"
                       className="readme-heading__add-btn events-panel__schedule-btn"
@@ -424,9 +478,20 @@ export default function EventsPanel({
                       aria-label={`Add ${event.name} to todo`}
                       title={
                         ticked === 0
-                          ? "Tick tasks to add them to the todo"
-                          : `Add ${taskCountLabel(ticked)} to todo`
+                          ? "Tick tasks to add them to the todo on a date"
+                          : `Add ${taskCountLabel(ticked)} to the todo on a date`
                       }
+                    >
+                      <Icon name="calendar" size={16} />
+                    </button>
+                    {/* "+" adds a task to the event, like a Tasks header's
+                        Add task; always on */}
+                    <button
+                      type="button"
+                      className="readme-heading__add-btn events-panel__add-task-btn"
+                      onClick={() => setAddTaskTarget(event)}
+                      aria-label={`Add task to ${event.name}`}
+                      title="Add task"
                     >
                       <Icon name="plus" size={16} />
                     </button>
@@ -449,6 +514,7 @@ export default function EventsPanel({
                     selected={selectedIn(event._id)}
                     onSelect={(next) => setSelected(event._id, next)}
                     onDropTask={(from, to) => handleDropTask(event, from, to)}
+                    onDeleteTask={(index) => handleDeleteTask(event, index)}
                   />
                 )}
               </section>
@@ -484,6 +550,15 @@ export default function EventsPanel({
         />
       )}
 
+      {addTaskTarget && (
+        <AddEventTaskModal
+          eventName={addTaskTarget.name}
+          busy={addingTask}
+          onConfirm={handleAddTask}
+          onCancel={() => setAddTaskTarget(null)}
+        />
+      )}
+
       {deleteTarget && (
         <ConfirmModal
           message={`Delete event "${deleteTarget.name}"? Tasks already added to the todo stay.`}
@@ -503,13 +578,14 @@ interface EventTaskListProps {
   selected: ReadonlySet<number>;
   onSelect: (next: Set<number>) => void;
   onDropTask: (from: number, to: number) => void;
+  onDeleteTask: (index: number) => void;
 }
 
 /**
  * An open event's tasks as checkbox rows, like the todo's: tick rows (or
  * press one and drag across the others, or use the select-all checkbox) to
- * pick what goes to the todo; the heading's "+" then adds just those. Each
- * row still reorders by its grip.
+ * pick what goes to the todo; the heading's calendar then adds just those
+ * on a date. Each row reorders by its grip and has its own delete.
  */
 function EventTaskList({
   event,
@@ -517,7 +593,9 @@ function EventTaskList({
   selected,
   onSelect,
   onDropTask,
+  onDeleteTask,
 }: EventTaskListProps) {
+  const onlyTask = event.tasks.length <= 1;
   const { itemProps } = useDragSelect({ selected, onChange: onSelect });
 
   return (
@@ -563,6 +641,23 @@ function EventTaskList({
                 )}
               </button>
               <span className="events-panel__task-name">{task}</span>
+              {/* Removes the task from the event; an event keeps at least
+                  one task, so the last one can't go (delete the event) */}
+              <button
+                type="button"
+                data-no-select=""
+                className="icon-btn icon-btn--danger events-panel__icon-btn events-panel__task-delete"
+                onClick={() => onDeleteTask(index)}
+                disabled={onlyTask}
+                aria-label={`Delete task ${task}`}
+                title={
+                  onlyTask
+                    ? "An event needs at least one task — delete the event instead"
+                    : "Delete task"
+                }
+              >
+                <Icon name="trash" size={15} />
+              </button>
             </li>
           );
         }}

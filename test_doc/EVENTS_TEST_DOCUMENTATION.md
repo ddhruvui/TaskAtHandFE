@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the end-to-end (E2E) tests for the Events functionality in the Task At Hand application. An event is a reusable bundle of tasks (like "Burger Night" with its shopping list). The Events view lists them as an accordion: each heading shows the grip, a select-all checkbox for the event's tasks ("Select all tasks in <event>", a dash/`aria-checked="mixed"` while only some are ticked), the event name, a task-count badge (the Tasks header's `.readme-heading__count`), a one-line preview when collapsed, edit/delete icons (revealed on hover) and a "+" ("Add <event> to todo"); expanding a row shows its tasks as checkbox rows (no numbering, no per-task add). Rows tick by click or by pressing on one and dragging across the others. The "+" adds only the ticked tasks and is disabled until one is: it opens a modal that only asks for the date — Today / Tomorrow / Saturday shortcuts and a calendar, with the ticked tasks summarised on one line. Confirming creates them, in template order, as one-time date tasks under a header named after the event (reused case-insensitively, created otherwise) and clears the ticks. The template is never consumed.
+This document describes the end-to-end (E2E) tests for the Events functionality in the Task At Hand application. An event is a reusable bundle of tasks (like "Burger Night" with its shopping list). The Events view lists them as an accordion: each heading shows the grip, a select-all checkbox for the event's tasks ("Select all tasks in <event>", a dash/`aria-checked="mixed"` while only some are ticked), the event name, a task-count badge (the Tasks header's `.readme-heading__count`), a one-line preview when collapsed, edit/delete icons (revealed on hover) a calendar ("Add <event> to todo") and a "+" ("Add task to <event>", appends a task); expanding a row shows its tasks as checkbox rows (no numbering), each with a delete. Edit renames only. Rows tick by click or by pressing on one and dragging across the others. The calendar adds only the ticked tasks and is disabled until one is: it opens a modal that only asks for the date — Today / Tomorrow / Saturday shortcuts and a calendar, with the ticked tasks summarised on one line. Confirming creates them, in template order, as one-time date tasks under a header named after the event (reused case-insensitively, created otherwise) and clears the ticks. The template is never consumed.
 
 ## Test File Location
 
@@ -70,11 +70,11 @@ These tests verify the add-event modal.
 
 ### 3. Events - Update (1 test)
 
-#### Test: "should edit an event via UI"
+#### Test: "should rename an event via UI, leaving its tasks alone"
 
-- **Description**: Renames an event and replaces its tasks
-- **Steps**: Create "Burger Night" via the API, click "Edit event Burger Night", rename to "Pizza Night" with two new tasks, click "Save"
-- **Expected Output**: The "Pizza Night" section lists the new tasks and "Burger Night" is gone
+- **Description**: Edit is name only — the dialog has no task list and the tasks and ticks are untouched
+- **Steps**: Create "Burger Night" (Procure onion, Procure bun) via the API, tick "Procure bun", click "Edit event Burger Night", rename to "Pizza Night", click "Save"
+- **Expected Output**: The dialog shows no `.event-modal__textarea`; the "Pizza Night" section still lists Procure onion, Procure bun with "Procure bun" ticked, and "Burger Night" is gone
 
 ### 4. Events - Delete (2 tests)
 
@@ -136,7 +136,35 @@ These tests verify picking tasks on the list, the date-only modal and how tasks 
 - **Steps**: `addAllToTodo` and add, twice
 - **Expected Output**: Exactly one "Burger Night" header exists, holding two tasks, both "Procure onion (M/D)"
 
-### 6. Events - Accordion (3 tests)
+### 6. Events - Edit tasks (4 tests)
+
+These tests verify changing an event's task list from the Events view: the heading's "+" adds a task, each row's delete removes one, and the calendar (not the "+") adds ticked tasks to the todo.
+
+#### Test: "should add a task to the event with the heading's +"
+
+- **Description**: "+" appends one task through the "Add task — <event>" dialog
+- **Steps**: Click "Add task to Burger Night", type "Buy cheese", press Enter; reload
+- **Expected Output**: The rows read Procure onion, Buy cheese; the count badge reads 2; the same after the reload
+
+#### Test: "should delete a task from its row, keeping the other ticks"
+
+- **Description**: A row's delete removes just that task; ticks follow their tasks
+- **Steps**: Tick "Grill patties", hover "Procure onion" and click "Delete task Procure onion"; reload
+- **Expected Output**: The rows read Procure bun, Grill patties; "Grill patties" is still ticked and "Procure bun" isn't; the same list after the reload
+
+#### Test: "should not delete an event's last task"
+
+- **Description**: An event keeps at least one task (the backend requires it)
+- **Steps**: Open a one-task event
+- **Expected Output**: "Delete task Procure onion" is disabled
+
+#### Test: "should add to the todo from the calendar button"
+
+- **Description**: The calendar button is what adds ticked tasks on a date
+- **Steps**: Tick the task, click "Add Burger Night to todo"
+- **Expected Output**: It carries `.events-panel__schedule-btn` and one icon; the "Add to todo — Burger Night" dialog opens
+
+### 7. Events - Accordion (3 tests)
 
 These tests verify the expand/collapse behaviour of the event list. Each card's toggle (`.events-panel__toggle`) is the chevron at the far right of its head, after the "+" button.
 
@@ -163,7 +191,7 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 - **Expected Output**: Collapsed (no task list), the count click changes nothing, then open again
 
 
-### 7. Events - Reorder tasks (1 test)
+### 8. Events - Reorder tasks (1 test)
 
 #### Test: "should reorder an event's tasks by their grip, and keep the order"
 
@@ -173,7 +201,7 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 
 ---
 
-### 8. Events - Reorder events (1 test)
+### 9. Events - Reorder events (1 test)
 
 #### Test: "should reorder event cards by their grip, and keep the order"
 
@@ -183,7 +211,7 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 
 ---
 
-### 9. Events - Date shortcuts and notice (2 tests)
+### 10. Events - Date shortcuts and notice (2 tests)
 
 #### Test: "should schedule for tomorrow with the date shortcut"
 
@@ -208,8 +236,9 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 | Events - Update                     | 1      |
 | Events - Delete                     | 2      |
 | Events - Add to todo                | 7      |
+| Events - Edit tasks                 | 4      |
 | Events - Accordion                  | 3      |
 | Events - Reorder tasks              | 1      |
 | Events - Reorder events             | 1      |
 | Events - Date shortcuts and notice  | 2      |
-| **Total**                           | **24** |
+| **Total**                           | **28** |

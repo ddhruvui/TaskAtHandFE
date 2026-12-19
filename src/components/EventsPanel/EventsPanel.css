@@ -1,10 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════
    Events view — one section card per event, as an accordion.
 
-   Head:  [⋮⋮ grip] [☐ all] [name  2 ] [✎ 🗑] [+] [› chevron]
+   Head:  [⋮⋮ grip] [☐ all] [name  2 ] [✎ 🗑] [📅] [+] [› chevron]
           [preview when collapsed ]
-          (the "+" adds the ticked rows; disabled until one is)
-   Rows:  [⋮⋮] [☐] [task name                                      ]
+          (📅 adds the ticked rows to the todo on a date, disabled until one
+          is ticked; + adds a task to the event)
+   Rows:  [⋮⋮] [☐] [task name                                   ] [🗑]
 
    Card, buttons, icon buttons, the count badge and alerts come from
    styles/ui.css (.readme-section, .btn, .readme-heading__add-btn,
@@ -167,6 +168,11 @@
   color: var(--accent-text);
 }
 
+.readme-heading__add-btn.events-panel__add-task-btn {
+  color: var(--accent-text);
+}
+
+.readme-heading__add-btn.events-panel__add-task-btn:hover:not(:disabled),
 .readme-heading__add-btn.events-panel__schedule-btn:hover:not(:disabled) {
   background: var(--accent-soft);
   color: var(--accent-text);
@@ -262,16 +268,32 @@
   overflow-wrap: anywhere;
 }
 
+/* A task row's delete: quiet, at the row's right end */
+.icon-btn.events-panel__task-delete {
+  flex-shrink: 0;
+  margin: -4px 0;
+}
+
 /* Secondary actions reveal on hover/focus where hover exists; touch screens
    always show them. */
 @media (hover: hover) {
-  .events-panel__event-tools {
+  .events-panel__event-tools,
+  .events-panel__task-row .icon-btn.events-panel__task-delete {
     opacity: 0;
   }
 
   .events-panel__event-head:hover .events-panel__event-tools,
-  .events-panel__event-head:focus-within .events-panel__event-tools {
+  .events-panel__event-head:focus-within .events-panel__event-tools,
+  .events-panel__task-row:hover .icon-btn.events-panel__task-delete,
+  .events-panel__task-row:focus-within .icon-btn.events-panel__task-delete {
     opacity: 1;
+  }
+
+  /* The last task's delete stays dimmed (an event keeps one task) */
+  .events-panel__task-row:hover .icon-btn.events-panel__task-delete:disabled,
+  .events-panel__task-row:focus-within
+    .icon-btn.events-panel__task-delete:disabled {
+    opacity: 0.3;
   }
 }
 

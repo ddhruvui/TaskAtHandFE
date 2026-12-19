@@ -15,9 +15,11 @@ interface DragState {
   last: number;
 }
 
-/** A row's grip drags the row itself, so it never starts a selection. */
+/** A row's grip drags the row itself, and its own buttons (marked
+    `data-no-select`, e.g. a delete) do their own thing — neither selects. */
 const fromGrip = (target: EventTarget | null) =>
-  target instanceof Element && !!target.closest("[data-reorder-handle]");
+  target instanceof Element &&
+  !!target.closest("[data-reorder-handle], [data-no-select]");
 
 /**
  * Checkbox rows that select by click and by press-and-drag: with a mouse or
@@ -27,7 +29,8 @@ const fromGrip = (target: EventTarget | null) =>
  * row through the click, so a finger can still scroll the list.
  *
  * Spread `itemProps(index)` on each row element (the whole row is the hit
- * area; put a `<button role="checkbox">` inside it for keyboard users).
+ * area; put a `<button role="checkbox">` inside it for keyboard users). Mark
+ * any other control in the row `data-no-select` so it doesn't toggle it.
  */
 export function useDragSelect({ selected, onChange }: DragSelectOptions) {
   const group = useId();
