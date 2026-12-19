@@ -103,14 +103,17 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   grip to move it): each heading has the grip, a select-all checkbox for the
   event's tasks (a dash while only some are ticked), the event name, the
   same task-count badge as a Tasks header, a one-line task preview when
-  collapsed, edit/delete icons and a "+" (like a header's Add task);
+  collapsed, edit (rename only) / delete icons, a calendar and a "+";
   expanding a row shows its tasks as checkbox rows (no numbering), each with
-  a grip to reorder the event's task list (the first event starts open, and
-  a newly added or edited event opens). Pick what to add by ticking rows —
-  click a row, use the heading's select-all, or press on a row and drag up
-  or down to tick (or, starting on a ticked row, untick) every row you pass.
-  The "+" adds just the ticked tasks and stays disabled until one is: it
-  opens a dialog that only asks for the date (Today / Tomorrow / Saturday
+  a grip to reorder the event's task list and a delete (revealed on hover;
+  the last task can't be deleted — an event keeps one). The "+" adds a task
+  to the end of the event's list, like a header's Add task (the first event
+  starts open, and a newly added, renamed or added-to event opens). Pick
+  what goes to the todo by ticking rows — click a row, use the heading's
+  select-all, or press on a row and drag up or down to tick (or, starting
+  on a ticked row, untick) every row you pass. The calendar adds just the
+  ticked tasks and stays disabled until one is: it opens a dialog that only
+  asks for the date (Today / Tomorrow / Saturday
   shortcuts and a calendar, with the ticked tasks on one line); confirming
   adds them, dated for the chosen day, under a header named after the event
   (reused if it already exists, so later additions join it), and clears the
@@ -359,6 +362,7 @@ src/
 │   ├── DatePicker/            # EcdCalendar — shared ECD date/recurrence picker
 │   ├── InsightsPanel/         # Insights view (stats + AI report + today's Journal)
 │   ├── EventsPanel/  EventModal/  ScheduleEventModal/   # Events view
+│   ├── AddEventTaskModal/                               # Events: one task added to an event (the heading's "+")
 │   ├── LifeEventsPanel/  LifeEventModal/                # Life Events view
 │   ├── GoalsPanel/  GoalModal/  AddStepModal/  StepDaysModal/  # Goals view
 │   ├── ProjectsPanel/  ProjectModal/  ProjectTaskModal/ # Projects view

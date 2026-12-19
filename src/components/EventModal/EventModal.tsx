@@ -4,8 +4,12 @@ import { Modal } from "../Modal";
 import "./EventModal.css";
 
 interface EventModalProps {
-  event?: EventTemplate; // If provided, we're editing; otherwise creating
-  onConfirm: (draft: { name: string; tasks: string[] }) => void;
+  /** Set: rename the event (name only — its tasks are added with the
+      heading's "+" and removed from each row). Unset: add a new event with
+      its first tasks, one per line. */
+  event?: EventTemplate;
+  /** Add mode sends `{ name, tasks }`; edit mode sends `{ name }` only. */
+  onConfirm: (draft: { name: string; tasks?: string[] }) => void;
   onCancel: () => void;
 }
 
@@ -15,7 +19,8 @@ export default function EventModal({
   onCancel,
 }: EventModalProps) {
   const [name, setName] = useState(event?.name ?? "");
-  const [tasksText, setTasksText] = useState(event?.tasks.join("\n") ?? "");
+  const [tasksText, setTasksText] = useState("");
+  const editing = !!event;
   const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -31,10 +36,14 @@ export default function EventModal({
     .map((line) => line.trim())
     .filter((line) => line !== "");
 
+  const canSave = !!name.trim() && (editing || parsedTasks.length > 0);
+
   function handleSubmit() {
+    if (!canSave) return;
     const trimmed = name.trim();
-    if (!trimmed || parsedTasks.length === 0) return;
-    onConfirm({ name: trimmed, tasks: parsedTasks });
+    onConfirm(
+      editing ? { name: trimmed } : { name: trimmed, tasks: parsedTasks },
+    );
   }
 
   return (
@@ -66,26 +75,30 @@ export default function EventModal({
         />
       </div>
 
-      <div className="field event-modal__tasks">
-        <label
-          htmlFor="event-modal-tasks"
-          className="field__label event-modal__tasks-label"
-        >
-          Tasks
-        </label>
-        <textarea
-          id="event-modal-tasks"
-          className="textarea event-modal__textarea"
-          value={tasksText}
-          onChange={(e) => setTasksText(e.target.value)}
-          placeholder={"One task per line…\nProcure onion\nProcure bun"}
-          rows={6}
-        />
-        <p className="field__hint event-modal__hint">
-          One task per line — {parsedTasks.length} task
-          {parsedTasks.length === 1 ? "" : "s"}
-        </p>
-      </div>
+      {/* Tasks only when adding: an existing event's tasks are added with
+          its "+" and removed from their rows */}
+      {!editing && (
+        <div className="field event-modal__tasks">
+          <label
+            htmlFor="event-modal-tasks"
+            className="field__label event-modal__tasks-label"
+          >
+            Tasks
+          </label>
+          <textarea
+            id="event-modal-tasks"
+            className="textarea event-modal__textarea"
+            value={tasksText}
+            onChange={(e) => setTasksText(e.target.value)}
+            placeholder={"One task per line…\nProcure onion\nProcure bun"}
+            rows={6}
+          />
+          <p className="field__hint event-modal__hint">
+            One task per line — {parsedTasks.length} task
+            {parsedTasks.length === 1 ? "" : "s"}
+          </p>
+        </div>
+      )}
 
       <div className="ui-modal__actions event-modal__actions">
         <button
@@ -99,7 +112,7 @@ export default function EventModal({
           type="button"
           className="btn btn--primary event-modal__btn event-modal__btn--confirm"
           onClick={handleSubmit}
-          disabled={!name.trim() || parsedTasks.length === 0}
+          disabled={!canSave}
         >
           {event ? "Save" : "Add"}
         </button>
