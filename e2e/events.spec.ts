@@ -366,7 +366,7 @@ test.describe("Events - Add to todo", () => {
     ).toHaveCount(0);
   });
 
-  test("should tick a run of tasks by pressing and dragging down", async ({
+  test("should tick a run of tasks by pressing and dragging across them", async ({
     page,
   }) => {
     await createEvent("Burger Night", [
@@ -387,7 +387,7 @@ test.describe("Events - Add to todo", () => {
     };
     const ticked = taskBoxes(page).and(page.locator('[aria-checked="true"]'));
 
-    // Press on the second row, drag down to the fourth, release
+    // Press on the second task, drag to the fourth, release
     const from = await centre("Procure bun");
     const to = await centre("Grill patties");
     await page.mouse.move(from.x, from.y);
@@ -400,12 +400,11 @@ test.describe("Events - Add to todo", () => {
       page.getByRole("checkbox", { name: "Select Procure onion" }),
     ).not.toBeChecked();
 
-    // Starting on a ticked row and dragging up unticks the run
+    // Starting on a ticked task and dragging back unticks the run
     await page.mouse.move(to.x, to.y);
     await page.mouse.down();
-    await page.mouse.move(from.x, (await centre("Procure patty")).y, {
-      steps: 6,
-    });
+    const patty = await centre("Procure patty");
+    await page.mouse.move(patty.x, patty.y, { steps: 6 });
     await page.mouse.up();
     await expect(ticked).toHaveCount(1);
     await expect(
@@ -565,6 +564,10 @@ test.describe("Events - Accordion", () => {
     await expect(
       collapsed.locator(".events-panel__event-preview"),
     ).toBeVisible();
+    // …which names its tasks as chips
+    await expect(
+      collapsed.locator(".events-panel__preview-chip"),
+    ).toHaveText(["Procure dough", "Procure cheese"]);
 
     // Expanding it shows its tasks and hides the preview
     await collapsed.locator(".events-panel__toggle").click();
@@ -637,9 +640,28 @@ test.describe("Events - Reorder tasks", () => {
     const row = (name: string) =>
       page.locator(".events-panel__task-row", { hasText: name });
     const names = page.locator(".events-panel__task-name");
+    const grip = row("Grill patties").getByRole("button", {
+      name: "Reorder Grill patties",
+    });
+    const reorderBtn = page.getByRole("button", {
+      name: "Reorder tasks in Burger Night",
+    });
+
+    // Rows are checkbox rows with no grip until reorder mode is on
+    await expect(grip).toHaveCount(0);
+    await expect(taskBoxes(page)).toHaveCount(3);
+    await reorderBtn.click();
+    await expect(reorderBtn).toHaveAttribute("aria-pressed", "true");
+
+    // In reorder mode each checkbox is a grip; ticking and deleting wait
+    await expect(grip).toBeVisible();
+    await expect(taskBoxes(page)).toHaveCount(0);
     await expect(
-      row("Grill patties").getByRole("button", { name: "Reorder Grill patties" }),
-    ).toBeVisible();
+      page.getByRole("button", { name: "Delete task Grill patties" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("checkbox", { name: "Select all tasks in Burger Night" }),
+    ).toBeDisabled();
 
     // One drag moves the last task to the top
     await dragRowOnto(page, row("Grill patties"), row("Procure onion"));
@@ -651,11 +673,103 @@ test.describe("Events - Reorder tasks", () => {
     await moveRowWithKeyboard(page, row("Procure onion"), 1);
     await expect(names).toHaveText(["Grill patties", "Procure bun", "Procure onion"]);
 
+    // Done brings the checkboxes back
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(reorderBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(grip).toHaveCount(0);
+    await expect(taskBoxes(page)).toHaveCount(3);
+
     // The event's stored task list changed with it
     await page.reload();
     await waitForPageLoad(page);
     await openEventsView(page);
     await expect(names).toHaveText(["Grill patties", "Procure bun", "Procure onion"]);
+  });
+});
+
+test.describe("Events - Task columns", () => {
+  const TASKS = [
+    "Onion",
+    "Tomato",
+    "Patty",
+    "Cheese",
+    "Bread",
+    "Chips",
+    "Soda",
+    "Salt",
+  ];
+
+  test("should lay short tasks out in columns, filled top to bottom", async ({
+    page,
+  }) => {
+    await createEvent("Burger Night", TASKS);
+    await openEventsView(page);
+
+    const box = async (name: string) =>
+      (await page
+        .locator(".events-panel__task-row", { hasText: name })
+        .boundingBox())!;
+    const onion = await box("Onion");
+    const tomato = await box("Tomato");
+    const salt = await box("Salt");
+    // The second task sits under the first, in the same column…
+    expect(Math.abs(tomato.x - onion.x)).toBeLessThan(2);
+    expect(tomato.y).toBeGreaterThan(onion.y);
+    // …and the list spreads into more columns instead of one long column
+    expect(salt.x).toBeGreaterThan(onion.x + onion.width / 2);
+    expect(salt.y).toBeLessThan(onion.y + onion.height * 4);
+  });
+
+  test("should drag a task across columns by its grip", async ({ page }) => {
+    await createEvent("Burger Night", TASKS);
+    await openEventsView(page);
+
+    const row = (name: string) =>
+      page.locator(".events-panel__task-row", { hasText: name });
+    const names = page.locator(".events-panel__task-name");
+
+    // Salt (last column) onto Onion's place (first column)
+    await page
+      .getByRole("button", { name: "Reorder tasks in Burger Night" })
+      .click();
+    await dragRowOnto(page, row("Salt"), row("Onion"));
+    await expect(names).toHaveText(["Salt", ...TASKS.slice(0, -1)]);
+
+    // Folding the event ends reorder mode
+    const toggle = page.locator(".events-panel__toggle");
+    await toggle.click();
+    await toggle.click();
+    await expect(page.locator(".events-panel__task-grip")).toHaveCount(0);
+
+    // Drag-select still paints a run across columns: Onion, Tomato, Patty
+    const centre = async (name: string) => {
+      const b = (await row(name).locator(".events-panel__task-name").boundingBox())!;
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+    const from = await centre("Onion");
+    const to = await centre("Patty");
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    await page.mouse.up();
+    const ticked = taskBoxes(page).and(page.locator('[aria-checked="true"]'));
+    await expect(ticked).toHaveCount(3);
+    await expect(
+      page.getByRole("checkbox", { name: "Select Salt" }),
+    ).not.toBeChecked();
+  });
+
+  test("should show one column on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await createEvent("Burger Night", TASKS);
+    await openEventsView(page);
+
+    const rows = page.locator(".events-panel__task-row");
+    await expect(rows).toHaveCount(TASKS.length);
+    const first = (await rows.first().boundingBox())!;
+    const last = (await rows.last().boundingBox())!;
+    expect(Math.abs(last.x - first.x)).toBeLessThan(2);
+    expect(first.height).toBeGreaterThanOrEqual(44);
   });
 });
 

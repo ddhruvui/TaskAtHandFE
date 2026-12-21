@@ -3,8 +3,10 @@ import {
   clampMove,
   dropIndex,
   moveBounds,
+  nearestIndex,
   rowPitch,
   rowShift,
+  slotShift,
   targetPriority,
   travel,
 } from "./reorder";
@@ -163,5 +165,54 @@ describe("targetPriority", () => {
 
   it("follows the list's own priorities, not its indexes", () => {
     expect(targetPriority([4, 5, 6], 0)).toBe(4);
+  });
+});
+
+// Six rows in three columns of two, filled column by column (CSS columns)
+const GRID = [
+  { left: 0, top: 0, width: 100, height: 40 },
+  { left: 0, top: 40, width: 100, height: 40 },
+  { left: 120, top: 0, width: 100, height: 40 },
+  { left: 120, top: 40, width: 100, height: 40 },
+  { left: 240, top: 0, width: 100, height: 40 },
+  { left: 240, top: 40, width: 100, height: 40 },
+];
+const ONE_GROUP = GRID.map(() => 0);
+
+describe("nearestIndex", () => {
+  it("stays home for a small nudge", () => {
+    expect(nearestIndex(GRID, ONE_GROUP, 0, 10, 8)).toBe(0);
+  });
+
+  it("lands on the row in the next column across", () => {
+    expect(nearestIndex(GRID, ONE_GROUP, 0, 125, 0)).toBe(2);
+  });
+
+  it("lands on the row diagonally up and back", () => {
+    expect(nearestIndex(GRID, ONE_GROUP, 5, -235, -38)).toBe(0);
+  });
+
+  it("never leaves the row's group", () => {
+    const groups = [0, 0, 0, 1, 1, 1];
+    expect(nearestIndex(GRID, groups, 1, 240, 0)).toBe(2);
+  });
+});
+
+describe("slotShift", () => {
+  it("moves the dragged row to the target's slot", () => {
+    expect(slotShift(GRID, 0, 0, 3)).toEqual({ x: 120, y: 40 });
+  });
+
+  it("moves each passed row into the slot before it, across columns", () => {
+    expect(slotShift(GRID, 2, 0, 3)).toEqual({ x: -120, y: 40 });
+    expect(slotShift(GRID, 1, 0, 3)).toEqual({ x: 0, y: -40 });
+  });
+
+  it("moves passed rows forward when the drag goes back", () => {
+    expect(slotShift(GRID, 1, 3, 1)).toEqual({ x: 120, y: -40 });
+  });
+
+  it("leaves rows outside the move alone", () => {
+    expect(slotShift(GRID, 5, 0, 3)).toEqual({ x: 0, y: 0 });
   });
 });

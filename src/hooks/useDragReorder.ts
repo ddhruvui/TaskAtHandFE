@@ -4,10 +4,12 @@ import {
   clampMove,
   dropIndex,
   moveBounds,
+  nearestIndex,
   rowPitch,
   rowShift,
+  slotShift,
   travel,
-  type RowBox,
+  type RowRect,
 } from "../utils/reorder";
 
 /* Drag-to-reorder for one list of rows, by a grip handle on each row.
@@ -25,7 +27,12 @@ import {
    are cleared before paint — no flash back to the old order.
 
    Rows are the list's direct children marked `data-reorder-row`; the list
-   element must be `position: relative` so `offsetTop` measures inside it. */
+   element must be `position: relative` so `offsetTop` measures inside it.
+
+   `layout: "grid"` is for a list laid out in several columns (an event's
+   short tasks): the row follows the pointer both ways, lands on the nearest
+   row of its group, and the rows it passed move into each other's slots
+   (`nearestIndex` / `slotShift`). The keys stay ↑/↓ = earlier/later. */
 
 export interface ReorderHandle {
   /** Spread on the row's root element. */
@@ -54,6 +61,8 @@ interface DragReorderOptions {
   onMove: (from: number, to: number) => void | Promise<void>;
   /** Announced when a keyboard move would leave the row's group. */
   barrierMessage?: (index: number) => string;
+  /** "grid" for rows laid out in several columns; one column by default. */
+  layout?: "list" | "grid";
 }
 
 interface Session {
@@ -61,7 +70,8 @@ interface Session {
   from: number;
   to: number;
   rows: HTMLElement[];
-  boxes: RowBox[];
+  boxes: RowRect[];
+  startX: number;
   startY: number;
 }
 
@@ -77,7 +87,9 @@ export function useDragReorder({
   labels,
   onMove,
   barrierMessage,
+  layout = "list",
 }: DragReorderOptions) {
+  const grid = layout === "grid";
   const listRef = useRef<HTMLElement>(null);
   const session = useRef<Session | null>(null);
   const saving = useRef(false);
@@ -94,8 +106,18 @@ export function useDragReorder({
 
   const rowsNow = () => rowsOf(listRef.current);
 
-  /** Put the dragged row `dy` px from home and slide the rows it passed. */
-  const paint = (s: Session, dy: number) => {
+  /** Put the dragged row `dy` px from home and slide the rows it passed
+      (grid: `dx`, `dy` from home, and the passed rows take their
+      neighbours' slots). */
+  const paint = (s: Session, dy: number, dx = 0) => {
+    if (grid) {
+      s.rows.forEach((row, i) => {
+        const { x, y } =
+          i === s.from ? { x: dx, y: dy } : slotShift(s.boxes, i, s.from, s.to);
+        row.style.transform = x || y ? `translate(${x}px, ${y}px)` : "";
+      });
+      return;
+    }
     const height = rowPitch(s.boxes, s.from);
     s.rows.forEach((row, i) => {
       const shift = i === s.from ? dy : rowShift(i, s.from, s.to, height);
@@ -132,14 +154,50 @@ export function useDragReorder({
     if (!session.current) settle();
   }, [orderKey, settle]);
 
-  const begin = (index: number, mode: Session["mode"], startY: number) => {
+  /** Hold the dragged row at its target slot (keyboard steps, a drop). */
+  const paintAtTarget = (s: Session) => {
+    if (grid) {
+      const { x, y } = slotShift(s.boxes, s.from, s.from, s.to);
+      paint(s, y, x);
+    } else paint(s, travel(s.boxes, s.from, s.to));
+  };
+
+  /** Each row's box inside the list. Rows in columns are measured on screen,
+      where offsetTop/offsetLeft can't be trusted across column breaks. */
+  const measure = (rows: HTMLElement[]): RowRect[] => {
+    if (!grid)
+      return rows.map((r) => ({
+        top: r.offsetTop,
+        height: r.offsetHeight,
+        left: r.offsetLeft,
+        width: r.offsetWidth,
+      }));
+    const origin = listRef.current?.getBoundingClientRect();
+    return rows.map((r) => {
+      const b = r.getBoundingClientRect();
+      return {
+        top: b.top - (origin?.top ?? 0),
+        height: b.height,
+        left: b.left - (origin?.left ?? 0),
+        width: b.width,
+      };
+    });
+  };
+
+  const begin = (
+    index: number,
+    mode: Session["mode"],
+    startY: number,
+    startX = 0,
+  ) => {
     const rows = rowsNow();
     session.current = {
       mode,
       from: index,
       to: index,
       rows,
-      boxes: rows.map((r) => ({ top: r.offsetTop, height: r.offsetHeight })),
+      boxes: measure(rows),
+      startX,
       startY,
     };
     setActive(index);
@@ -155,7 +213,7 @@ export function useDragReorder({
       return;
     }
     // Hold the rows in their dropped places until the refetch re-renders.
-    paint(s, travel(s.boxes, s.from, s.to));
+    paintAtTarget(s);
     saving.current = true;
     try {
       await latest.current.onMove(s.from, s.to);
@@ -187,13 +245,31 @@ export function useDragReorder({
         } catch {
           // No capture (an unknown pointer): moves still reach the grip
         }
-        begin(index, "pointer", e.clientY);
+        begin(index, "pointer", e.clientY, e.clientX);
       },
       onPointerMove: (e) => {
         const s = session.current;
         if (!s || s.mode !== "pointer") return;
         const { boxes, from } = s;
         const [lo, hi] = moveBounds(latest.current.groups, from);
+        if (grid) {
+          // Keep the row's centre within its group's boxes
+          const span = boxes.slice(lo, hi + 1);
+          const home = boxes[from];
+          const cx = home.left + home.width / 2;
+          const cy = home.top + home.height / 2;
+          const minX = Math.min(...span.map((b) => b.left)) - cx + home.width / 2;
+          const maxX =
+            Math.max(...span.map((b) => b.left + b.width)) - cx - home.width / 2;
+          const minY = Math.min(...span.map((b) => b.top)) - cy + home.height / 2;
+          const maxY =
+            Math.max(...span.map((b) => b.top + b.height)) - cy - home.height / 2;
+          const dx = Math.max(minX, Math.min(maxX, e.clientX - s.startX));
+          const dy = Math.max(minY, Math.min(maxY, e.clientY - s.startY));
+          s.to = nearestIndex(boxes, latest.current.groups, from, dx, dy);
+          paint(s, dy, dx);
+          return;
+        }
         const min = boxes[lo].top - boxes[from].top;
         const max =
           boxes[hi].top + boxes[hi].height - (boxes[from].top + boxes[from].height);
@@ -246,7 +322,7 @@ export function useDragReorder({
             return;
           }
           s.to = next;
-          paint(s, travel(s.boxes, s.from, s.to));
+          paintAtTarget(s);
           setMessage(`${nameAt(s.from)}, position ${next + 1} of ${count}.`);
         } else if (e.key === "Escape") {
           e.preventDefault();
