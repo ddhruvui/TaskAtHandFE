@@ -65,6 +65,7 @@ const PATHS = {
   ],
   "arrow-up": ["m5 12 7-7 7 7", "M12 19V5"],
   "arrow-down": ["M12 5v14", "m19 12-7 7-7-7"],
+  "arrows-up-down": ["m21 16-4 4-4-4", "M17 20V4", "m3 8 4-4 4 4", "M7 4v16"],
   // Drag handle: two columns of three dots (r=1 circles; the 2px stroke
   // fills each one in)
   "grip-vertical": [

@@ -72,6 +72,9 @@ export default function EventsPanel({
     null,
   );
   const [addingTask, setAddingTask] = useState(false);
+  /** The event whose tasks are in reorder mode (the heading's arrows): its
+      checkboxes become grips until Done. One event at a time. */
+  const [reordering, setReordering] = useState<string | null>(null);
 
   const loadEvents = useCallback(async () => {
     try {
@@ -133,13 +136,16 @@ export default function EventsPanel({
       return next;
     });
 
-  const toggleExpanded = (id: string) =>
+  const toggleExpanded = (id: string) => {
+    // Folding the event in reorder mode ends it
+    if (expanded.has(id) && reordering === id) setReordering(null);
     setExpanded((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  };
 
   /* ── Event CRUD ── */
 
@@ -374,6 +380,7 @@ export default function EventsPanel({
             const ticked = selectedIn(event._id).size;
             const allTicked =
               event.tasks.length > 0 && ticked === event.tasks.length;
+            const isReordering = isOpen && reordering === event._id;
             return (
               <section
                 key={event._id}
@@ -398,7 +405,7 @@ export default function EventsPanel({
                     }
                     aria-label={`Select all tasks in ${event.name}`}
                     title={allTicked ? "Unselect all" : "Select all"}
-                    disabled={event.tasks.length === 0}
+                    disabled={event.tasks.length === 0 || isReordering}
                     className={`events-panel__checkbox events-panel__select-all${ticked > 0 ? " events-panel__checkbox--checked" : ""}`}
                     onClick={() =>
                       setSelected(
@@ -436,9 +443,19 @@ export default function EventsPanel({
                         {event.tasks.length}
                       </span>
                     </span>
+                    {/* Collapsed: the task names as small chips on one
+                        line — whatever doesn't fit wraps out of sight (the
+                        count badge has the total) */}
                     {!isOpen && event.tasks.length > 0 && (
-                      <span className="events-panel__event-preview">
-                        {event.tasks.join(" · ")}
+                      <span
+                        className="events-panel__event-preview"
+                        title={event.tasks.join(" · ")}
+                      >
+                        {keyedTasks(event.tasks).map(({ name, key }) => (
+                          <span key={key} className="events-panel__preview-chip">
+                            {name}
+                          </span>
+                        ))}
                       </span>
                     )}
                   </div>
@@ -466,6 +483,23 @@ export default function EventsPanel({
                         <Icon name="trash" size={15} />
                       </button>
                     </div>
+                    {/* Arrows: reorder mode for an open event's tasks — each
+                        checkbox becomes a grip until pressed again (or
+                        Done); a one-task event has nothing to reorder */}
+                    {isOpen && event.tasks.length > 1 && (
+                      <button
+                        type="button"
+                        className={`readme-heading__add-btn events-panel__reorder-btn${isReordering ? " events-panel__reorder-btn--on" : ""}`}
+                        onClick={() =>
+                          setReordering(isReordering ? null : event._id)
+                        }
+                        aria-pressed={isReordering}
+                        aria-label={`Reorder tasks in ${event.name}`}
+                        title={isReordering ? "Done reordering" : "Reorder tasks"}
+                      >
+                        <Icon name="arrows-up-down" size={16} />
+                      </button>
+                    )}
                     {/* Calendar: the ticked tasks go to the todo on a date
                         picked next, so it waits for a tick */}
                     <button
@@ -515,6 +549,8 @@ export default function EventsPanel({
                     onSelect={(next) => setSelected(event._id, next)}
                     onDropTask={(from, to) => handleDropTask(event, from, to)}
                     onDeleteTask={(index) => handleDeleteTask(event, index)}
+                    reordering={isReordering}
+                    onDoneReordering={() => setReordering(null)}
                   />
                 )}
               </section>
@@ -579,13 +615,25 @@ interface EventTaskListProps {
   onSelect: (next: Set<number>) => void;
   onDropTask: (from: number, to: number) => void;
   onDeleteTask: (index: number) => void;
+  /** Reorder mode: grips in the checkboxes' place, no ticking or deleting. */
+  reordering: boolean;
+  onDoneReordering: () => void;
 }
 
 /**
  * An open event's tasks as checkbox rows, like the todo's: tick rows (or
  * press one and drag across the others, or use the select-all checkbox) to
  * pick what goes to the todo; the heading's calendar then adds just those
- * on a date. Each row reorders by its grip and has its own delete.
+ * on a date. Each row has its own delete.
+ *
+ * Reorder mode (the heading's arrows) swaps each checkbox for a grip: drag a
+ * task to a new place in any column, or focus a grip and use Space / ↑↓ /
+ * Space; ticking and deleting wait until Done.
+ *
+ * Event tasks are mostly a word or three, so the rows flow down then across
+ * in as many columns as fit (one on a phone) — the order still reads top to
+ * bottom, column by column, and the grip drags across columns
+ * (`layout="grid"`).
  */
 function EventTaskList({
   event,
@@ -594,14 +642,31 @@ function EventTaskList({
   onSelect,
   onDropTask,
   onDeleteTask,
+  reordering,
+  onDoneReordering,
 }: EventTaskListProps) {
   const onlyTask = event.tasks.length <= 1;
   const { itemProps } = useDragSelect({ selected, onChange: onSelect });
 
   return (
     <div id={listId} className="events-panel__body">
+      {reordering && (
+        <div className="events-panel__reorder-hint">
+          <span>
+            Drag a task by its grip, or focus a grip and use Space and ↑/↓.
+          </span>
+          <button
+            type="button"
+            className="btn btn--sm btn--primary"
+            onClick={onDoneReordering}
+          >
+            Done
+          </button>
+        </div>
+      )}
       <ReorderableList
         as="ul"
+        layout="grid"
         className="events-panel__task-list"
         items={keyedTasks(event.tasks)}
         getId={(row) => row.key}
@@ -613,51 +678,56 @@ function EventTaskList({
           return (
             <li
               key={key}
-              className={`events-panel__task-row${checked ? " events-panel__task-row--selected" : ""}`}
+              className={`events-panel__task-row${checked ? " events-panel__task-row--selected" : ""}${reordering ? " events-panel__task-row--reorder" : ""}`}
               {...reorder.rowProps}
-              {...itemProps(index)}
+              {...(reordering ? {} : itemProps(index))}
             >
-              <GripButton
-                handle={reorder}
-                label={`Reorder ${task}`}
-                className="events-panel__task-grip"
-              />
-              {/* The row handles the toggle; this button gives keyboard
-                  and screen-reader users the same checkbox */}
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={checked}
-                aria-label={`Select ${task}`}
-                className={`events-panel__checkbox${checked ? " events-panel__checkbox--checked" : ""}`}
-              >
-                {checked && (
-                  <Icon
-                    name="check"
-                    size={12}
-                    strokeWidth={3.5}
-                    className="events-panel__check-icon"
-                  />
-                )}
-              </button>
+              {reordering ? (
+                <GripButton
+                  handle={reorder}
+                  label={`Reorder ${task}`}
+                  className="events-panel__task-grip"
+                />
+              ) : (
+                /* The row handles the toggle; this button gives keyboard
+                   and screen-reader users the same checkbox */
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={checked}
+                  aria-label={`Select ${task}`}
+                  className={`events-panel__checkbox${checked ? " events-panel__checkbox--checked" : ""}`}
+                >
+                  {checked && (
+                    <Icon
+                      name="check"
+                      size={12}
+                      strokeWidth={3.5}
+                      className="events-panel__check-icon"
+                    />
+                  )}
+                </button>
+              )}
               <span className="events-panel__task-name">{task}</span>
               {/* Removes the task from the event; an event keeps at least
                   one task, so the last one can't go (delete the event) */}
-              <button
-                type="button"
-                data-no-select=""
-                className="icon-btn icon-btn--danger events-panel__icon-btn events-panel__task-delete"
-                onClick={() => onDeleteTask(index)}
-                disabled={onlyTask}
-                aria-label={`Delete task ${task}`}
-                title={
-                  onlyTask
-                    ? "An event needs at least one task — delete the event instead"
-                    : "Delete task"
-                }
-              >
-                <Icon name="trash" size={15} />
-              </button>
+              {!reordering && (
+                <button
+                  type="button"
+                  data-no-select=""
+                  className="icon-btn icon-btn--danger events-panel__icon-btn events-panel__task-delete"
+                  onClick={() => onDeleteTask(index)}
+                  disabled={onlyTask}
+                  aria-label={`Delete task ${task}`}
+                  title={
+                    onlyTask
+                      ? "An event needs at least one task — delete the event instead"
+                      : "Delete task"
+                  }
+                >
+                  <Icon name="trash" size={15} />
+                </button>
+              )}
             </li>
           );
         }}

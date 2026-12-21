@@ -1,11 +1,16 @@
 /* ═══════════════════════════════════════════════════════════════════════
    Events view — one section card per event, as an accordion.
 
-   Head:  [⋮⋮ grip] [☐ all] [name  2 ] [✎ 🗑] [📅] [+] [› chevron]
-          [preview when collapsed ]
+   Head:  [⋮⋮ grip] [☐ all] [name  2 ] [✎ 🗑] [⇅] [📅] [+] [› chevron]
+          [chip][chip][chip]… when collapsed (one line)
           (📅 adds the ticked rows to the todo on a date, disabled until one
-          is ticked; + adds a task to the event)
-   Rows:  [⋮⋮] [☐] [task name                                   ] [🗑]
+          is ticked; + adds a task to the event; ⇅ — shown while open —
+          turns reorder mode on and off)
+   Rows:  compact, in columns, filled top to bottom then across:
+          [☐ Onion    🗑] [☐ Patty    🗑] [☐ Chips  🗑] …
+          [☐ Tomato   🗑] [☐ Cheese   🗑] [☐ Soda   🗑]
+   Reorder mode: a "Done" bar above, and each checkbox is a ⋮⋮ grip:
+          [⋮⋮ Onion     ] [⋮⋮ Patty     ] [⋮⋮ Chips   ] …
 
    Card, buttons, icon buttons, the count badge and alerts come from
    styles/ui.css (.readme-section, .btn, .readme-heading__add-btn,
@@ -139,9 +144,24 @@
   white-space: nowrap;
 }
 
+/* One line of chips; the ones that don't fit wrap onto a hidden line */
 .events-panel__event-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+  height: 22px;
+  overflow: hidden;
+}
+
+.events-panel__preview-chip {
+  max-width: 100%;
+  height: 22px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
   font-size: var(--text-sm);
-  line-height: 1.4;
+  line-height: 22px;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -172,40 +192,60 @@
   color: var(--accent-text);
 }
 
+/* ⇅ reads as a pressed toggle while its event is in reorder mode */
+.readme-heading__add-btn.events-panel__reorder-btn--on,
+.readme-heading__add-btn.events-panel__reorder-btn--on:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* Reorder mode's bar: what to do, and Done */
+.events-panel__reorder-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 0 14px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
 .readme-heading__add-btn.events-panel__add-task-btn:hover:not(:disabled),
 .readme-heading__add-btn.events-panel__schedule-btn:hover:not(:disabled) {
   background: var(--accent-soft);
   color: var(--accent-text);
 }
 
-/* ── Task rows ── */
+/* ── Task rows: compact, in columns that fill top to bottom ── */
 .events-panel__task-list {
   list-style: none;
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
+  padding: 8px 8px 10px 4px;
+  columns: 190px; /* as many as fit: four on a desktop card, one on a phone */
+  column-gap: 12px;
 }
 
 .events-panel__task-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 7px 10px 7px 4px; /* the grip takes the left inset */
-  border-top: 1px solid var(--border);
+  gap: 10px;
+  min-height: 36px;
+  padding: 2px 2px 2px 10px;
+  border-radius: var(--radius-md);
+  break-inside: avoid;
   cursor: pointer;
   user-select: none; /* press-and-drag paints rows, never text */
   transition: background var(--duration-fast) var(--ease);
 }
 
-/* The grip sits a little closer to the checkbox than the row gap */
-.events-panel__task-grip {
-  margin-right: -6px;
-}
-
-.events-panel__task-row:first-child {
-  border-top: 0;
+/* Reorder mode: the grip stands where the checkbox was (it brings its own
+   inset), and the row reads as something to pick up, not to tick */
+.events-panel__task-row--reorder {
+  padding-left: 4px;
+  gap: 6px;
+  cursor: default;
+  margin-bottom: 4px;
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 .events-panel__task-row:hover,
@@ -261,9 +301,9 @@
 .events-panel__task-name {
   flex: 1;
   min-width: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-md);
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.3;
   color: var(--text);
   overflow-wrap: anywhere;
 }
@@ -271,7 +311,8 @@
 /* A task row's delete: quiet, at the row's right end */
 .icon-btn.events-panel__task-delete {
   flex-shrink: 0;
-  margin: -4px 0;
+  width: 28px;
+  height: 28px;
 }
 
 /* Secondary actions reveal on hover/focus where hover exists; touch screens
@@ -315,6 +356,6 @@
   }
 
   .events-panel__task-row {
-    padding: 6px 6px 6px 2px;
+    min-height: 44px; /* a finger-sized row in the phone's single column */
   }
 }

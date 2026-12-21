@@ -28,6 +28,9 @@ interface ReorderableListProps<T> {
   children: (item: T, index: number, handle: ReorderHandle) => ReactNode;
   /** Rendered after the rows, inside the list (e.g. an empty-state row). */
   after?: ReactNode;
+  /** "grid" when the rows sit in several columns (CSS columns or a grid):
+      drags then move rows both ways. One column by default. */
+  layout?: "list" | "grid";
 }
 
 const noGroup = () => 0;
@@ -49,6 +52,7 @@ export default function ReorderableList<T>({
   hidden,
   children,
   after,
+  layout,
 }: ReorderableListProps<T>) {
   const instructionsId = useId();
   const { listRef, handleFor, sorting, message } = useDragReorder({
@@ -59,6 +63,7 @@ export default function ReorderableList<T>({
     barrierMessage: barrierMessage
       ? (index) => barrierMessage(items[index])
       : undefined,
+    layout,
   });
 
   // Instructions and the live region can't be <li>s' siblings inside a list

@@ -103,3 +103,56 @@ export function targetPriority(
 ): number {
   return priorities[to];
 }
+
+/* ── Grid lists ──
+   A list laid out in several columns (an event's short tasks) can't slide
+   rows along one axis, so its drag works on whole boxes: the dragged row
+   follows the pointer both ways, lands on the row of its group whose centre
+   is nearest its own, and every row it passed takes its neighbour's slot. */
+
+export interface RowRect extends RowBox {
+  left: number;
+  width: number;
+}
+
+/** Grid lists: where a row dragged (`dx`, `dy`) px from home lands — the row
+    of its group whose centre is nearest the dragged row's centre. */
+export function nearestIndex(
+  rows: readonly RowRect[],
+  groups: readonly unknown[],
+  from: number,
+  dx: number,
+  dy: number,
+): number {
+  const [lo, hi] = moveBounds(groups, from);
+  const cx = rows[from].left + rows[from].width / 2 + dx;
+  const cy = rows[from].top + rows[from].height / 2 + dy;
+  let best = from;
+  let bestDist = Infinity;
+  for (let i = lo; i <= hi; i++) {
+    const x = rows[i].left + rows[i].width / 2 - cx;
+    const y = rows[i].top + rows[i].height / 2 - cy;
+    const dist = x * x + y * y;
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** Grid lists: how far (px, both ways) row `i` moves while row `from` sits
+    at `to` — the dragged row takes `to`'s slot, the rows it passed take
+    their neighbour's, the rest stay put. */
+export function slotShift(
+  rows: readonly RowRect[],
+  i: number,
+  from: number,
+  to: number,
+): { x: number; y: number } {
+  let slot = i;
+  if (i === from) slot = to;
+  else if (from < to && i > from && i <= to) slot = i - 1;
+  else if (from > to && i >= to && i < from) slot = i + 1;
+  return { x: rows[slot].left - rows[i].left, y: rows[slot].top - rows[i].top };
+}

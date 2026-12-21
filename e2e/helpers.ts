@@ -605,7 +605,8 @@ export function getGrip(page: Page, taskName: string) {
 
 /**
  * Drag `row` by `grip` until its centre just passes the centre of `target`,
- * then drop it there — the way a person drags.
+ * then drop it there — the way a person drags. Rows in one column move
+ * straight up or down; rows in columns (an event's tasks) move across too.
  */
 export async function dragByGrip(
   page: Page,
@@ -620,11 +621,12 @@ export async function dragByGrip(
   const rowCentre = rowBox.y + rowBox.height / 2;
   const targetCentre = targetBox.y + targetBox.height / 2;
   const dy = targetCentre - rowCentre + Math.sign(targetCentre - rowCentre) * 4;
+  const dx = targetBox.x + targetBox.width / 2 - (rowBox.x + rowBox.width / 2);
   const x = gripBox.x + gripBox.width / 2;
   const y = gripBox.y + gripBox.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, y + dy, { steps: 12 });
+  await page.mouse.move(x + dx, y + dy, { steps: 12 });
   await page.mouse.up();
 }
 
