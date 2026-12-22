@@ -210,17 +210,21 @@ interface JournalPage {
   habits: string[]; // Pointer lines, in order
   achieved: string[]; // "Achieved Today" pointer lines, in order
   notes: string; // Free-form text, may contain "\n"
-  capturedTaskIds: string[]; // Tasks already captured on this page (dedupe)
+  capturedTaskIds: string[]; // Tasks already on this page, as a habit or in the summary (dedupe)
   createdAt: string | null; // ISO 8601 timestamp (null on a blank page)
   updatedAt: string | null; // ISO 8601 timestamp (null on a blank page)
 }
 ```
 
-One page per day for the Journal. **Kept apart from the cron, archive, stats
-and insights**, and nothing written carries from one page to the next. The
-one link to tasks: a task ticked done (`PUT /tasks/:id` with `done: true`) is
-captured on that day's page — a repeating task or goal habit as a line under
-`habits`, anything else appended straight to `achieved`. Captured lines are plain, editable
+One page per day for the Journal. **Kept apart from the archive, stats and
+insight reports**, and nothing written carries from one page to the next. Two
+links to tasks. A **habit** ticked done (`PUT /tasks/:id` with `done: true` on
+a repeating task or goal habit) becomes a line under `habits` on that day's
+page. Every other task reaches the page as a **summary**: at the start of the
+nightly cron the finished day's Insights Journal summary is added to `achieved`
+("Achieved Today"), below the lines already there, which are never changed —
+work they already mention is left out, and no task is ever added twice.
+Added lines are plain, editable
 lines; un-ticking the task leaves them. Lines and notes are plain strings
 with inline formatting markers the clients render: `**bold**`,
 `__underline__`, `~~strike~~`; a backslash escapes a marker character
@@ -703,7 +707,7 @@ Updates a task. All body fields are optional — send only what needs to change.
 
 > `headerId` is **not** updatable after creation.
 
-> **`journalDate`** names the journal page a task is captured on when this update marks it done (`done` false → true). A repeating task (`day_of_week`, `day_of_month`, `day_of_year`) or a task under "One Step At A Time" is appended to that page's `habits` as a plain line; any other task is appended to that page's `achieved` list. A task is captured at most once per day (`capturedTaskIds`), un-ticking never removes the line, and marker characters in the name are escaped. Without `journalDate` the server uses today in `JOURNAL_TIMEZONE` (default `America/New_York`). The capture never fails the task update. Never written to the task document; a malformed value returns `400`.
+> **`journalDate`** names the journal page a habit is captured on when this update marks it done (`done` false → true). A repeating task (`day_of_week`, `day_of_month`, `day_of_year`) or a task under "One Step At A Time" is appended to that page's `habits` as a plain line; any other task is not written now — the nightly cron adds the day's summary to `achieved`. A habit is captured at most once per day (`capturedTaskIds`), un-ticking never removes the line, and marker characters in the name are escaped. Without `journalDate` the server uses today in `JOURNAL_TIMEZONE` (default `America/New_York`). The capture never fails the task update. Never written to the task document; a malformed value returns `400`.
 
 > Changing `ecd` also logs a `task_rescheduled` event to the TaskArchive (with a `pushedLater` flag when a one-time date moves later). Toggling `done` sets/clears `doneAt`.
 

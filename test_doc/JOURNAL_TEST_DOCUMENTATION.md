@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the end-to-end (E2E) tests for the Journal view in the Task At Hand application. The Journal is one ruled paper page per local day with three sections — **Habits** and **Achieved Today** (each line a "–" pointer) and free-form **Notes**. Every page starts blank and nothing written carries over between days; tasks ticked done in the app are added to that day's page (repeating tasks and Goal habits to Habits, anything else straight to Achieved Today). Lines nest under the line above as an outline ("1.", then "a."), stored as leading tabs. Text can be made bold, underlined or struck through; it is stored on the backend (`/journal/:date`) as `**bold**`, `__underline__` and `~~strike~~` markers. Turning to another day animates a page turn.
+This document describes the end-to-end (E2E) tests for the Journal view in the Task At Hand application. The Journal is one ruled paper page per local day with three sections — **Habits** and **Achieved Today** (each line a "–" pointer) and free-form **Notes**. Every page starts blank and nothing written carries over between days; habits ticked done in the app are added to that day's Habits (other tasks reach Achieved Today as a summary the backend adds overnight). Lines nest under the line above as an outline ("1.", then "a."), stored as leading tabs. Text can be made bold, underlined or struck through; it is stored on the backend (`/journal/:date`) as `**bold**`, `__underline__` and `~~strike~~` markers. Turning to another day animates a page turn.
 
 ## Test File Location
 
@@ -186,9 +186,9 @@ These tests verify turning between days, the calendar and persistence.
 - **Steps**: Type "Pay bill" in the first Achieved Today line; wait for the save; reload and reopen the Journal
 - **Expected Output**: The line still reads "Pay bill"
 
-### 6. Journal - Done tasks (2 tests)
+### 6. Journal - Done tasks (3 tests)
 
-These tests verify that tasks ticked done in the Tasks view land in the journal.
+These tests verify what ticking tasks in the Tasks view writes in the journal, and that lines the server adds show up.
 
 #### Test: "should add a repeating task ticked done to Habits"
 
@@ -196,17 +196,20 @@ These tests verify that tasks ticked done in the Tasks view land in the journal.
 - **Steps**: Seed a daily `day_of_week` task "Dhun - 100ct"; tick it done in the Tasks view; open the Journal
 - **Expected Output**: The stored page's habits are `["Dhun - 100ct"]` and achieved is empty; Habits line 1 shows it and Achieved Today line 1 stays blank
 
-#### Test: "should add a one-time task ticked done to Achieved Today"
+#### Test: "should not write a one-time task ticked done into Achieved Today"
 
-- **Description**: Non-repeating tasks go straight to Achieved Today, appended after lines already written (there is no "short or long?" tray)
-- **Steps**: Seed today's page with achieved `["Groceries"]`; seed a task dated today ("Call the bank") and an undated one ("Finish tax documents"); tick both done in the Tasks view; open the Journal
-- **Expected Output**:
-  - The stored page's achieved lines are `["Groceries", "Call the bank", "Finish tax documents"]` (tick order) and habits stay empty
-  - Achieved Today lines 1–3 show them in that order
-  - No "short or long" text appears anywhere on the page
+- **Description**: One-time tasks are left to the nightly summary; what the user wrote stays as it is
+- **Steps**: Seed today's page with achieved `["Groceries"]`; seed a task dated today ("Call the bank") and a daily habit ("Dhun - 100ct"); tick both done in the Tasks view; open the Journal
+- **Expected Output**: The stored page has habits `["Dhun - 100ct"]` and achieved `["Groceries"]`; Achieved Today shows one line
+
+#### Test: "should show lines the server added when coming back to an open page"
+
+- **Description**: A page left open is re-read when the window regains focus, so the overnight summary shows and is not saved over
+- **Steps**: Seed achieved `["Groceries"]` and open the Journal; add a heading and a nested line through the API; fire the window's `focus` event; type at the end of line 1
+- **Expected Output**: The new lines appear; the stored page keeps them together with the edited first line
 
 ---
 
 ## Summary
 
-Total: **25 tests** — Page (3), Writing (6), Nesting (5), Formatting (3), Pages (6), Done tasks (2).
+Total: **26 tests** — Page (3), Writing (6), Nesting (5), Formatting (3), Pages (6), Done tasks (3).

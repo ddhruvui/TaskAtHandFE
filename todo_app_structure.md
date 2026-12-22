@@ -323,20 +323,25 @@ a project is backfilled, and a header pointing at a deleted project has its
 }
 ```
 
-- **Kept apart from the cron, archive, stats and insights**; nothing written
+- **Kept apart from the archive, stats and insight reports**; nothing written
   is ever carried from one page to the next.
-- **Done tasks are captured.** When `PUT /tasks/:id` marks a task done, the
+- **Habits are captured as they are ticked.** When `PUT /tasks/:id` marks a task done, the
   task controller calls `JournalPage.captureDone(date, task, headerName)` with
   the request's `journalDate` (the client's local day; without it, today in
   `JOURNAL_TIMEZONE`, default `America/New_York`). A repeating task
   (`day_of_week`, `day_of_month`, `day_of_year`) or one under "One Step At A
-  Time" is appended to `habits`; anything else is appended straight to
-  `achieved` (there is no sorting step). `capturedTaskIds` makes the capture
+  Time" is appended to `habits`; any other task is not written at this point.
+  `capturedTaskIds` makes the capture
   once-per-day (un-tick + re-tick adds nothing), captured lines are plain
   lines afterwards (un-ticking leaves them), the name's marker characters are
   escaped, and the capture never throws — a journal failure never fails the
   task update. `capturedTaskIds` is server-owned; `PUT /journal/:date` never
   touches it.
+- **Everything else arrives as a summary.** At the start of the nightly cron
+  the backend adds the finished day's Insights Journal write-up to `achieved`:
+  an underlined heading per header/project with its lines nested under it,
+  below the user's own lines. Those are never changed, work they already
+  mention is left out, and no task is added twice.
 - **Legacy pages**: pages stored before `achieved` existed carried
   `shortTasks`, `longTasks` and an `unsorted` tray; the server folds them into
   `achieved` on read, and responses no longer include those fields.
@@ -1242,7 +1247,7 @@ Updates a task. Handles the following cases:
 - **Marking `done = false`**: moves task to just before the first done task, shifts done tasks down
 - **Changing `priority`**: manual reorder, shifts affected tasks accordingly
 - **`journalDate`** _(optional `"YYYY-MM-DD"`, never stored)_: when the update
-  marks the task done, it is captured on that day's journal page — see
+  marks a habit done, it is captured on that day's journal page — see
   JournalPage
 
 **Request body** _(all fields optional)_

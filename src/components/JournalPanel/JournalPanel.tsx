@@ -537,6 +537,8 @@ export default function JournalPanel() {
   const saveTimer = useRef<number | undefined>(undefined);
   const saveChain = useRef<Promise<unknown>>(Promise.resolve());
   const flipTimer = useRef<number | undefined>(undefined);
+  // The last save failed: what is on screen exists nowhere else
+  const unsaved = useRef(false);
 
   /* ── Loading ── */
 
@@ -580,10 +582,12 @@ export default function JournalPanel() {
       .then(() => journalApi.save(job.key, body, { keepalive }))
       .then(
         () => {
+          unsaved.current = false;
           setSaveError(null);
           if (!pending.current) setSaveState("saved");
         },
         (err: Error) => {
+          unsaved.current = true;
           setSaveState("idle");
           setSaveError(err.message);
         },
@@ -613,6 +617,37 @@ export default function JournalPanel() {
       window.clearTimeout(flipTimer.current);
     };
   }, [flushSave]);
+
+  // Coming back to the window: re-read the page. Overnight the server adds the
+  // day's summary to Achieved Today, and saving a page left open since the
+  // evening would write over it. Anything not saved yet is left alone.
+  useEffect(() => {
+    const refresh = async () => {
+      if (document.visibilityState === "hidden" || pending.current || unsaved.current) return;
+      const key = dateRef.current;
+      const before = pageRef.current;
+      if (!before) return;
+      for (const k of [...cache.current.keys()]) if (k !== key) cache.current.delete(k);
+      try {
+        await saveChain.current;
+        const model = toModel(await journalApi.get(key));
+        // Edited, or turned to another day, while the page was on its way
+        if (pageRef.current !== before || dateRef.current !== key || unsaved.current) return;
+        if (JSON.stringify(toBody(model)) === JSON.stringify(toBody(before))) return;
+        cache.current.set(key, model);
+        pageRef.current = model;
+        setPage(model);
+      } catch {
+        // Offline: keep the page as it is; the next return tries again
+      }
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
 
   /* ── Line edits ── */
 
