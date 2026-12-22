@@ -308,6 +308,12 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
     reports generated after the Calls feature. The backend generates a report
     on its own **once per day**; "Generate now" is not limited by that, except
     while on vacation, when reports are paused and the button is disabled
+  - **Restart** (page header, top right): wipes the history behind the whole
+    view — the task archive, its monthly summaries, the coach reports and the
+    cached stats (`POST /restart`) — so streaks, rates and reports start over
+    from zero. It asks first ("Restart and wipe your history?"), because the
+    wipe can't be undone; tasks, goals, projects and the journal are
+    untouched, and Today then shows the "Restarted from <date>" line
   - Journal: what you got done **today**, grouped by project/header — each
     group an underlined "Name:" heading with its lines below, like a page of
     the journal. It lists the one-time tasks ticked done today (habits left
