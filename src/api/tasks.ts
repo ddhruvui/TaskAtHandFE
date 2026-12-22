@@ -80,9 +80,9 @@ export interface UpdateTaskBody {
   // in advance is re-dated before it starts, so the event's own timestamp falls
   // outside every vacation range. Never stored on the task.
   journalDate?: string; // "YYYY-MM-DD", the local day. When the update marks
-  // the task done, the backend writes it into that day's journal page (a
-  // repeating task or "One Step At A Time" goal habit as a habit line,
-  // anything else as an "Achieved Today" line). `update` fills it in for
+  // a habit (repeating task or "One Step At A Time" goal habit) done, the
+  // backend adds it to that day's journal page. Other tasks reach the journal
+  // as a summary, added by the nightly cron. `update` fills it in for
   // every done: true.
 }
 
@@ -121,7 +121,7 @@ export const create = (body: CreateTaskBody): Promise<Task> =>
 export const update = (id: string, body: UpdateTaskBody): Promise<Task> =>
   apiFetch<Task>(`/tasks/${id}`, {
     method: "PUT",
-    // Ticking a task done records it in today's journal page — the backend
+    // Ticking a habit done records it in today's journal page — the backend
     // needs the user's local day for that, so every done: true carries it.
     body: JSON.stringify(
       body.done === true && !body.journalDate

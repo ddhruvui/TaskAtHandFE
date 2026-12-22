@@ -222,10 +222,13 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   "Saved" at the foot of the page). Turn the page with the arrows, the folded
   corners, ← / → or a swipe — the leaf turns like a book (skipped with reduced
   motion); "Today" jumps back and the calendar marks the days you've written on.
-  **Tasks you tick done land in that day's page**: repeating tasks and Goal
-  habits are added to Habits as ordinary lines; anything else goes straight
-  to Achieved Today (no sorting step). Every tick sends the local day (`journalDate`, added in
-  `src/api/tasks.ts`), and un-ticking a task leaves its line alone
+  **Habits you tick done land in that day's page**: repeating tasks and Goal
+  habits are added to Habits as ordinary lines. Every tick sends the local day
+  (`journalDate`, added in `src/api/tasks.ts`), and un-ticking leaves the line
+  alone. **Everything else arrives as a summary**: overnight the backend adds
+  the day's Insights write-up to Achieved Today, grouped by project, below
+  your own lines — it never changes them or repeats what they say. A page left
+  open is re-read when you come back to the window, so those lines show up
 - **Affirmations view** — a flat list of short lines the user reads daily
   (e.g. "Thank you blessing"), sorted by creation time. Add, edit, and delete
   (with confirmation) — nothing to do with headers or tasks
@@ -321,8 +324,8 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
     lines per project from each task's name and notes ("Reached out to Olena
     and BAL about premium processing"). The write-up is stored, so it shows at
     once next time; it is rewritten when you have ticked off more since, and
-    **Refresh** rewrites it on demand. Read-only — it never writes to the
-    Journal page
+    **Refresh** rewrites it on demand. Once the day is over the nightly run
+    adds it to that day's Journal page, under Achieved Today
   - A vacation notice when relevant: that the numbers are frozen and as of
     which day, a welcome-back line after a trip, or how many vacation days in
     the period were excluded from the rates

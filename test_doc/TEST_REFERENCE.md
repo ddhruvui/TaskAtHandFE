@@ -120,7 +120,7 @@ Validates frontend wrapper methods for the Journal (7 tests):
 | get calls GET `/journal/:date` | Maps to the date route and returns the page |
 | save calls PUT `/journal/:date` with the body | Body is serialized with `method: "PUT"` |
 | save passes keepalive when asked | `{ keepalive: true }` is forwarded so a save sent on page close completes |
-| has no sort endpoint (the done-task tray is gone) | `journalApi` no longer exports `sort` — done tasks go straight to Achieved Today server-side |
+| has no sort endpoint (the done-task tray is gone) | `journalApi` no longer exports `sort` — done tasks need no sorting |
 | remove calls DELETE `/journal/:date` | Delete request maps to the date route |
 
 ### `src/api/calls.test.ts`

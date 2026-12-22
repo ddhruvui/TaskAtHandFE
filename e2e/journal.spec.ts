@@ -398,28 +398,47 @@ test.describe("Journal - Done tasks", () => {
     await expect(line(page, "Achieved Today", 1)).toHaveText("");
   });
 
-  test("should add a one-time task ticked done to Achieved Today", async ({ page }) => {
+  test("should not write a one-time task ticked done into Achieved Today", async ({ page }) => {
     await saveJournalPage(dateKey(0), { achieved: ["Groceries"] });
     const header = await createHeader("Home");
     await createTask({ name: "Call the bank", headerId: header._id, ecd: { type: "date", value: dateKey(0) } });
-    await createTask({ name: "Finish tax documents", headerId: header._id });
+    await createTask({ name: "Dhun - 100ct", headerId: header._id, ecd: { type: "day_of_week", value: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] } });
     await page.reload();
     await waitForPageLoad(page);
     await toggleTaskDone(page, "Call the bank");
-    await expectSaved(dateKey(0), (p) => (p.achieved as unknown[]).length === 2);
-    await toggleTaskDone(page, "Finish tax documents");
+    await toggleTaskDone(page, "Dhun - 100ct");
+    // The habit is there, so the tick before it has been handled too
     await expectSaved(
       dateKey(0),
       (p) =>
-        JSON.stringify(p.achieved) ===
-          JSON.stringify(["Groceries", "Call the bank", "Finish tax documents"]) &&
-        JSON.stringify(p.habits) === JSON.stringify([]),
+        JSON.stringify(p.habits) === JSON.stringify(["Dhun - 100ct"]) &&
+        JSON.stringify(p.achieved) === JSON.stringify(["Groceries"]),
     );
 
     await openJournal(page);
     await expect(line(page, "Achieved Today", 1)).toHaveText("Groceries");
-    await expect(line(page, "Achieved Today", 2)).toHaveText("Call the bank");
-    await expect(line(page, "Achieved Today", 3)).toHaveText("Finish tax documents");
-    await expect(page.getByText("short or long", { exact: false })).toHaveCount(0);
+    await expect(line(page, "Achieved Today", 2)).toHaveCount(0);
+  });
+
+  test("should show lines the server added when coming back to an open page", async ({ page }) => {
+    await saveJournalPage(dateKey(0), { achieved: ["Groceries"] });
+    await openJournal(page);
+    await expect(line(page, "Achieved Today", 1)).toHaveText("Groceries");
+
+    // What the nightly run does while the page sits open
+    await saveJournalPage(dateKey(0), { achieved: ["Groceries", "__Home__:", "\tFixed the tap."] });
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(line(page, "Achieved Today", 3)).toHaveText("Fixed the tap.");
+
+    // Writing now keeps them
+    await line(page, "Achieved Today", 1).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" and milk");
+    await expectSaved(
+      dateKey(0),
+      (p) =>
+        JSON.stringify(p.achieved) ===
+        JSON.stringify(["Groceries and milk", "__Home__:", "\tFixed the tap."]),
+    );
   });
 });
