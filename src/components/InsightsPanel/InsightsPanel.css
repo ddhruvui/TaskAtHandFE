@@ -19,6 +19,12 @@
   align-items: center;
 }
 
+/* "Restart" is wider than other panels' single "+", so the header gives it
+   more room. */
+.app-view--insights > .page-header {
+  padding-right: 112px;
+}
+
 .insights-section__period {
   padding-right: 8px;
   font-size: var(--text-xs);

@@ -2,9 +2,9 @@
 
 ## Overview
 
-This document describes the end-to-end (E2E) tests for the Insights functionality in the Task At Hand application. The Insights view shows exact habit/task stats computed from the backend's TaskArchive, plus the latest AI coaching report (summary, habits on track/slipping, task insights, procrastination flags, calls to make, suggestions) with an on-demand "Generate now" button, and the Journal: today's done tasks grouped by project/header, written up in plain language on request.
+This document describes the end-to-end (E2E) tests for the Insights functionality in the Task At Hand application. The Insights view shows exact habit/task stats computed from the backend's TaskArchive, plus the latest AI coaching report (summary, habits on track/slipping, task insights, procrastination flags, calls to make, suggestions) with an on-demand "Generate now" button, and the Journal: today's done tasks grouped by project/header, written up in plain language on request. The page header's "Restart" button wipes the history behind all of it (`POST /restart`) after a confirmation.
 
-Unlike the other e2e suites, these tests do not exercise the real insights endpoints: the archive is written by the nightly cron and cannot be seeded through the public API. Every `/insights*` request is mocked at the network layer with `page.route`, so each state (empty, rich, error, report/no report) is deterministic.
+Unlike the other e2e suites, these tests do not exercise the real insights endpoints: the archive is written by the nightly cron and cannot be seeded through the public API. Every `/insights*` request is mocked at the network layer with `page.route`, so each state (empty, rich, error, report/no report) is deterministic. The Restart tests mock `POST /restart` the same way, except the last one, which lets the wipe reach the e2e backend (run it with `USE_TEST_DB=true`) to check that Today picks it up.
 
 ## Test File Location
 
@@ -12,7 +12,7 @@ Unlike the other e2e suites, these tests do not exercise the real insights endpo
 
 ## Purpose
 
-These tests verify that users can open the Insights view, see habit and task stats rendered from the archive, read the latest AI report (including the calls-to-make section for reports that have it), generate a fresh report on demand, and get sensible empty and error states.
+These tests verify that users can open the Insights view, see habit and task stats rendered from the archive, read the latest AI report (including the calls-to-make section for reports that have it), generate a fresh report on demand, restart their history only after confirming it, and get sensible empty and error states.
 
 ---
 
@@ -112,7 +112,35 @@ These tests verify the AI report rendering, including the calls-to-make section 
 - **Steps**: Mock rich stats, no stored report, and a successful `/insights/generate` response; open the Insights view; click "Generate now"
 - **Expected Output**: "No AI report yet" is shown before the click and disappears after; the generated report's summary is visible
 
-### 5. Insights - Journal (8 tests)
+### 5. Insights - Restart (4 tests)
+
+These tests verify the page header's "Restart" button: the confirmation it asks for, the `POST /restart` wipe, and what the view and Today show afterwards.
+
+#### Test: "should ask before restarting and wipe nothing on cancel"
+
+- **Description**: Verifies the wipe is never sent without a confirmation
+- **Steps**: Mock rich stats, a stored report and `POST /restart`; open the Insights view; click "Restart"; click "Cancel" in the dialog
+- **Expected Output**: The dialog shows "Restart and wipe your history?" and "This can't be undone."; after Cancel it closes, the habit card is still there and no `POST /restart` was sent
+
+#### Test: "should wipe the history and show the emptied stats on confirm"
+
+- **Description**: Verifies confirming sends the wipe and the view refetches what is left
+- **Steps**: Mock rich stats, a stored report and `POST /restart`; open the Insights view; switch the stats mock to empty; click "Restart", then "Restart" in the dialog
+- **Expected Output**: The dialog closes; "No habit history yet", "No task history yet" and "No AI report yet" are shown; the button is enabled again; exactly one `POST /restart` was sent, with the body `{ confirm: true }`
+
+#### Test: "should show an error and keep the stats when the restart fails"
+
+- **Description**: Verifies a failed wipe leaves the view as it was and says why
+- **Steps**: Mock rich stats, a stored report and a 500 from `POST /restart`; open the Insights view; click "Restart" and confirm
+- **Expected Output**: "Insights error: Failed to restart" is visible; the habit card and the stored report's summary are still shown
+
+#### Test: "should show the restart line on Today after restarting"
+
+- **Description**: Verifies the app refreshes the latest restart after a wipe made from Insights (the wipe is real — only `/insights*` is mocked)
+- **Steps**: Mock empty stats and no report; open the Insights view; click "Restart" and confirm; open Today
+- **Expected Output**: Today shows the "Restarted from" line with "Day 1"
+
+### 6. Insights - Journal (8 tests)
 
 These tests verify the Journal section: today's done tasks grouped by project/header, and the plain-language summary that writes itself when the day has done tasks and no summary (or an out-of-date one). `/insights/journal` is mocked: GET returns an empty day by default, and each test answers the POST itself.
 
@@ -174,5 +202,6 @@ These tests verify the Journal section: today's done tasks grouped by project/he
 | Insights - Empty states   | 2      |
 | Insights - Stats display  | 3      |
 | Insights - Coach report   | 4      |
+| Insights - Restart        | 4      |
 | Insights - Journal        | 8      |
-| **Total**                 | **21** |
+| **Total**                 | **25** |

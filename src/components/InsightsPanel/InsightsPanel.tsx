@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { DaySummaryView, Insight, InsightStats } from "../../types";
 import * as insightsApi from "../../api/insights";
+import * as restartApi from "../../api/restart";
 import { todayDateKey } from "../../utils/ecd";
 import { Icon, type IconName } from "../Icon";
+import { ConfirmModal } from "../ConfirmModal";
 import "./InsightsPanel.css";
 
 /**
@@ -10,8 +12,13 @@ import "./InsightsPanel.css";
  * AI coaching report with an on-demand "Generate now" button, and the
  * Journal: what got done today, grouped by header/project and written up in
  * plain language on request.
+ *
+ * The page header's "Restart" wipes the history behind all of it
+ * (`POST /restart`, after a confirmation): streaks, rates and reports start
+ * over from zero. `onRestarted` lets App refresh what it reads from that
+ * history — Today's "Restarted from …" line and the streak badges.
  */
-export function InsightsPanel() {
+export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
   const [stats, setStats] = useState<InsightStats | null>(null);
   const [insight, setInsight] = useState<Insight | null>(null);
   const [loading, setLoading] = useState(true);
@@ -84,6 +91,27 @@ export function InsightsPanel() {
     setGenerating(false);
   };
 
+  // ── Restart: wipe the history and start fresh ──
+  const [confirmingRestart, setConfirmingRestart] = useState(false);
+  const [restarting, setRestarting] = useState(false);
+
+  const handleRestart = async () => {
+    setConfirmingRestart(false);
+    setRestarting(true);
+    setError(null);
+    try {
+      await restartApi.restart();
+      // The reports went with the history; the stats are refetched so the
+      // page shows what the server now has rather than an assumed zero.
+      setInsight(null);
+      onRestarted?.();
+      setStats(await insightsApi.getStats());
+    } catch (err) {
+      setError((err as Error).message);
+    }
+    setRestarting(false);
+  };
+
   if (loading) {
     return <p className="empty-message">Loading insights…</p>;
   }
@@ -96,6 +124,20 @@ export function InsightsPanel() {
 
   return (
     <div className="insights-panel">
+      {/* Lifted into the page header (App.css .page-actions) */}
+      <div className="insights-panel__toolbar page-actions">
+        <button
+          type="button"
+          className="btn btn--secondary btn--sm insights-restart-btn"
+          onClick={() => setConfirmingRestart(true)}
+          disabled={restarting}
+          title="Wipe the history and start fresh"
+        >
+          <Icon name="refresh" size={14} />
+          {restarting ? "Restarting…" : "Restart"}
+        </button>
+      </div>
+
       {error && (
         <div className="alert alert--danger insights-panel__error" role="alert">
           <Icon name="alert" />
@@ -418,6 +460,17 @@ export function InsightsPanel() {
         summarizing={summarizing}
         onSummarize={handleSummarize}
       />
+
+      {confirmingRestart && (
+        <ConfirmModal
+          message="Restart and wipe your history?"
+          note="Streaks, completion rates, the task archive and coach reports all start over from zero. Your tasks, goals, projects and journal stay as they are. This can't be undone."
+          icon="refresh"
+          confirmLabel="Restart"
+          onConfirm={handleRestart}
+          onCancel={() => setConfirmingRestart(false)}
+        />
+      )}
     </div>
   );
 }

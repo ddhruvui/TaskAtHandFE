@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../Modal";
-import { Icon } from "../Icon";
+import { Icon, type IconName } from "../Icon";
 import "./ConfirmModal.css";
 
 interface ConfirmModalProps {
@@ -14,6 +14,12 @@ interface ConfirmModalProps {
    */
   requireReason?: boolean;
   reasonLabel?: string;
+  /** The confirm button's text — "Delete" unless the action is something else. */
+  confirmLabel?: string;
+  /** The line under the message; says what is lost. */
+  note?: string;
+  /** Glyph in the dialog's badge. */
+  icon?: IconName;
 }
 
 export default function ConfirmModal({
@@ -22,6 +28,9 @@ export default function ConfirmModal({
   onCancel,
   requireReason = false,
   reasonLabel = "Why are you deleting this?",
+  confirmLabel = "Delete",
+  note = "This can't be undone.",
+  icon = "trash",
 }: ConfirmModalProps) {
   const [reason, setReason] = useState("");
   const [noLongerRequired, setNoLongerRequired] = useState(false);
@@ -54,13 +63,13 @@ export default function ConfirmModal({
     >
       <div className="confirm-modal__head">
         <span className="confirm-modal__icon" aria-hidden="true">
-          <Icon name="trash" size={18} />
+          <Icon name={icon} size={18} />
         </span>
         <div className="confirm-modal__copy">
           <p id="confirm-modal-message" className="confirm-modal__message">
             {message}
           </p>
-          <p className="confirm-modal__note">This can't be undone.</p>
+          <p className="confirm-modal__note">{note}</p>
         </div>
       </div>
       {requireReason && (
@@ -113,7 +122,7 @@ export default function ConfirmModal({
           onClick={handleConfirm}
           disabled={!canConfirm}
         >
-          Delete
+          {confirmLabel}
         </button>
       </div>
     </Modal>

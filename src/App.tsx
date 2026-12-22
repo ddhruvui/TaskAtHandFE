@@ -1361,7 +1361,14 @@ function App() {
                 </header>
 
                 {activePanel === "journal" && <JournalPanel />}
-                {activePanel === "insights" && <InsightsPanel />}
+                {activePanel === "insights" && (
+                  <InsightsPanel
+                    onRestarted={() => {
+                      void refreshRestart();
+                      void refreshStreaks();
+                    }}
+                  />
+                )}
                 {activePanel === "events" && (
                   <EventsPanel
                     onTasksAdded={loadAll}

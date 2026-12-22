@@ -5,6 +5,10 @@
  * nightly cron and cannot be seeded through the public API. These tests mock
  * the /insights responses at the network layer so every state is
  * deterministic.
+ *
+ * The Restart button's tests mock POST /restart the same way, except the
+ * last, which lets the wipe reach the e2e backend to check that Today picks
+ * it up — run the backend against test data (`USE_TEST_DB=true`).
  */
 
 import { test, expect, type Page } from "@playwright/test";
@@ -387,6 +391,115 @@ test.describe("Insights - Coach report", () => {
       page.getByText("You are mostly on track this month."),
     ).toBeVisible();
     await expect(page.getByText("No AI report yet")).not.toBeVisible();
+  });
+});
+
+test.describe("Insights - Restart", () => {
+  const restartBtn = (page: Page) => page.locator(".insights-restart-btn");
+  const dialog = (page: Page) => page.locator(".confirm-modal");
+
+  /** Mocks POST /restart (GET falls through) and records each wipe's body. */
+  async function mockRestart(page: Page, opts: { error?: string } = {}) {
+    const bodies: unknown[] = [];
+    await page.route("**/restart", (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      bodies.push(route.request().postDataJSON());
+      return opts.error
+        ? route.fulfill({ status: 500, json: { error: opts.error } })
+        : route.fulfill({
+            status: 201,
+            json: {
+              _id: "r1",
+              date: "2026-12-22",
+              restartedAt: new Date().toISOString(),
+              cleared: {},
+            },
+          });
+    });
+    return bodies;
+  }
+
+  test("should ask before restarting and wipe nothing on cancel", async ({
+    page,
+  }) => {
+    await mockInsights(page, { stats: richStats, latest: sampleInsight });
+    const wipes = await mockRestart(page);
+    await openInsightsView(page);
+
+    await restartBtn(page).click();
+    await expect(dialog(page)).toBeVisible();
+    await expect(dialog(page)).toContainText("Restart and wipe your history?");
+    await expect(dialog(page)).toContainText("This can't be undone.");
+
+    await dialog(page).getByRole("button", { name: "Cancel" }).click();
+
+    await expect(dialog(page)).not.toBeVisible();
+    await expect(page.locator(".insights-habit-card")).toHaveCount(1);
+    expect(wipes).toHaveLength(0);
+  });
+
+  test("should wipe the history and show the emptied stats on confirm", async ({
+    page,
+  }) => {
+    await mockInsights(page, { stats: richStats, latest: sampleInsight });
+    const wipes = await mockRestart(page);
+    await openInsightsView(page);
+    await expect(page.locator(".insights-habit-card")).toHaveCount(1);
+
+    // From here the server has no history left
+    await page.route("**/insights/stats*", (route) =>
+      route.fulfill({ json: emptyStats }),
+    );
+    await restartBtn(page).click();
+    await dialog(page).getByRole("button", { name: "Restart" }).click();
+
+    await expect(dialog(page)).not.toBeVisible();
+    await expect(page.getByText("No habit history yet")).toBeVisible();
+    await expect(page.getByText("No task history yet")).toBeVisible();
+    await expect(page.getByText("No AI report yet")).toBeVisible();
+    await expect(restartBtn(page)).toBeEnabled();
+    // The server refuses the wipe without the explicit confirmation
+    expect(wipes).toEqual([{ confirm: true }]);
+  });
+
+  test("should show an error and keep the stats when the restart fails", async ({
+    page,
+  }) => {
+    await mockInsights(page, { stats: richStats, latest: sampleInsight });
+    await mockRestart(page, { error: "Failed to restart" });
+    await openInsightsView(page);
+
+    await restartBtn(page).click();
+    await dialog(page).getByRole("button", { name: "Restart" }).click();
+
+    await expect(
+      page.getByText("Insights error: Failed to restart"),
+    ).toBeVisible();
+    await expect(page.locator(".insights-habit-card")).toHaveCount(1);
+    await expect(
+      page.getByText("You are mostly on track this month."),
+    ).toBeVisible();
+  });
+
+  test("should show the restart line on Today after restarting", async ({
+    page,
+  }) => {
+    // The wipe is real here: only /insights is mocked
+    await mockInsights(page, { stats: emptyStats, latest: null });
+    await openInsightsView(page);
+
+    await restartBtn(page).click();
+    await dialog(page).getByRole("button", { name: "Restart" }).click();
+    await expect(dialog(page)).not.toBeVisible();
+    await expect(restartBtn(page)).toHaveText("Restart");
+
+    await page.locator(".today-nav-btn").click();
+    await expect(page.locator(".today-list__restart")).toContainText(
+      "Restarted from",
+    );
+    await expect(page.locator(".today-list__restart-day")).toContainText(
+      "Day 1",
+    );
   });
 });
 
