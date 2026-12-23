@@ -330,6 +330,17 @@ Validates the Today view's "Restarted from …" line helpers (7 tests):
 | is null when there has never been a restart | No restart → no line |
 | carries the date label, day number and that day's message | The full banner payload |
 
+### `src/utils/daySummary.test.ts`
+
+Validates the Insights Journal's groups and their copied text (4 tests):
+
+| Test | What it checks |
+| --- | --- |
+| uses the stored write-up when there is one | Summary groups win over task names |
+| falls back to the task names | No summary yet → names under their headings |
+| is empty before the day has loaded | `null` → `[]` |
+| lays the groups out as headings with dashed lines | "Name:" then "- " lines, a blank line between groups |
+
 ### `src/utils/goalSync.test.ts`
 
 Validates the habit-streak lookup the todo card and Goals view share (mocks `insightsApi.getStats`):

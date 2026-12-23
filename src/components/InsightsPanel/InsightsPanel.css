@@ -378,6 +378,12 @@
 }
 
 /* ── Journal: today's done work, grouped like the journal page ── */
+.insights-journal__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
 .insights-journal__error {
   align-items: center;
   margin: 12px 16px 0;

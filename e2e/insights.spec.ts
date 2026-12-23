@@ -531,6 +531,7 @@ test.describe("Insights - Journal", () => {
     await expect(
       page.getByRole("button", { name: "Summarize" }),
     ).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy" })).not.toBeVisible();
     expect(posted).toHaveLength(0);
   });
 
@@ -625,6 +626,48 @@ test.describe("Insights - Journal", () => {
     await page.getByRole("button", { name: "Refresh" }).click();
     await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
     expect(posted).toHaveLength(1);
+  });
+
+  test("should copy the shown journal as plain text", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await mockInsights(page, {
+      stats: emptyStats,
+      latest: null,
+      journal: summarizedDay,
+    });
+    await openInsightsView(page);
+
+    const journal = page.locator(".insights-journal");
+    await journal.getByRole("button", { name: "Copy", exact: true }).click();
+    await expect(journal.getByRole("button", { name: "Copied" })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      [
+        "Task At Hand:",
+        "- Web: dates are easier to read, and any task can be duplicated with one click.",
+        "",
+        "I-140:",
+        "- Contacted BAL about premium processing.",
+      ].join("\n"),
+    );
+    // Back to "Copy" after a moment
+    await expect(
+      journal.getByRole("button", { name: "Copy", exact: true }),
+    ).toBeVisible();
+  });
+
+  test("should say so when the journal can't be copied", async ({ page }) => {
+    await mockInsights(page, {
+      stats: emptyStats,
+      latest: null,
+      journal: summarizedDay,
+    });
+    await openInsightsView(page);
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
+    });
+
+    await page.getByRole("button", { name: "Copy", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Couldn't copy" })).toBeVisible();
   });
 
   test("should show why the summary failed and keep the task list", async ({

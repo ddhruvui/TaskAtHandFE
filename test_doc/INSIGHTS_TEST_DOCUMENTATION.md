@@ -140,15 +140,15 @@ These tests verify the page header's "Restart" button: the confirmation it asks 
 - **Steps**: Mock empty stats and no report; open the Insights view; click "Restart" and confirm; open Today
 - **Expected Output**: Today shows the "Restarted from" line with "Day 1"
 
-### 6. Insights - Journal (8 tests)
+### 6. Insights - Journal (10 tests)
 
 These tests verify the Journal section: today's done tasks grouped by project/header, and the plain-language summary that writes itself when the day has done tasks and no summary (or an out-of-date one). `/insights/journal` is mocked: GET returns an empty day by default, and each test answers the POST itself.
 
 #### Test: "should show the empty state when nothing was done today"
 
-- **Description**: With no done tasks today, the Journal says so, offers no Summarize button and asks for no summary
+- **Description**: With no done tasks today, the Journal says so, offers no Summarize or Copy button and asks for no summary
 - **Steps**: Mock an empty day; open the Insights view
-- **Expected Output**: The "Journal" heading and "Nothing ticked off yet today" are visible; no "Summarize" button; no POST was sent
+- **Expected Output**: The "Journal" heading and "Nothing ticked off yet today" are visible; no "Summarize" or "Copy" button; no POST was sent
 
 #### Test: "should ask the server for the browser's local day and time zone"
 
@@ -186,6 +186,18 @@ These tests verify the Journal section: today's done tasks grouped by project/he
 - **Steps**: Mock a summarized, non-stale day; open the Insights view; click "Refresh"
 - **Expected Output**: One POST was sent
 
+#### Test: "should copy the shown journal as plain text"
+
+- **Description**: Copy puts the groups on the clipboard as they read on screen
+- **Steps**: Grant clipboard access; mock a summarized, non-stale day; open the Insights view; click "Copy"
+- **Expected Output**: The button reads "Copied", then "Copy" again; the clipboard holds each "Name:" line followed by its "- " lines, with a blank line between groups
+
+#### Test: "should say so when the journal can't be copied"
+
+- **Description**: A refused clipboard is reported on the button
+- **Steps**: Mock a summarized day; open the Insights view; make `clipboard.writeText` reject; click "Copy"
+- **Expected Output**: The button reads "Couldn't copy"
+
 #### Test: "should show why the summary failed and keep the task list"
 
 - **Description**: A failed automatic summary shows the server's reason and leaves the list and a way to retry
@@ -203,5 +215,5 @@ These tests verify the Journal section: today's done tasks grouped by project/he
 | Insights - Stats display  | 3      |
 | Insights - Coach report   | 4      |
 | Insights - Restart        | 4      |
-| Insights - Journal        | 8      |
-| **Total**                 | **25** |
+| Insights - Journal        | 10     |
+| **Total**                 | **27** |
