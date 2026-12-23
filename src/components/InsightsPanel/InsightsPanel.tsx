@@ -3,6 +3,7 @@ import type { DaySummaryView, Insight, InsightStats } from "../../types";
 import * as insightsApi from "../../api/insights";
 import * as restartApi from "../../api/restart";
 import { todayDateKey } from "../../utils/ecd";
+import { journalGroups, journalText } from "../../utils/daySummary";
 import { Icon, type IconName } from "../Icon";
 import { ConfirmModal } from "../ConfirmModal";
 import "./InsightsPanel.css";
@@ -483,7 +484,8 @@ function browserTimeZone(): string {
 /**
  * Today's done tasks grouped by header/project — each group an underlined
  * "Name:" line, like a heading in the journal — with the AI's plain-language
- * lines once written, or the task names until then.
+ * lines once written, or the task names until then. "Copy" puts what is shown
+ * on the clipboard as plain text.
  */
 function JournalSection({
   day,
@@ -499,12 +501,25 @@ function JournalSection({
   const hasTasks = day !== null && day.taskCount > 0;
   const summary = day?.summary ?? null;
   // The stored write-up wins; until there is one, the plain task names
-  const groups = summary
-    ? summary.groups
-    : (day?.groups ?? []).map((g) => ({
-        name: g.name,
-        lines: g.tasks.map((t) => t.name),
-      }));
+  const groups = journalGroups(day);
+
+  // What the last click on Copy did, shown on the button for a moment
+  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(journalText(groups));
+      setCopied("done");
+    } catch {
+      // Refused by the browser, or no clipboard at all (a page not on https)
+      setCopied("failed");
+    }
+  };
 
   return (
     <section
@@ -519,15 +534,32 @@ function JournalSection({
           )}
         </div>
         {hasTasks && (
-          <button
-            className="btn btn--secondary btn--sm insights-generate-btn"
-            onClick={onSummarize}
-            disabled={summarizing}
-            title="Write today's summary in plain language with AI"
-          >
-            <Icon name="sparkles" size={14} />
-            {summarizing ? "Summarizing…" : summary ? "Refresh" : "Summarize"}
-          </button>
+          <div className="insights-journal__actions">
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={handleCopy}
+              title="Copy today's journal as text"
+            >
+              <Icon name={copied === "done" ? "check" : "copy"} size={14} />
+              <span aria-live="polite">
+                {copied === "done"
+                  ? "Copied"
+                  : copied === "failed"
+                    ? "Couldn't copy"
+                    : "Copy"}
+              </span>
+            </button>
+            <button
+              className="btn btn--secondary btn--sm insights-generate-btn"
+              onClick={onSummarize}
+              disabled={summarizing}
+              title="Write today's summary in plain language with AI"
+            >
+              <Icon name="sparkles" size={14} />
+              {summarizing ? "Summarizing…" : summary ? "Refresh" : "Summarize"}
+            </button>
+          </div>
         )}
       </div>
 

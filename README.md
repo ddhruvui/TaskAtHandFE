@@ -321,10 +321,11 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
     group an underlined "Name:" heading with its lines below, like a page of
     the journal. It lists the one-time tasks ticked done today (habits left
     out), and AI writes them up **on its own** as a few short plain-language
-    lines per project from each task's name and notes ("Reached out to Olena
-    and BAL about premium processing"). The write-up is stored, so it shows at
-    once next time; it is rewritten when you have ticked off more since, and
-    **Refresh** rewrites it on demand. Once the day is over the nightly run
+    past-tense lines per project from each task's name and notes ("Reached out
+    to Olena and BAL about premium processing"). The write-up is stored, so it
+    shows at once next time; it is rewritten when you have ticked off more
+    since, and **Refresh** rewrites it on demand. **Copy** puts what is
+    shown on the clipboard as plain text ("Name:" with "- " lines). Once the day is over the nightly run
     adds it to that day's Journal page, under Achieved Today
   - A vacation notice when relevant: that the numbers are frozen and as of
     which day, a welcome-back line after a trip, or how many vacation days in
@@ -385,6 +386,7 @@ src/
 ├── utils/reorder.ts           # Drag-to-reorder arithmetic: group bounds, drop index, row shifts
 ├── utils/dragSelect.ts        # Press-and-drag selection arithmetic (paintRange, toggleAll)
 ├── utils/restart.ts           # Today's "Restarted from …" line: date label, day count, encouragement
+├── utils/daySummary.ts        # Insights Journal groups and their plain text for Copy
 ├── utils/goalSync.ts          # goal step ↔ todo sync + habit-day helpers
 ├── utils/projectSync.ts       # project task ↔ todo sync helpers
 ├── utils/lifeEventSync.ts     # life event ↔ todo sync helpers
