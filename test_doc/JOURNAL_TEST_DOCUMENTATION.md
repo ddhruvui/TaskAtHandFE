@@ -178,7 +178,7 @@ These tests verify turning between days, the calendar and persistence.
 - **Steps**: Type "Pay bill" in the first Achieved Today line; wait for the save; reload and reopen the Journal
 - **Expected Output**: The line still reads "Pay bill"
 
-### 6. Journal - Done tasks (4 tests)
+### 6. Journal - Done tasks (5 tests)
 
 These tests verify what ticking tasks in the Tasks view writes in the journal, and that lines the server adds show up.
 
@@ -200,6 +200,12 @@ These tests verify what ticking tasks in the Tasks view writes in the journal, a
 - **Steps**: Seed a daily habit; open the Journal; click Done in the Next bar; type "Groceries" under Achieved Today
 - **Expected Output**: The habit appears in Habits without leaving the page; the stored page holds both lines
 
+#### Test: "should keep and show a habit ticked elsewhere while typing on the open page"
+
+- **Description**: A line added on another device while the page is open is never erased by typing on that page
+- **Steps**: Seed habits `["Walk"]` and open the Journal; add "Dhun" through the API; type in Notes, then at the end of Habits line 1; delete Habits line 2
+- **Expected Output**: Typing in Notes leaves both habits stored; typing in Habits keeps "Dhun", shows it on the page and leaves the caret in line 1; deleting it on the page does delete it
+
 #### Test: "should show lines the server added when coming back to an open page"
 
 - **Description**: A page left open is re-read when the window regains focus, so the overnight summary shows and is not saved over
@@ -218,4 +224,4 @@ These tests verify what ticking tasks in the Tasks view writes in the journal, a
 
 ## Summary
 
-Total: **27 tests** — Page (2), Writing (6), Nesting (5), Formatting (3), Pages (6), Done tasks (4), End of the day (1).
+Total: **28 tests** — Page (2), Writing (6), Nesting (5), Formatting (3), Pages (6), Done tasks (5), End of the day (1).

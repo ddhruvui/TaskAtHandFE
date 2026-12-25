@@ -234,7 +234,7 @@ Validates on-call shift maths (one-day, overnight and multi-day shifts), the qui
 
 ### `src/utils/journal.test.ts`
 
-Journal page dates, the sections, the save body and line nesting (16 tests):
+Journal page dates, the sections, the save body and line nesting (19 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -254,6 +254,9 @@ Journal page dates, the sections, the save body and line nesting (16 tests):
 | lineMarkers letters past z run on as aa, ab | The 27th level-2 line is "aa." |
 | shiftIndent stays within 0..MAX_INDENT and one below the line above | The first line never moves in; never deeper than the line above + 1 or 2; out stops at 0 |
 | pageBody drops a nested line with no text | A tabs-only line is blank and not saved |
+| sends only the parts that changed, with the list as last seen | `pageChanges`: a changed list goes with its `base`; unchanged parts are left out |
+| space the server trims is not a change, a nesting level is | Trailing spaces → `null` and `samePage`; a moved line is a change |
+| lines on screen keep their identity when the stored list is taken over | `adoptLines`: kept lines and blank ones stay the same objects, new ones slot in, never zero lines |
 
 ### `src/utils/journalMarkup.test.ts`
 

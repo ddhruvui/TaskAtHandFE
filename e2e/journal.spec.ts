@@ -429,6 +429,33 @@ test.describe("Journal - Done tasks", () => {
     );
   });
 
+  test("should keep and show a habit ticked elsewhere while typing on the open page", async ({ page }) => {
+    await saveJournalPage(dateKey(0), { habits: ["Walk"] });
+    await openJournal(page);
+    await expect(line(page, "Habits", 1)).toHaveText("Walk");
+
+    // Another device adds a line this page never read
+    await saveJournalPage(dateKey(0), { habits: ["Walk", "Dhun"] });
+
+    // Notes leave it alone
+    await page.getByRole("textbox", { name: "Notes" }).click();
+    await page.keyboard.type("Quiet day");
+    await expectSaved(dateKey(0), (p) => p.notes === "Quiet day" && JSON.stringify(p.habits) === JSON.stringify(["Walk", "Dhun"]));
+
+    // So does typing in Habits, which also shows it without moving the caret
+    await line(page, "Habits", 1).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" far");
+    await expect(page.locator(".journal-sheet--live")).toContainText("Dhun");
+    await page.keyboard.type(" away");
+    await expect(line(page, "Habits", 1)).toHaveText("Walk far away");
+    await expectSaved(dateKey(0), (p) => JSON.stringify(p.habits) === JSON.stringify(["Walk far away", "Dhun"]));
+
+    // Deleting the line here still deletes it
+    await page.getByRole("button", { name: "Delete habits line 2" }).click();
+    await expectSaved(dateKey(0), (p) => JSON.stringify(p.habits) === JSON.stringify(["Walk far away"]));
+  });
+
   test("should show lines the server added when coming back to an open page", async ({ page }) => {
     await saveJournalPage(dateKey(0), { achieved: ["Groceries"] });
     await openJournal(page);

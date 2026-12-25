@@ -12,6 +12,8 @@ import { Icon } from "../Icon";
 import {
   JOURNAL_SECTIONS,
   type JournalSectionKey,
+  type PageBody,
+  adoptLines,
   journalDateKey,
   dateFromKey,
   shiftDay,
@@ -20,6 +22,8 @@ import {
   monthBounds,
   pageStamp,
   pageBody,
+  pageChanges,
+  samePage,
   splitIndent,
   joinIndent,
   lineMarkers,
@@ -51,6 +55,11 @@ interface PageModel {
   habits: Line[];
   achieved: Line[];
   notes: string;
+  /**
+   * The page as last seen on the server. Shared by every edit of this page
+   * and moved on when one is saved, so a save only sends what changed.
+   */
+  seen: { body: PageBody };
 }
 
 type FormatCommand = "bold" | "underline" | "strikeThrough";
@@ -78,10 +87,21 @@ function toModel(page: JournalPage): PageModel {
     habits: lines(page.habits),
     achieved: lines(page.achieved),
     notes: page.notes,
+    seen: { body: pageBody(page) },
   };
 }
 
-function toBody(model: PageModel) {
+/** The page with what the server now holds, its caret and blank lines kept. */
+function adopt(model: PageModel, page: JournalPage): PageModel {
+  return {
+    ...model,
+    habits: adoptLines(model.habits, page.habits, newLine),
+    achieved: adoptLines(model.achieved, page.achieved, newLine),
+    seen: { body: pageBody(page) },
+  };
+}
+
+function toBody(model: PageModel): PageBody {
   return pageBody({
     habits: model.habits.map((l) => joinIndent(l.level, l.text)),
     achieved: model.achieved.map((l) => joinIndent(l.level, l.text)),
@@ -558,10 +578,26 @@ export default function JournalPanel({ firstChoices, writes }: JournalPanelProps
     const job = pending.current;
     if (!job) return;
     pending.current = null;
-    const body = toBody(job.model);
+    const { key, model } = job;
+    const body = toBody(model);
+    const send = async () => {
+      // Compared only now: the save before this one may have just landed
+      const changes = pageChanges(body, model.seen.body);
+      if (!changes) return;
+      const saved = await journalApi.save(key, changes, { keepalive });
+      model.seen.body = body;
+      // Lines were added elsewhere: show them, unless there is newer typing,
+      // whose own save brings them
+      if (cache.current.get(key) !== model || samePage(pageBody(saved), body)) return;
+      const next = adopt(model, saved);
+      cache.current.set(key, next);
+      if (pageRef.current !== model) return;
+      pageRef.current = next;
+      setPage(next);
+    };
     saveChain.current = saveChain.current
       .catch(() => {})
-      .then(() => journalApi.save(job.key, body, { keepalive }))
+      .then(send)
       .then(
         () => {
           unsaved.current = false;
@@ -602,8 +638,9 @@ export default function JournalPanel({ firstChoices, writes }: JournalPanelProps
   }, [flushSave]);
 
   // Re-read the page: overnight the server adds the day's summary to Achieved
-  // Today, and a tick or a count adds a line while the page is open. Saving the
-  // old page would write over them. Anything not saved yet is left alone.
+  // Today, and a tick or a count adds a line while the page is open. A save
+  // never writes over them (`pageChanges`); this shows them without one.
+  // Anything not saved yet is left alone.
   const reRead = useCallback(async () => {
     if (pending.current || unsaved.current) return;
     const key = dateRef.current;

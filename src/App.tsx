@@ -685,6 +685,7 @@ function App() {
         habitName,
         detail(detailFor(current.habits, habitName)),
       ),
+      base: { habits: current.habits },
     });
     if (date === todayDateKey()) setTodayPage(saved);
     setJournalWrites((n) => n + 1);

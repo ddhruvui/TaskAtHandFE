@@ -9,7 +9,7 @@
  * Endpoints:
  *   GET    /journal?from&to   – pages with something written, oldest first
  *   GET    /journal/:date     – the day's page (blank if none)
- *   PUT    /journal/:date     – save { habits?, achieved?, notes? }
+ *   PUT    /journal/:date     – save { habits?, achieved?, notes?, base? }
  *   DELETE /journal/:date     – clear the day's page
  *
  * See: API_REFERENCE.md
@@ -26,6 +26,8 @@ export interface SaveJournalPageBody {
   notes?: string;
   worked?: string;
   tomorrow?: { name: string; when: string } | null;
+  /** The lists as last seen, so lines added since are kept */
+  base?: { habits?: string[]; achieved?: string[] };
 }
 
 export interface DeleteJournalPageResponse {
