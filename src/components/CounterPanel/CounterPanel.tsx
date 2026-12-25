@@ -5,6 +5,8 @@ import {
   COUNT_MINUTES,
   averageLine,
   countsFor,
+  malaParts,
+  malaText,
   plotRange,
   summarizeCounts,
   type CountEntry,
@@ -25,6 +27,12 @@ interface CounterPanelProps {
 }
 
 const n = (value: number) => value.toLocaleString("en-US");
+/** A day's total in malas; a ten-minute average stays one whole number */
+const countLabel = (c: Count) =>
+  c.minutes === null ? malaText(c.count) : n(c.count);
+/** Malas large, the count left over under them */
+const malaLines = (total: number) =>
+  malaParts(total).map((part) => <span key={part}>{part}</span>);
 /** Rows shown before "Show all" */
 const RECENT = 8;
 
@@ -176,11 +184,11 @@ export default function CounterPanel({
             <dl className="card counter-panel__totals">
               <div>
                 <dt>This month</dt>
-                <dd>{n(sum(totals.filter((c) => c.date.startsWith(month))))}</dd>
+                <dd>{malaLines(sum(totals.filter((c) => c.date.startsWith(month))))}</dd>
               </div>
               <div>
                 <dt>All time</dt>
-                <dd>{n(sum(totals))}</dd>
+                <dd>{malaLines(sum(totals))}</dd>
               </div>
             </dl>
           )}
@@ -196,7 +204,7 @@ export default function CounterPanel({
             {(all ? history : history.slice(0, RECENT)).map((c) => (
               <div key={c._id} className="list-row">
                 <span className="list-row__text">
-                  <span className="list-row__name">{n(c.count)}</span>
+                  <span className="list-row__name">{countLabel(c)}</span>
                   <span className="list-row__detail">
                     {c.minutes === null
                       ? "Total"
@@ -208,7 +216,7 @@ export default function CounterPanel({
                 <button
                   type="button"
                   className="icon-btn icon-btn--danger"
-                  aria-label={`Delete ${n(c.count)} from ${longDate(c.date)}`}
+                  aria-label={`Delete ${countLabel(c)} from ${longDate(c.date)}`}
                   title="Delete"
                   onClick={() => setDeleting(c)}
                 >
@@ -231,7 +239,7 @@ export default function CounterPanel({
 
       {deleting && (
         <ConfirmModal
-          message={`Delete the count of ${n(deleting.count)} from ${longDate(deleting.date)}?`}
+          message={`Delete the count of ${countLabel(deleting)} from ${longDate(deleting.date)}?`}
           onConfirm={handleDelete}
           onCancel={() => setDeleting(null)}
         />

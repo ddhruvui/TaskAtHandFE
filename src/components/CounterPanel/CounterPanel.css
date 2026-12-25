@@ -80,6 +80,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.counter-panel__totals dd span {
+  display: block;
+}
+
+/* The count left over after the full malas */
+.counter-panel__totals dd span + span {
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
 .counter-panel__history {
   margin-top: 30px;
 }

@@ -374,7 +374,7 @@ The sky on every page: beads, sun, words and moments (9 tests):
 
 ### `src/utils/counts.test.ts`
 
-The Counter's two numbers (7 tests):
+The Counter's two numbers (8 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -383,6 +383,7 @@ The Counter's two numbers (7 tests):
 | reads as a sentence and fits on its plot | The spread's wording and positions |
 | is a Dhun habit, or one counted before | Which habits offer a count |
 | takes whole numbers above zero, with or without commas | "2,400" → 2400; "about 700" → refused |
+| is full malas and the count left over, without a zero part | 7,400 → "68 malas, 56 counts" |
 | names both numbers, so they can't be mixed up | "2,400 total · 790 in 10 min" |
 | replaces its own earlier text and keeps what the user wrote | The Journal line is only added to |
 
