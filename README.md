@@ -105,6 +105,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   stays while you visit other pages
 - **Dream Board** — photos of what the goals are for, each with a caption and an
   optional goal, uploaded straight to **ImageKit** and loaded straight from it;
+  at full size, the arrows or a swipe on a touch screen turn to the next one;
   affirmations, one of which opens Today; and dreams to try one day, which can
   become a project
 - **Counter** — for habits counted with another program. Type in the day's
