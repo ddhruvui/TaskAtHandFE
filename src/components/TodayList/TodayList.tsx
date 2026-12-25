@@ -94,7 +94,8 @@ function Flame({ lit }: { lit: boolean }) {
  * The day's progress is the sunrise above (`Sky`); `aside` sits beside the list.
  *
  * A ticked row keeps its place for a moment, checked and with its new streak,
- * then moves to "Done today" (a click there undoes it) instead of vanishing.
+ * then moves to "Done today" instead of vanishing. Only the row's Undo button
+ * undoes it — a click elsewhere on the row does nothing.
  * A habit done today can take a detail or a count. When the last task is ticked
  * the list becomes the "Day complete" card with what every streak grew to, and
  * leads on to Goals and the Journal. Rows reuse the todo's `.task-card*` markup
@@ -176,24 +177,20 @@ export default function TodayList({
     const counted = isCounted?.(task) ?? false;
     return (
       <li key={task._id} className="today-done__item">
-        <button
-          type="button"
-          className="today-done__row"
-          onClick={() => onToggleDone(task)}
-          aria-label={`Undo "${task.name}"${streak ? `, ${now}-day streak` : ""}`}
-          title="Click to undo"
-        >
+        <div className="today-done__row">
           <Icon name="check" size={18} strokeWidth={2.6} />
           <span className="today-done__name">
             {task.name}
             {detail && <span className="today-done__detail"> · {detail}</span>}
           </span>
-          <span className="today-done__undo">Undo</span>
           {streak && isMilestone(now) && (
             <span className="today-done__milestone">Milestone</span>
           )}
           {streak && (
-            <span className="today-list__streak today-list__streak--lit">
+            <span
+              className="today-list__streak today-list__streak--lit"
+              title={`Current streak: ${now} in a row`}
+            >
               <Flame lit />
               {!complete
                 ? now
@@ -202,17 +199,27 @@ export default function TodayList({
                   : `${now - 1} → ${now}`}
             </span>
           )}
-        </button>
-        {streak && onDetail && (
+        </div>
+        <div className="today-done__actions">
+          {streak && onDetail && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm today-done__detail-btn"
+              onClick={() => onDetail(task)}
+              aria-label={`${detail && !counted ? "Change detail" : counted ? "Add count" : "Add detail"} for ${task.name}`}
+            >
+              {detail && !counted ? "Change" : counted ? "Add count" : "Add detail"}
+            </button>
+          )}
           <button
             type="button"
-            className="btn btn--ghost btn--sm today-done__detail-btn"
-            onClick={() => onDetail(task)}
-            aria-label={`${detail && !counted ? "Change detail" : counted ? "Add count" : "Add detail"} for ${task.name}`}
+            className="btn btn--ghost btn--sm"
+            onClick={() => onToggleDone(task)}
+            aria-label={`Undo "${task.name}"`}
           >
-            {detail && !counted ? "Change" : counted ? "Add count" : "Add detail"}
+            Undo
           </button>
-        )}
+        </div>
       </li>
     );
   };
