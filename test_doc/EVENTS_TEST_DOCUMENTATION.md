@@ -16,7 +16,7 @@ These tests verify that users can create, edit and delete events; that the accor
 
 ## Test Categories
 
-### 1. Events - Panel (2 tests)
+### 1. Events - Panel (1 test)
 
 These tests verify the Events view toggle and empty state.
 
@@ -25,14 +25,6 @@ These tests verify the Events view toggle and empty state.
 - **Description**: Checks that a helpful message appears when there are no events
 - **Steps**: Open the Events view with an empty database
 - **Expected Output**: The text "No events yet — add one!" is displayed
-
-#### Test: "should toggle events button pressed state"
-
-- **Description**: Verifies the Events toolbar button toggles the view on and off
-- **Steps**: Click the Events toggle button, then click it again
-- **Expected Output**:
-  - After the first click `aria-pressed` is "true" and the button has the active class
-  - After the second click `aria-pressed` is "false" and the panel is hidden
 
 ### 2. Events - Create (5 tests)
 
@@ -124,11 +116,11 @@ These tests verify picking tasks on the list, the date-only modal and how tasks 
 - **Steps**: Click the select-all; untick "Procure bun"; click select-all twice
 - **Expected Output**: It is the heading's second child (right after the grip) and no `.events-panel__select-bar` row exists; it goes false → true (both ticked) → "mixed" → true → false (none ticked)
 
-#### Test: "should tick a run of tasks by pressing and dragging down"
+#### Test: "should tick a run of tasks by pressing and dragging across them"
 
-- **Description**: Press-and-drag paints rows; starting on a ticked row unpaints
-- **Steps**: Mouse down on "Procure bun", move to "Grill patties", release; then mouse down on "Grill patties", move up to "Procure patty", release
-- **Expected Output**: Three rows ticked (not "Procure onion"); after the second drag only "Procure bun" stays ticked
+- **Description**: Press on one row and pass over the others
+- **Steps**: Open an event; press on its first row, drag over the rest, release
+- **Expected Output**: Every row passed is ticked; starting on a ticked row unticks them
 
 #### Test: "should reuse the existing header when scheduling twice"
 
@@ -136,7 +128,7 @@ These tests verify picking tasks on the list, the date-only modal and how tasks 
 - **Steps**: `addAllToTodo` and add, twice
 - **Expected Output**: Exactly one "Burger Night" header exists, holding two tasks, both "Procure onion (M/D)"
 
-### 6. Events - Edit tasks (4 tests)
+### 6. Events - Edit tasks (7 tests)
 
 These tests verify changing an event's task list from the Events view: the heading's "+" adds a task, each row's delete removes one, and the calendar (not the "+") adds ticked tasks to the todo.
 
@@ -163,6 +155,24 @@ These tests verify changing an event's task list from the Events view: the headi
 - **Description**: The calendar button is what adds ticked tasks on a date
 - **Steps**: Tick the task, click "Add Burger Night to todo"
 - **Expected Output**: It carries `.events-panel__schedule-btn` and one icon; the "Add to todo — Burger Night" dialog opens
+
+#### Test: "should lay short tasks out in columns, filled top to bottom"
+
+- **Description**: Short rows share the card's width
+- **Steps**: Open an event with several short tasks on a desktop width
+- **Expected Output**: Rows fill the first column, then the next
+
+#### Test: "should drag a task across columns by its grip"
+
+- **Description**: Reordering follows both directions
+- **Steps**: Turn on "Reorder tasks in <event>"; drag a row into another column
+- **Expected Output**: The new order is saved and survives a reload
+
+#### Test: "should show one column on a phone"
+
+- **Description**: No side-by-side rows on a narrow screen
+- **Steps**: Open the same event at phone width
+- **Expected Output**: All rows share one left edge
 
 ### 7. Events - Accordion (3 tests)
 
@@ -223,22 +233,22 @@ These tests verify the expand/collapse behaviour of the event list. Each card's 
 
 - **Description**: The notice's "View in todo" leaves the Events view
 - **Steps**: Schedule the event, click "View in todo"
-- **Expected Output**: The Events panel is hidden, the Events toggle has `aria-pressed="false"`, and the todo's "Burger Night" header holds the task ("Procure onion (M/D)", today's date)
+- **Expected Output**: The Events panel is hidden, the Tasks page is current, and the todo's "Burger Night" header holds the task ("Procure onion (M/D)", today's date)
 
 ---
 
 ## Summary
 
-| Category                            | Tests  |
-| ----------------------------------- | ------ |
-| Events - Panel                      | 2      |
-| Events - Create                     | 5      |
-| Events - Update                     | 1      |
-| Events - Delete                     | 2      |
-| Events - Add to todo                | 7      |
-| Events - Edit tasks                 | 4      |
-| Events - Accordion                  | 3      |
-| Events - Reorder tasks              | 1      |
-| Events - Reorder events             | 1      |
-| Events - Date shortcuts and notice  | 2      |
-| **Total**                           | **28** |
+| Category                           | Tests  |
+| ---------------------------------- | ------ |
+| Events - Panel                     | 1      |
+| Events - Create                    | 5      |
+| Events - Update                    | 1      |
+| Events - Delete                    | 2      |
+| Events - Add to todo               | 7      |
+| Events - Edit tasks                | 7      |
+| Events - Accordion                 | 3      |
+| Events - Reorder tasks             | 1      |
+| Events - Reorder events            | 1      |
+| Events - Date shortcuts and notice | 2      |
+| **Total**                          | **30** |

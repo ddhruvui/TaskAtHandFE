@@ -7,11 +7,12 @@ import {
   cleanDatabase,
   cleanAffirmations,
   createAffirmation,
+  openView,
   waitForPageLoad,
 } from "./helpers";
 
 async function openAffirmationsView(page: Page) {
-  await page.locator(".affirmations-toggle-btn").click();
+  await openView(page, "dreams");
   await expect(page.locator(".affirmations-panel")).toBeVisible();
   await expect(page.getByText("Loading affirmations…")).not.toBeVisible();
 }
@@ -36,19 +37,6 @@ test.describe("Affirmations - Panel", () => {
     await expect(
       page.getByText("No affirmations yet — add one!"),
     ).toBeVisible();
-  });
-
-  test("should toggle affirmations button pressed state", async ({ page }) => {
-    const btn = page.locator(".affirmations-toggle-btn");
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "true");
-    await expect(btn).toHaveClass(/affirmations-toggle-btn--active/);
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".affirmations-panel")).not.toBeVisible();
   });
 
   test("should list affirmations in creation order", async ({ page }) => {

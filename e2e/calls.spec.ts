@@ -8,13 +8,14 @@ import {
   cleanCalls,
   createCall,
   createHeader,
+  openView,
   waitForPageLoad,
   dragRowOnto,
   moveRowWithKeyboard,
 } from "./helpers";
 
 async function openCallsView(page: Page) {
-  await page.locator(".calls-toggle-btn").click();
+  await openView(page, "people");
   await expect(page.locator(".calls-panel")).toBeVisible();
   await expect(page.getByText("Loading calls…")).not.toBeVisible();
 }
@@ -59,18 +60,6 @@ test.describe("Calls - Panel", () => {
     await expect(page.getByText("No calls yet — add one!")).toBeVisible();
   });
 
-  test("should toggle calls button pressed state", async ({ page }) => {
-    const btn = page.locator(".calls-toggle-btn");
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "true");
-    await expect(btn).toHaveClass(/calls-toggle-btn--active/);
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".calls-panel")).not.toBeVisible();
-  });
 });
 
 test.describe("Calls - Create", () => {

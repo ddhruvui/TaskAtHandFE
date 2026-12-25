@@ -26,6 +26,9 @@ import {
   shiftIndent,
 } from "../../utils/journal";
 import { htmlToMarkup, isBlankMarkup, markupToHtml } from "../../utils/journalMarkup";
+import { plural } from "../../utils/sunrise";
+import { JournalEvening } from "../JournalEvening";
+import { MonthCalendar } from "../MonthCalendar";
 import "./JournalPanel.css";
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -400,119 +403,97 @@ function JournalSheet({
   );
 }
 
-/* ── Calendar popover ───────────────────────────────────────────────── */
+/* ── The month beside the page ──────────────────────────────────────── */
 
-function JournalCalendar({
+/**
+ * Every page of a month: a bar per day, longer the more habits were kept. A
+ * day written without habits has a dot. `refresh` changes when a page is saved.
+ */
+function JournalMonth({
   dateKey,
   todayKey,
+  refresh,
   onPick,
-  onClose,
 }: {
   dateKey: string;
   todayKey: string;
+  refresh: number;
   onPick: (key: string) => void;
-  onClose: () => void;
 }) {
-  const [month, setMonth] = useState(() => monthBounds(dateKey).from);
-  const [written, setWritten] = useState<Set<string>>(new Set());
-  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState({ of: dateKey, month: dateKey.slice(0, 7) });
+  // Turning to another day brings its month back into view
+  if (shown.of !== dateKey) setShown({ of: dateKey, month: dateKey.slice(0, 7) });
+  const { month } = shown;
+  const [pages, setPages] = useState<JournalPage[]>([]);
 
   useEffect(() => {
-    const { from, to } = monthBounds(month);
+    const { from, to } = monthBounds(`${month}-01`);
     let cancelled = false;
     journalApi.getRange(from, to).then(
-      (pages) => {
-        if (!cancelled) setWritten(new Set(pages.map((p) => p.date)));
+      (all) => {
+        if (!cancelled) setPages(all);
       },
       () => {
-        if (!cancelled) setWritten(new Set());
+        if (!cancelled) setPages([]);
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [month]);
+  }, [month, refresh]);
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Element;
-      if (!ref.current?.contains(target) && !target.closest?.(".journal-panel__calendar-btn")) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
-
-  const first = dateFromKey(month);
-  const offset = (first.getDay() + 6) % 7;
-  const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  const shiftMonth = (n: number) =>
-    setMonth(journalDateKey(new Date(first.getFullYear(), first.getMonth() + n, 1)));
-
+  const most = Math.max(1, ...pages.map((p) => p.habits.length));
   return (
-    <div className="journal-calendar" ref={ref} role="dialog" aria-label="Pick a journal page">
-      <div className="journal-calendar__head">
-        <button type="button" className="icon-btn" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
-          <Icon name="chevron-left" />
-        </button>
-        <span className="journal-calendar__month">
-          {first.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
-        </span>
-        <button type="button" className="icon-btn" aria-label="Next month" onClick={() => shiftMonth(1)}>
-          <Icon name="chevron-right" />
-        </button>
-      </div>
-      <div className="journal-calendar__grid" role="grid">
-        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-          <span key={i} className="journal-calendar__dow" aria-hidden="true">
-            {d}
-          </span>
-        ))}
-        {Array.from({ length: offset }, (_, i) => (
-          <span key={`pad${i}`} />
-        ))}
-        {Array.from({ length: daysInMonth }, (_, i) => {
-          const key = journalDateKey(new Date(first.getFullYear(), first.getMonth(), i + 1));
-          const cls = [
-            "journal-calendar__day",
-            written.has(key) ? "journal-calendar__day--written" : "",
-            key === dateKey ? "journal-calendar__day--current" : "",
-            key === todayKey ? "journal-calendar__day--today" : "",
-          ]
-            .filter(Boolean)
-            .join(" ");
-          const label = dateFromKey(key).toLocaleDateString("en-GB", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-          });
-          return (
-            <button
-              key={key}
-              type="button"
-              className={cls}
-              aria-label={`${label}${written.has(key) ? ", written" : ""}`}
-              aria-current={key === dateKey ? "date" : undefined}
-              onClick={() => onPick(key)}
-            >
-              {i + 1}
-            </button>
-          );
-        })}
-      </div>
+    <div className="journal-month">
+      <MonthCalendar
+        month={month}
+        today={todayKey}
+        label="Journal pages"
+        onMonth={(next) => setShown({ of: dateKey, month: next })}
+        onPick={onPick}
+        day={(key) => {
+          const page = pages.find((p) => p.date === key);
+          const kept = page?.habits.length ?? 0;
+          return {
+            className: [
+              key === dateKey && "month__day--picked",
+              page && "month__day--written",
+            ]
+              .filter(Boolean)
+              .join(" "),
+            note: page
+              ? kept > 0
+                ? `${plural(kept, "habit")} kept`
+                : "written"
+              : undefined,
+            mark:
+              kept > 0 ? (
+                <span className="month__bar" aria-hidden="true">
+                  <span style={{ width: `${(kept / most) * 100}%` }} />
+                </span>
+              ) : (
+                page && <span className="month__dot" aria-hidden="true" />
+              ),
+          };
+        }}
+      />
+      <p className="block__note">
+        The longer the bar, the more habits you kept that day.
+      </p>
     </div>
   );
 }
 
 /* ── The panel ──────────────────────────────────────────────────────── */
 
-export default function JournalPanel() {
+interface JournalPanelProps {
+  /** What tomorrow could start with */
+  firstChoices: string[];
+  /** Goes up when a tick or a count writes in the Journal: re-read the page */
+  writes: number;
+}
+
+export default function JournalPanel({ firstChoices, writes }: JournalPanelProps) {
   const [todayKey, setTodayKey] = useState(() => journalDateKey(new Date()));
   const [dateKey, setDateKey] = useState(todayKey);
   const [page, setPage] = useState<PageModel | null>(null);
@@ -522,7 +503,8 @@ export default function JournalPanel() {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [flip, setFlip] = useState<{ dir: 1 | -1; key: string; page: PageModel } | null>(null);
   const [turning, setTurning] = useState(false);
-  const [calendarOpen, setCalendarOpen] = useState(false);
+  // Counts saves, so the month re-reads its bars
+  const [saves, setSaves] = useState(0);
   const [activeFormats, setActiveFormats] = useState<Record<FormatCommand, boolean>>({
     bold: false,
     underline: false,
@@ -584,6 +566,7 @@ export default function JournalPanel() {
         () => {
           unsaved.current = false;
           setSaveError(null);
+          setSaves((n) => n + 1);
           if (!pending.current) setSaveState("saved");
         },
         (err: Error) => {
@@ -618,28 +601,33 @@ export default function JournalPanel() {
     };
   }, [flushSave]);
 
-  // Coming back to the window: re-read the page. Overnight the server adds the
-  // day's summary to Achieved Today, and saving a page left open since the
-  // evening would write over it. Anything not saved yet is left alone.
+  // Re-read the page: overnight the server adds the day's summary to Achieved
+  // Today, and a tick or a count adds a line while the page is open. Saving the
+  // old page would write over them. Anything not saved yet is left alone.
+  const reRead = useCallback(async () => {
+    if (pending.current || unsaved.current) return;
+    const key = dateRef.current;
+    const before = pageRef.current;
+    if (!before) return;
+    for (const k of [...cache.current.keys()]) if (k !== key) cache.current.delete(k);
+    try {
+      await saveChain.current;
+      const model = toModel(await journalApi.get(key));
+      // Edited, or turned to another day, while the page was on its way
+      if (pageRef.current !== before || dateRef.current !== key || unsaved.current) return;
+      if (JSON.stringify(toBody(model)) === JSON.stringify(toBody(before))) return;
+      cache.current.set(key, model);
+      pageRef.current = model;
+      setPage(model);
+    } catch {
+      // Offline: keep the page as it is; the next return tries again
+    }
+  }, []);
+
+  // Coming back to the window
   useEffect(() => {
-    const refresh = async () => {
-      if (document.visibilityState === "hidden" || pending.current || unsaved.current) return;
-      const key = dateRef.current;
-      const before = pageRef.current;
-      if (!before) return;
-      for (const k of [...cache.current.keys()]) if (k !== key) cache.current.delete(k);
-      try {
-        await saveChain.current;
-        const model = toModel(await journalApi.get(key));
-        // Edited, or turned to another day, while the page was on its way
-        if (pageRef.current !== before || dateRef.current !== key || unsaved.current) return;
-        if (JSON.stringify(toBody(model)) === JSON.stringify(toBody(before))) return;
-        cache.current.set(key, model);
-        pageRef.current = model;
-        setPage(model);
-      } catch {
-        // Offline: keep the page as it is; the next return tries again
-      }
+    const refresh = () => {
+      if (document.visibilityState !== "hidden") void reRead();
     };
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
@@ -647,7 +635,17 @@ export default function JournalPanel() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
+  }, [reRead]);
+
+  // A tick or a count wrote in the Journal: let this page's typing be saved
+  // first, then read what was added
+  const seenWrites = useRef(writes);
+  useEffect(() => {
+    if (seenWrites.current === writes) return;
+    seenWrites.current = writes;
+    flushSave();
+    void reRead();
+  }, [writes, flushSave, reRead]);
 
   /* ── Line edits ── */
 
@@ -755,7 +753,6 @@ export default function JournalPanel() {
     async (target: string) => {
       const from = dateRef.current;
       if (target === from || turning || flip) return;
-      setCalendarOpen(false);
       setBubble(null);
       flushSave();
       setTurning(true);
@@ -947,25 +944,7 @@ export default function JournalPanel() {
           >
             <Icon name="chevron-right" />
           </button>
-          <button
-            type="button"
-            className="icon-btn journal-panel__calendar-btn"
-            aria-label="Pick a page"
-            title="Pick a page"
-            aria-expanded={calendarOpen}
-            onClick={() => setCalendarOpen((o) => !o)}
-          >
-            <Icon name="calendar" />
-          </button>
         </div>
-        {calendarOpen && (
-          <JournalCalendar
-            dateKey={dateKey}
-            todayKey={todayKey}
-            onPick={goTo}
-            onClose={() => setCalendarOpen(false)}
-          />
-        )}
       </div>
 
       {loadError && (
@@ -983,6 +962,7 @@ export default function JournalPanel() {
 
       {!page && !loadError && <p className="empty-message">Opening your journal…</p>}
 
+      <div className="journal-panel__columns">
       {page && (
         <div className="journal-book-wrap">
           <div className="journal-book" onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
@@ -1021,6 +1001,22 @@ export default function JournalPanel() {
           </div>
         </div>
       )}
+
+        <div className="journal-panel__side">
+          <JournalMonth
+            dateKey={dateKey}
+            todayKey={todayKey}
+            refresh={saves}
+            onPick={goTo}
+          />
+          <JournalEvening
+            key={dateKey}
+            dateKey={dateKey}
+            isToday={dateKey === todayKey}
+            choices={firstChoices}
+          />
+        </div>
+      </div>
 
       {bubble && (
         <div

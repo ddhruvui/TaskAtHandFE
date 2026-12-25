@@ -19,4 +19,8 @@ export * as callsApi from "./calls";
 export * as vacationsApi from "./vacations";
 export * as onCallApi from "./oncall";
 export * as restartApi from "./restart";
+export * as countsApi from "./counts";
+export * as photosApi from "./photos";
+export * as dreamsApi from "./dreams";
+export * as remindersApi from "./reminders";
 export { apiFetch } from "./client";

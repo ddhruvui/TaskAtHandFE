@@ -1,0 +1,85 @@
+.count-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.counter-panel__habits {
+  margin-bottom: 18px;
+}
+
+.counter-panel__form {
+  padding: 20px 22px;
+}
+
+.counter-panel__average {
+  font-size: 44px;
+  line-height: 1.1;
+}
+
+/* Every ten-minute count as a dot; the line is the average */
+.counter-panel__plot {
+  position: relative;
+  height: 64px;
+  margin: 16px 8px 0;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.counter-panel__plot span {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--accent-text);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.counter-panel__plot i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--sun);
+}
+
+.counter-panel__axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.counter-panel__totals-title {
+  margin: 26px 0 10px;
+}
+
+.counter-panel__totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}
+
+.counter-panel__totals > div {
+  padding: 14px 18px;
+}
+
+.counter-panel__totals > div + div {
+  border-left: 1px solid var(--border);
+}
+
+.counter-panel__totals dt {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.counter-panel__totals dd {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter-panel__history {
+  margin-top: 30px;
+}

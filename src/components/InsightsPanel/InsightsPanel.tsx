@@ -1,27 +1,64 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import type { DaySummaryView, Insight, InsightStats } from "../../types";
+import type {
+  AllTime,
+  DaySummaryView,
+  Goal,
+  Insight,
+  InsightStats,
+} from "../../types";
 import * as insightsApi from "../../api/insights";
+import * as goalsApi from "../../api/goals";
 import * as restartApi from "../../api/restart";
 import { todayDateKey } from "../../utils/ecd";
+import {
+  fullDay,
+  keptTotals,
+  missesByWeekday,
+  smallChange,
+  smallerDays,
+  withSmaller,
+} from "../../utils/patterns";
+import type { DayOfWeek } from "../../types";
+import { monthTitle } from "../../utils/planner";
+import { plural } from "../../utils/sunrise";
 import { journalGroups, journalText } from "../../utils/daySummary";
 import { Icon, type IconName } from "../Icon";
 import { ConfirmModal } from "../ConfirmModal";
 import "./InsightsPanel.css";
 
+interface InsightsPanelProps {
+  view: "patterns" | "alltime" | "coach";
+  goals: Goal[];
+  /** A smaller day was set on (or taken off) a goal's habit */
+  onGoalsChanged: () => void | Promise<void>;
+  /** Settle a task that keeps being moved */
+  onDecide: (task: AllTime["mostMoved"][number]) => void;
+  /** Whether a task is still open, so a settled one leaves the list */
+  isOpenTask: (taskId: string) => boolean;
+  onRestarted?: () => void;
+}
+
 /**
- * Insights view: exact habit/task stats from the archive, plus the latest
- * AI coaching report with an on-demand "Generate now" button, and the
- * Journal: what got done today, grouped by header/project and written up in
- * plain language on request.
+ * Insights, in three views: Patterns (how each habit went, where the week
+ * slips, one small change to try, a fresh start), All time (totals that never
+ * go back to zero, why things move, what keeps moving) and Coach (today in
+ * words and every AI report).
  *
- * The page header's "Restart" wipes the history behind all of it
- * (`POST /restart`, after a confirmation): streaks, rates and reports start
- * over from zero. `onRestarted` lets App refresh what it reads from that
- * history — Today's "Restarted from …" line and the streak badges.
+ * "Start fresh" (`POST /restart`) begins the current streaks again and deletes
+ * nothing. `onRestarted` lets App refresh Today's line and the streak badges.
  */
-export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
+export function InsightsPanel({
+  view,
+  goals,
+  onGoalsChanged,
+  onDecide,
+  isOpenTask,
+  onRestarted,
+}: InsightsPanelProps) {
   const [stats, setStats] = useState<InsightStats | null>(null);
   const [insight, setInsight] = useState<Insight | null>(null);
+  const [allTime, setAllTime] = useState<AllTime | null>(null);
+  const [history, setHistory] = useState<Insight[]>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +74,10 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
       // No report yet is a normal state, not an error
       .then(setInsight, () => setInsight(null))
       .finally(() => setLoading(false));
+    insightsApi
+      .getAllTime()
+      .then(setAllTime, (err: Error) => setError(err.message));
+    insightsApi.getHistory().then(setHistory, () => {});
   }, []);
 
   // ── Journal: today's done tasks + the stored write-up ──
@@ -86,13 +127,38 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
     try {
       const fresh = await insightsApi.generate();
       setInsight(fresh);
+      setHistory(await insightsApi.getHistory());
     } catch (err) {
       setError((err as Error).message);
     }
     setGenerating(false);
   };
 
-  // ── Restart: wipe the history and start fresh ──
+  // ── One small change: a lighter version of a habit on its hardest day ──
+  const [smallerText, setSmallerText] = useState("");
+  const saveSmaller = async (
+    goalId: string,
+    stepName: string,
+    day: DayOfWeek,
+    text: string | null,
+  ) => {
+    const goal = goals.find((g) => g._id === goalId);
+    if (!goal) return;
+    try {
+      await goalsApi.update(goalId, {
+        steps: goal.steps.map((step) =>
+          step.name === stepName ? withSmaller(step, day, text) : step,
+        ),
+      });
+      setSmallerText("");
+      setError(null);
+      await onGoalsChanged();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  // ── A fresh start: streaks begin again, everything done stays ──
   const [confirmingRestart, setConfirmingRestart] = useState(false);
   const [restarting, setRestarting] = useState(false);
 
@@ -102,9 +168,6 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
     setError(null);
     try {
       await restartApi.restart();
-      // The reports went with the history; the stats are refetched so the
-      // page shows what the server now has rather than an assumed zero.
-      setInsight(null);
       onRestarted?.();
       setStats(await insightsApi.getStats());
     } catch (err) {
@@ -122,23 +185,20 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
 
   const vacation = stats?.vacation;
   const onVacation = vacation?.onVacation === true;
+  const habits = stats?.habits ?? [];
+  const kept = keptTotals(habits);
+  const week = missesByWeekday(habits);
+  const mostMisses = Math.max(1, ...week.map((d) => d.misses));
+  const change = smallChange(habits, goals);
+  const smaller = smallerDays(goals);
+  const moved = (allTime?.mostMoved ?? []).filter((t) => isOpenTask(t.taskId));
+  const mostReasons = Math.max(
+    1,
+    ...(allTime?.reasons ?? []).map((x) => x.count),
+  );
 
   return (
     <div className="insights-panel">
-      {/* Lifted into the page header (App.css .page-actions) */}
-      <div className="insights-panel__toolbar page-actions">
-        <button
-          type="button"
-          className="btn btn--secondary btn--sm insights-restart-btn"
-          onClick={() => setConfirmingRestart(true)}
-          disabled={restarting}
-          title="Wipe the history and start fresh"
-        >
-          <Icon name="refresh" size={14} />
-          {restarting ? "Restarting…" : "Restart"}
-        </button>
-      </div>
-
       {error && (
         <div className="alert alert--danger insights-panel__error" role="alert">
           <Icon name="alert" />
@@ -183,6 +243,78 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
           </p>
         )}
 
+      {view === "patterns" && (
+        <>
+          {change && (
+            <section className="insights-try" aria-label="One small change">
+              <h2 className="insights-try__title hand">
+                {fullDay(change.day)}s are where “{change.stepName}” slips
+              </h2>
+              <p>
+                {plural(change.misses, "miss", "misses")} on a {fullDay(change.day)} in
+                the last {stats!.periodDays} days. A smaller version keeps the
+                streak without needing a good day.
+              </p>
+              <form
+                className="insights-try__form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (smallerText.trim()) {
+                    void saveSmaller(
+                      change.goalId,
+                      change.stepName,
+                      change.day,
+                      smallerText.trim(),
+                    );
+                  }
+                }}
+              >
+                <label className="field">
+                  <span className="field__label">
+                    What would be enough on a {fullDay(change.day)}?
+                  </span>
+                  <input
+                    className="input"
+                    placeholder="10 minutes is enough"
+                    maxLength={120}
+                    value={smallerText}
+                    onChange={(e) => setSmallerText(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="btn btn--primary"
+                  disabled={!smallerText.trim()}
+                >
+                  Make {fullDay(change.day)}s smaller
+                </button>
+              </form>
+            </section>
+          )}
+          {smaller.length > 0 && (
+            <section className="card" aria-label="Smaller days">
+              {smaller.map((x) => (
+                <div key={`${x.stepName}-${x.day}`} className="list-row">
+                  <span className="list-row__text">
+                    <span className="list-row__name">{x.stepName}</span>
+                    <span className="list-row__detail">
+                      {fullDay(x.day)}s: {x.text}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    aria-label={`Undo the smaller ${fullDay(x.day)} for ${x.stepName}`}
+                    onClick={() =>
+                      void saveSmaller(x.goalId, x.stepName, x.day, null)
+                    }
+                  >
+                    Undo
+                  </button>
+                </div>
+              ))}
+            </section>
+          )}
       {/* ── Habit stats ── */}
       <section className="readme-section insights-section">
         <div className="readme-heading">
@@ -196,7 +328,7 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
           </div>
           {stats && (
             <span className="insights-section__period">
-              Last {stats.periodDays} days
+              Last {stats.periodDays} days: {kept.kept} of {kept.possible} kept
             </span>
           )}
         </div>
@@ -211,11 +343,6 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
                   <span className="insights-habit-card__name">
                     {h.taskName}
                   </span>
-                  {h.headerName && (
-                    <span className="insights-habit-card__header">
-                      {h.headerName}
-                    </span>
-                  )}
                 </div>
                 <div className="insights-habit-card__rate">
                   <span className="insights-habit-card__pct">
@@ -223,15 +350,8 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
                   </span>
                   <span className="insights-habit-card__detail">
                     {h.completed}/{h.scheduled} · streak {h.currentStreak} (best{" "}
-                    {h.longestStreak})
+                    {Math.max(h.bestStreak ?? 0, h.longestStreak)})
                   </span>
-                </div>
-                <div className="insights-habit-card__meter" aria-hidden="true">
-                  <span
-                    style={{
-                      width: `${Math.max(0, Math.min(100, h.completionRate))}%`,
-                    }}
-                  />
                 </div>
                 <div
                   className="insights-habit-card__dots"
@@ -255,25 +375,22 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
                     );
                   })}
                 </div>
-                {/* All-time count, deliberately separate from the windowed
-                    figures above — it ignores the reporting period entirely. */}
-                {(h.lifetimeCompleted !== undefined ||
-                  (h.pausedDays !== undefined && h.pausedDays > 0)) && (
-                  <div className="insights-habit-card__foot">
-                    {h.lifetimeCompleted !== undefined && (
-                      <span className="insights-habit-card__lifetime">
-                        Done <strong>{h.lifetimeCompleted}</strong> time
-                        {h.lifetimeCompleted === 1 ? "" : "s"} all-time
-                      </span>
-                    )}
-                    {h.pausedDays !== undefined && h.pausedDays > 0 && (
-                      <span className="insights-habit-card__paused">
-                        {h.pausedDays} vacation day
-                        {h.pausedDays === 1 ? "" : "s"} excluded
-                      </span>
-                    )}
-                  </div>
-                )}
+                {/* All-time days, deliberately separate from the windowed
+                    figures — neither the period nor a fresh start touches it. */}
+                <div className="insights-habit-card__foot">
+                  <span className="insights-habit-card__lifetime">
+                    <strong>
+                      {Math.max(h.beads ?? 0, h.lifetimeCompleted ?? 0)}
+                    </strong>{" "}
+                    kept all-time
+                  </span>
+                  {h.pausedDays !== undefined && h.pausedDays > 0 && (
+                    <span className="insights-habit-card__paused">
+                      {h.pausedDays} vacation day
+                      {h.pausedDays === 1 ? "" : "s"} excluded
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -284,6 +401,85 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
           </p>
         )}
       </section>
+
+          {habits.length > 0 && (
+            <section className="block" aria-label="Misses by weekday">
+              <div className="block__head">
+                <h2 className="block__title">Misses by weekday</h2>
+              </div>
+              <ol className="card insights-week">
+                {week.map(({ day, misses }) => (
+                  <li
+                    key={day}
+                    title={`${fullDay(day)}: ${plural(misses, "miss", "misses")}`}
+                  >
+                    <b>{misses}</b>
+                    <i style={{ height: `${(misses / mostMisses) * 90}px` }} />
+                    <span>{day}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          <section className="block" aria-label="Fresh start">
+            <div className="block__head">
+              <h2 className="block__title">Need a fresh start?</h2>
+            </div>
+            <div className="card insights-fresh">
+              <p>
+                Your current streaks begin again from today. Everything you
+                have already done stays: beads, best streaks, counts and every
+                report.
+              </p>
+              <button
+                type="button"
+                className="btn btn--secondary insights-restart-btn"
+                onClick={() => setConfirmingRestart(true)}
+                disabled={restarting}
+              >
+                {restarting ? "Starting fresh…" : "Start fresh"}
+              </button>
+            </div>
+          </section>
+        </>
+      )}
+
+      {view === "alltime" && (
+        <>
+          <p className="insights-lead">
+            Nothing here ever goes back to zero, not even after a fresh start.
+          </p>
+          {allTime && allTime.months.length > 0 && (
+            <div className="card insights-months">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Month</th>
+                    <th scope="col">Habit days</th>
+                    <th scope="col">Tasks finished</th>
+                    <th scope="col">On time or early</th>
+                    <th scope="col">Calls made</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {allTime.months.map((m) => (
+                    <tr key={m.month}>
+                      <th scope="row">{monthTitle(m.month)}</th>
+                      <td>{m.habitDays}</td>
+                      <td>{m.tasksFinished}</td>
+                      <td>
+                        {m.onTime + m.late > 0
+                          ? `${m.onTime} of ${m.onTime + m.late}`
+                          : "–"}
+                      </td>
+                      <td>{m.callsMade}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
       {/* ── Task stats ── */}
       <section className="readme-section insights-section">
@@ -336,37 +532,115 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
                   </p>
                 )}
             </div>
-            {stats.reschedules.length > 0 && (
-              <div className="insights-resched">
-                <p className="insights-subheading">Most rescheduled:</p>
-                <ul className="insights-resched__list">
-                  {stats.reschedules.slice(0, 5).map((r) => (
-                    <li
-                      key={`${r.taskName}-${r.headerName}`}
-                      className="insights-resched__row"
-                    >
-                      <span className="insights-resched__name">
-                        {r.taskName}
-                      </span>
-                      <span className="insights-resched__meta">
-                        {" "}
-                        — moved {r.total}×
-                        {r.pushedLater > 0 &&
-                          ` (${r.pushedLater}× pushed later)`}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
         ) : (
           <p className="empty-message">
-            No task history yet — completed tasks are archived by the nightly
-            job.
+            No task history yet — finished tasks are added each
+            night.
           </p>
         )}
       </section>
+
+          <div className="columns">
+            <section className="block" aria-label="Moved most often">
+              <div className="block__head">
+                <h2 className="block__title">Moved most often</h2>
+              </div>
+              <div className="card">
+                {moved.map((t) => (
+                  <div key={t.taskId} className="list-row">
+                    <span className="list-row__text">
+                      <span className="list-row__name">{t.taskName}</span>
+                      <span className="list-row__detail">
+                        Moved {plural(t.times, "time")}
+                        {t.reason ? `, mostly “${t.reason}”` : ""}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      aria-label={`Decide about ${t.taskName}`}
+                      onClick={() => onDecide(t)}
+                    >
+                      Decide
+                    </button>
+                  </div>
+                ))}
+                {moved.length === 0 && (
+                  <p className="empty-message">Nothing keeps moving.</p>
+                )}
+              </div>
+            </section>
+            {allTime && allTime.reasons.length > 0 && (
+              <section className="block" aria-label="Why things get postponed">
+                <div className="block__head">
+                  <h2 className="block__title">Why things get postponed</h2>
+                </div>
+                <ul className="card insights-reasons">
+                  {allTime.reasons.map((x) => (
+                    <li key={x.reason}>
+                      <span>{x.reason}</span>
+                      <i>
+                        <u style={{ width: `${(x.count / mostReasons) * 100}%` }} />
+                      </i>
+                      <b>{x.count}</b>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {allTime && allTime.repeating.length > 0 && (
+              <section className="block" aria-label="Repeating tasks">
+                <div className="block__head">
+                  <h2 className="block__title">Repeating tasks</h2>
+                </div>
+                <div className="card">
+                  {allTime.repeating.map((t) => (
+                    <div key={t.taskName} className="list-row">
+                      <span className="list-row__text">
+                        <span className="list-row__name">{t.taskName}</span>
+                        <span className="list-row__detail">
+                          Done {t.completed} of {plural(t.scheduled, "time")}
+                        </span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+            {allTime && allTime.calls.length > 0 && (
+              <section className="block" aria-label="Calls made">
+                <div className="block__head">
+                  <h2 className="block__title">Calls</h2>
+                </div>
+                <div className="card">
+                  {allTime.calls.map((c) => (
+                    <div key={c.callName} className="list-row">
+                      <span className="list-row__text">
+                        <span className="list-row__name">{c.callName}</span>
+                        <span className="list-row__detail">
+                          Called in {c.completed} of{" "}
+                          {plural(c.scheduled, "stretch", "stretches")}
+                        </span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        </>
+      )}
+
+      {view === "coach" && (
+        <>
+      {/* ── Journal: what got done today ── */}
+      <JournalSection
+        day={day}
+        error={dayError}
+        summarizing={summarizing}
+        onSummarize={handleSummarize}
+      />
 
       {/* ── AI report ── */}
       <section className="readme-section insights-section">
@@ -382,12 +656,12 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
               onVacation
                 ? "Paused while you're on vacation"
                 : hasArchiveData
-                  ? "Generate a fresh AI report"
+                  ? "Write a new report now"
                   : "No archive data to analyze yet"
             }
           >
             <Icon name="sparkles" size={14} />
-            {generating ? "Generating…" : "Generate now"}
+            {generating ? "Writing…" : "Write a new report"}
           </button>
         </div>
 
@@ -449,25 +723,48 @@ export function InsightsPanel({ onRestarted }: { onRestarted?: () => void }) {
           <p className="empty-message">
             {onVacation
               ? "Coach reports are paused while you're on vacation — the next one lands after you're back, with a plan for restarting."
-              : 'No AI report yet — one is generated automatically each day, or click "Generate now".'}
+              : 'No AI report yet — one is generated automatically each day, or click "Write a new report".'}
           </p>
         )}
       </section>
 
-      {/* ── Journal: what got done today ── */}
-      <JournalSection
-        day={day}
-        error={dayError}
-        summarizing={summarizing}
-        onSummarize={handleSummarize}
-      />
+          {history.length > 0 && (
+            <section className="block" aria-label="Every report, kept">
+              <div className="block__head">
+                <h2 className="block__title">Every report, kept</h2>
+              </div>
+              <div className="card">
+                {history.map((x) => (
+                  <details key={x._id} className="insights-kept">
+                    <summary>
+                      {new Date(x.generatedAt).toLocaleDateString("en-US", {
+                        weekday: "long",
+                        month: "long",
+                        day: "numeric",
+                      })}
+                    </summary>
+                    <p>{x.report.summary}</p>
+                    {x.report.suggestions.length > 0 && (
+                      <ul>
+                        {x.report.suggestions.map((line, i) => (
+                          <li key={i}>{line}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
 
       {confirmingRestart && (
         <ConfirmModal
-          message="Restart and wipe your history?"
-          note="Streaks, completion rates, the task archive and coach reports all start over from zero. Your tasks, goals, projects and journal stay as they are. This can't be undone."
+          message="Start fresh from today?"
+          note="Only your current streaks begin again. Your beads, best streaks, counts, finished work and reports all stay."
           icon="refresh"
-          confirmLabel="Restart"
+          confirmLabel="Start fresh"
           onConfirm={handleRestart}
           onCancel={() => setConfirmingRestart(false)}
         />
@@ -524,11 +821,11 @@ function JournalSection({
   return (
     <section
       className="readme-section insights-section insights-journal"
-      aria-label="Journal"
+      aria-label="Today in words"
     >
       <div className="readme-heading">
         <div className="readme-heading__title">
-          <h2 className="readme-heading__text">Journal</h2>
+          <h2 className="readme-heading__text">Today in words</h2>
           {hasTasks && (
             <span className="readme-heading__count">{day.taskCount}</span>
           )}
@@ -566,7 +863,7 @@ function JournalSection({
       {error && (
         <div className="alert alert--danger insights-journal__error" role="alert">
           <Icon name="alert" />
-          <span>Journal error: {error}</span>
+          <span>Today in words: {error}</span>
         </div>
       )}
 

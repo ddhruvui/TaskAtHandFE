@@ -51,7 +51,7 @@ export interface TaskCardProps {
    * replaced the old "Step towards …" note).
    */
   origin?: TaskOrigin;
-  onToggleDone: (id: string) => void | Promise<void>;
+  onToggleDone: (id: string) => void | Promise<unknown>;
   onEdit: (id: string, payload: EditPayload) => void;
   onDelete: (id: string) => void;
   /**

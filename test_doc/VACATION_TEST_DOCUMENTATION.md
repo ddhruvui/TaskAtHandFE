@@ -20,7 +20,7 @@ These tests verify that users can open the Vacation view, book and correct vacat
 
 ## Test Categories
 
-### 1. Empty state and navigation (3 tests)
+### 1. Empty state and navigation (1 test)
 
 These tests verify the Vacation view toggle, its empty state, and its exclusivity with the other panels.
 
@@ -29,18 +29,6 @@ These tests verify the Vacation view toggle, its empty state, and its exclusivit
 - **Description**: Checks that with nothing booked, a helpful message explains what a vacation does
 - **Steps**: Open the Vacation view with an empty database
 - **Expected Output**: The text "No vacations yet — add one!" is displayed
-
-#### Test: "the toggle is exclusive with the other panels"
-
-- **Description**: Verifies the Vacation panel closes when another panel opens
-- **Steps**: Open the Vacation view, then click the Insights toggle
-- **Expected Output**: The Vacation panel is no longer visible
-
-#### Test: "toggling off returns to the todo list"
-
-- **Description**: Verifies clicking the active toggle returns to the task views
-- **Steps**: Open the Vacation view, then click the Vacation toggle again
-- **Expected Output**: The panel is hidden and the "Add header" button is visible again
 
 ### 2. Booking a vacation (5 tests)
 
@@ -189,9 +177,9 @@ These tests verify the banner that exists because booking time off and forgettin
 
 ## Summary
 
-These 22 tests comprehensively verify that:
+These 20 tests comprehensively verify that:
 
-1. ✅ The Vacation view toggles on and off, is exclusive with the other panels, and shows a helpful empty state
+1. ✅ Vacations, on the Time away page, show a helpful empty state
 2. ✅ Vacations are booked with **both dates inclusive** — a one-day trip is 1 day, and a 10th → 14th trip is 5 days
 3. ✅ Overlapping ranges are rejected by the backend and the error is surfaced, not swallowed
 4. ✅ Vacations are listed oldest first and can be corrected or deleted afterwards, with the deletion warning explaining what is lost

@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import type { EventTemplate } from "../../types";
 import * as eventsApi from "../../api/events";
-import * as headersApi from "../../api/headers";
-import * as tasksApi from "../../api/tasks";
 import { EventModal } from "../EventModal";
 import { ScheduleEventModal } from "../ScheduleEventModal";
 import { AddEventTaskModal } from "../AddEventTaskModal";
@@ -29,6 +27,7 @@ function keyedTasks(tasks: readonly string[]) {
   });
 }
 import { formatDateKey } from "../../utils/ecd";
+import { addListToTodo } from "../../utils/lists";
 import "./EventsPanel.css";
 
 interface EventsPanelProps {
@@ -271,21 +270,7 @@ export default function EventsPanel({
     if (!scheduleState) return;
     const { event } = scheduleState;
     try {
-      const eventKey = event.name.trim().toLowerCase();
-      const existing = (await headersApi.getAll()).find(
-        (h) => h.name.trim().toLowerCase() === eventKey,
-      );
-      const header =
-        existing ?? (await headersApi.create({ name: event.name }));
-      // Create sequentially so tasks keep the event's order
-      for (const taskName of draft.tasks) {
-        await tasksApi.create({
-          name: taskName,
-          headerId: header._id,
-          notes: "",
-          ecd: { type: "date", value: draft.date },
-        });
-      }
+      await addListToTodo(event.name, draft.tasks, draft.date);
       setScheduleState(null);
       clearSelected(event._id);
       setError(null);

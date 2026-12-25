@@ -17,12 +17,13 @@ import {
   createTask,
   getRescheduleEvents,
   getTasks,
+  openView,
   waitForPageLoad,
   dateKey,
 } from "./helpers";
 
 async function openVacationView(page: Page) {
-  await page.locator(".vacation-toggle-btn").click();
+  await openView(page, "away");
   await expect(page.locator(".vacation-panel")).toBeVisible();
   await expect(page.getByText("Loading vacations…")).not.toBeVisible();
 }
@@ -52,20 +53,6 @@ test.describe("Vacation view", () => {
       await expect(page.getByText("No vacations yet — add one!")).toBeVisible();
     });
 
-    test("the toggle is exclusive with the other panels", async ({ page }) => {
-      await openVacationView(page);
-      await page.locator(".insights-toggle-btn").click();
-      await expect(page.locator(".vacation-panel")).not.toBeVisible();
-    });
-
-    test("toggling off returns to the todo list", async ({ page }) => {
-      await openVacationView(page);
-      await page.locator(".vacation-toggle-btn").click();
-      await expect(page.locator(".vacation-panel")).not.toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "Add header" }),
-      ).toBeVisible();
-    });
   });
 
   test.describe("Booking a vacation", () => {
@@ -105,6 +92,25 @@ test.describe("Vacation view", () => {
       expect(stored[0].startDate).toBe(stored[0].endDate);
     });
 
+    test("the last day follows the first, and can't come before it", async ({
+      page,
+    }) => {
+      await openVacationView(page);
+      await page.getByRole("button", { name: "Add vacation" }).click();
+      const calendars = page.getByRole("dialog").locator(".ecd-calendar");
+      const month = (i: number) =>
+        calendars.nth(i).locator(".ecd-calendar__month-label");
+      const day = (i: number, n: string) =>
+        calendars.nth(i).getByRole("button", { name: n, exact: true });
+
+      await calendars.nth(0).getByRole("button", { name: "Next month" }).click();
+      await day(0, "15").click();
+      await expect(month(1)).toHaveText((await month(0).textContent())!);
+      await expect(day(1, "14")).toBeDisabled();
+      await day(1, "20").click();
+      await expect(page.getByText("6 days off")).toBeVisible();
+    });
+
     test("surfaces the backend's overlap rejection", async ({ page }) => {
       // The modal defaults to today → today, so a range already covering today
       // always collides — no dependence on which day the suite runs.
@@ -113,7 +119,10 @@ test.describe("Vacation view", () => {
       await page.getByRole("button", { name: "Add vacation" }).click();
       await page.getByRole("button", { name: "Book" }).click();
 
-      await expect(page.getByText(/overlaps an existing one/)).toBeVisible();
+      // Said inside the dialog, which covers the page's own message
+      await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+        "overlaps an existing one",
+      );
       expect(await getVacations()).toHaveLength(1);
     });
 
@@ -296,7 +305,7 @@ test.describe("Vacation view", () => {
       );
 
       // Still visible from a panel, not just the todo list.
-      await page.locator(".insights-toggle-btn").click();
+      await openView(page, "patterns");
       await expect(page.locator(".app-vacation-banner")).toBeVisible();
     });
 
@@ -330,7 +339,7 @@ test.describe("Vacation view", () => {
       // The panel reports its fresh status up: the sidebar dot lights at once…
       await expect(page.locator(".app-nav__live--vacation")).toBeVisible();
       // …and the app banner shows as soon as the Vacation view is left.
-      await page.locator(".vacation-toggle-btn").click();
+      await openView(page, "todo");
       await expect(page.locator(".app-vacation-banner")).toBeVisible();
     });
 
@@ -348,7 +357,7 @@ test.describe("Vacation view", () => {
       await expect(rows(page)).toHaveCount(0);
 
       await expect(page.locator(".app-nav__live--vacation")).not.toBeVisible();
-      await page.locator(".vacation-toggle-btn").click();
+      await openView(page, "todo");
       await expect(page.locator(".app-vacation-banner")).not.toBeVisible();
     });
 

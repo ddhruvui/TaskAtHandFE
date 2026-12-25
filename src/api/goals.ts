@@ -18,7 +18,7 @@
  */
 
 import { apiFetch } from "./client";
-import type { Goal, GoalStep } from "../types";
+import type { CheckinAnswer, Goal, GoalStep } from "../types";
 
 export type { Goal, GoalStep };
 
@@ -33,6 +33,7 @@ export interface UpdateGoalBody {
   name?: string; // Optional, non-empty string
   steps?: GoalStep[]; // Optional; replaces the whole list (empty array clears)
   priority?: number; // Optional new position 0..n-1; other goals shift to stay contiguous
+  checkin?: { month: string; answer: CheckinAnswer }; // Replaces that month's answer
 }
 
 export interface DeleteGoalResponse {

@@ -1,0 +1,17 @@
+.journal-evening {
+  display: grid;
+  gap: 18px;
+  padding: 18px;
+}
+
+.journal-evening .block__title {
+  margin-bottom: 8px;
+}
+
+.journal-evening__plan {
+  color: var(--text-muted);
+}
+
+.journal-evening__plan strong {
+  color: var(--text);
+}

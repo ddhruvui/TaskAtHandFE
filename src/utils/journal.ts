@@ -142,3 +142,51 @@ export function shiftIndent(levels: number[], i: number, delta: 1 | -1): number 
   const ceiling = i === 0 ? 0 : Math.min(MAX_INDENT, levels[i - 1] + 1);
   return Math.max(0, Math.min(levels[i] + delta, ceiling));
 }
+
+/* ── A detail beside a habit ─────────────────────────────────────────── */
+
+const plainText = (line: string) =>
+  splitIndent(line)
+    .text.replace(/\*\*|__|~~/g, "")
+    .trim();
+
+/**
+ * What is written beside a habit on its Journal line ("Dhun - 785" → "785"),
+ * "" when the line is the bare name, null when the line is another habit's.
+ * The backend reads the same shape (`utils/journalHabits.js`).
+ */
+export function habitDetail(line: string, habitName: string): string | null {
+  const text = plainText(line);
+  const name = habitName.trim();
+  if (text.toLowerCase() === name.toLowerCase()) return "";
+  if (!text.toLowerCase().startsWith(name.toLowerCase())) return null;
+  const rest = /^\s*[-–—:]\s*(.*)$/.exec(text.slice(name.length));
+  return rest ? rest[1].trim() : null;
+}
+
+/** The detail beside a habit anywhere in a day's lines; "" when there is none. */
+export function detailFor(lines: string[], habitName: string): string {
+  for (const line of lines) {
+    const detail = habitDetail(line, habitName);
+    if (detail) return detail;
+  }
+  return "";
+}
+
+/**
+ * A day's habit lines with `detail` beside the habit: its line is rewritten,
+ * or added when the day has none. An empty detail leaves the bare name.
+ */
+export function withHabitDetail(
+  lines: string[],
+  habitName: string,
+  detail: string,
+): string[] {
+  const text = detail.trim()
+    ? `${habitName.trim()} - ${detail.trim()}`
+    : habitName.trim();
+  const at = lines.findIndex((l) => habitDetail(l, habitName) !== null);
+  if (at < 0) return [...lines, text];
+  const { level } = splitIndent(lines[at]);
+  return lines.map((l, i) => (i === at ? joinIndent(level, text) : l));
+}

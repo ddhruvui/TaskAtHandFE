@@ -5,10 +5,19 @@
  */
 
 import { apiFetch } from "./client";
-import type { DaySummaryView, Insight, InsightStats } from "../types";
+import type {
+  AllTime,
+  DaySummaryView, Insight,
+  InsightStats,
+} from "../types";
 
 export async function getStats(days = 28): Promise<InsightStats> {
   return apiFetch<InsightStats>(`/insights/stats?days=${days}`);
+}
+
+/** Everything ever done, month by month. */
+export async function getAllTime(): Promise<AllTime> {
+  return apiFetch<AllTime>("/insights/alltime");
 }
 
 export async function getLatest(): Promise<Insight> {
@@ -43,4 +52,9 @@ export async function generateJournal(
     method: "POST",
     body: JSON.stringify({ date, tz: timeZone }),
   });
+}
+
+/** GET /insights/history — every kept coach report, newest first */
+export async function getHistory(limit = 60): Promise<Insight[]> {
+  return apiFetch<Insight[]>(`/insights/history?limit=${limit}`);
 }

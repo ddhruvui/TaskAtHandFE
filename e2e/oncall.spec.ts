@@ -18,6 +18,7 @@ import {
   createHeader,
   createTask,
   getTasks,
+  openView,
   waitForPageLoad,
   dateKey,
 } from "./helpers";
@@ -25,7 +26,7 @@ import { formatMoment, formatSpan } from "../src/utils/oncall";
 import { formatDateKey } from "../src/utils/ecd";
 
 async function openOnCallView(page: Page) {
-  await page.locator(".oncall-toggle-btn").click();
+  await openView(page, "away");
   await expect(page.locator(".oncall-panel")).toBeVisible();
   await expect(page.getByText("Loading on-call shifts…")).not.toBeVisible();
 }
@@ -68,13 +69,6 @@ test.describe("On-call view", () => {
     await expect(
       page.getByText("No upcoming on-call shifts — add one!"),
     ).toBeVisible();
-  });
-
-  test("the toggle is exclusive with the other panels", async ({ page }) => {
-    await openOnCallView(page);
-    await page.locator(".vacation-toggle-btn").click();
-    await expect(page.locator(".oncall-panel")).not.toBeVisible();
-    await expect(page.locator(".vacation-panel")).toBeVisible();
   });
 
   test("quick add creates a primary shift by default", async ({ page }) => {
@@ -374,6 +368,10 @@ test.describe("On-call view", () => {
       .fill(`${shorthand(day)} 20-23`);
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByText(/Action failed: Shift overlaps/)).toBeVisible();
+    // Said inside the dialog too, which covers the page
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+      "Shift overlaps",
+    );
   });
 
   test("edits a shift's type", async ({ page }) => {

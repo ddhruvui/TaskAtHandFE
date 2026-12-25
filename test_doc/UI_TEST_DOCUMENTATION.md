@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the end-to-end (E2E) tests for the **app shell and shared design-system behaviour** introduced by the UI revamp: the grouped sidebar navigation and page headers, the colour-theme switch, due-date flags and hover-revealed actions on task rows, the shared `Modal` dialog behaviour, the dismissible action error, the By Date section labels and header tags, and the phone layout. Feature flows (creating tasks, goals, projects…) are covered by their own specs; this file covers what the redesign added around them.
+This document describes the end-to-end (E2E) tests for the **app shell and shared design-system behaviour** introduced by the UI revamp: the sidebar navigation and page headers, the colour-theme switch, due-date flags and hover-revealed actions on task rows, the shared `Modal` dialog behaviour, the dismissible action error, the By Date section labels and header tags, and the phone layout. Feature flows (creating tasks, goals, projects…) are covered by their own specs; this file covers what the redesign added around them.
 
 ## Test File Location
 
@@ -18,13 +18,13 @@ Some tests depend on the real system date (`dateKey(offset)`), so they can be da
 
 ## Test Categories
 
-### 1. UI - App shell (7 tests)
+### 1. UI - App shell (5 tests)
 
 #### Test: "should show the brand and every view in the sidebar, in order"
 
-- **Description**: The sidebar carries the `h1` brand and one nav item per view, grouped under labelled sections
-- **Steps**: Load the app; read the `.app-nav__label` and `.app-nav__group-label` texts inside the "Views" navigation
-- **Expected Output**: Labels are Today, Tasks, By date, Journal, Insights, Projects, Goals, Events, Life events, Calls, Affirmations, Vacation, On-call; group labels are Plan, Life, Time off
+- **Description**: The sidebar carries the `h1` brand and one item per page
+- **Steps**: Load the app; read the `.app-nav__label` texts
+- **Expected Output**: Today, Tasks, Goals, Insights, Journal, People, Time away, Reminders
 
 #### Test: "should open on Today, marked current and titled"
 
@@ -38,29 +38,17 @@ Some tests depend on the real system date (`dateKey(offset)`), so they can be da
 - **Steps**: Load the app (`waitForPageLoad` opens Tasks)
 - **Expected Output**: `.tasks-nav-btn` has `aria-current="page"`; the page header title reads "Tasks"
 
-#### Test: "should retitle the page for a panel and return to Tasks on a second click"
+#### Test: "should give every feature a place that opens"
 
-- **Description**: Panel nav items keep the toggle contract — clicking the open panel's item returns to the todo
-- **Steps**: Click `.goals-toggle-btn` twice
-- **Expected Output**: After the first click the title is "Goals", the item has `app-nav__item--current`, Tasks loses `aria-current`; after the second the title is "Tasks" and Goals is no longer current
+- **Description**: No feature is lost between pages and tabs
+- **Steps**: Open every view with `openView`
+- **Expected Output**: Each shows its own content; People holds dates and calls, Time away on-call and vacations; exactly one sidebar item is current
 
-#### Test: "should go back to the task list from a panel via Tasks"
-
-- **Description**: The explicit Tasks item closes any open panel
-- **Steps**: Open Calls, click `.tasks-nav-btn`
-- **Expected Output**: `.calls-panel` hidden, title "Tasks", Calls `aria-pressed="false"`
-
-#### Test: "should open the todo grouped by date when By date is clicked from a panel"
-
-- **Description**: From a panel, By date navigates (rather than silently toggling a hidden filter)
-- **Steps**: Open Goals, click `.bydate-toggle-btn`
-- **Expected Output**: `.goals-panel` hidden, title "By date", By date `aria-pressed="true"` and marked current
-
-#### Test: "should count open and due tasks in the sidebar"
+#### Test: "should count open tasks in the sidebar and due ones on the page"
 
 - **Description**: Sidebar badges summarise the todo
 - **Steps**: Seed tasks due today, two days ago, in three days, and one done task; reload
-- **Expected Output**: Tasks badge "3" (open), By date badge "2" (due today or late); page description contains "3 open · 2 due"
+- **Expected Output**: Tasks badge "3" (open); page description contains "3 open · 2 due"
 
 ### 2. UI - Theme (1 test)
 
@@ -147,7 +135,7 @@ Some tests depend on the real system date (`dateKey(offset)`), so they can be da
 #### Test: "should label the sections and tag each task with its header"
 
 - **Description**: By Date names its present/past/future sections and shows where each task lives
-- **Steps**: Seed tasks today and yesterday under "Work" and in two days under "Home"; open By date
+- **Steps**: Seed tasks today and yesterday under "Work" and in two days under "Home"; choose View by → Date
 - **Expected Output**: `.bydate-section-label` texts are Today, Overdue, Upcoming; the header tags read "Work" and "Home"
 
 #### Test: "should not tag tasks with their header in the normal list"
@@ -158,11 +146,11 @@ Some tests depend on the real system date (`dateKey(offset)`), so they can be da
 
 ### 7. UI - Phone layout (2 tests)
 
-#### Test: "should turn the sidebar into a scrolling top bar without page overflow"
+#### Test: "should keep five pages in a bottom bar and the rest under More"
 
-- **Description**: At 390px the sidebar becomes a top bar with a sideways-scrolling nav
-- **Steps**: Load at 390×844; inspect the nav; click the last (off-screen) item
-- **Expected Output**: Brand visible; `.app-nav` is `flex-direction: row`; group labels hidden; no horizontal page overflow; clicking On-call opens it (title "On-call")
+- **Description**: On a phone the main pages sit under the thumb
+- **Steps**: At 390×844, open More, then People; then open every view
+- **Expected Output**: The bar ends at the bottom edge; People, Time away and Reminders are under More; no view overflows sideways
 
 #### Test: "should open dialogs as a bottom sheet"
 
@@ -186,4 +174,4 @@ Some tests depend on the real system date (`dateKey(offset)`), so they can be da
 
 ## Summary
 
-23 tests total: 7 app-shell tests (sidebar order and groups, opens on Today, Tasks marked current, panel retitling and toggle-back, Tasks navigation, By date from a panel, sidebar counts), 1 theme test, 5 task-row tests (overdue/today flags, done drops the flag, hover-revealed actions, exact heading text with count, empty-row add), 5 dialog tests (named dialog, Escape from anywhere, focus return, drag-safe overlay, Cancel focus on delete), 1 action-error test, 2 By Date tests (section labels and header tags, no tags in the list) and 2 phone-layout tests (scrolling top bar, bottom-sheet dialogs).
+21 tests total: 5 app-shell tests (sidebar order, every feature has a place that opens, opens on Today, Tasks marked current, sidebar and page counts), 1 theme test, 5 task-row tests (overdue/today flags, done drops the flag, hover-revealed actions, exact heading text with count, empty-row add), 5 dialog tests (named dialog, Escape from anywhere, focus return, drag-safe overlay, Cancel focus on delete), 1 action-error test, 2 By Date tests (section labels and header tags, no tags in the list) and 2 phone-layout tests (bottom bar with More, bottom-sheet dialogs).

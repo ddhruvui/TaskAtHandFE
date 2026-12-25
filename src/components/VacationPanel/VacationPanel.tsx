@@ -1,7 +1,15 @@
 import { useState, useEffect, useCallback } from "react";
-import type { Vacation, VacationStatus, VacationTask } from "../../types";
+import type {
+  EventTemplate,
+  Vacation,
+  VacationStatus,
+  VacationTask,
+} from "../../types";
 import * as vacationsApi from "../../api/vacations";
+import * as eventsApi from "../../api/events";
 import * as tasksApi from "../../api/tasks";
+import { addListToTodo } from "../../utils/lists";
+import { plural } from "../../utils/sunrise";
 import { VacationModal } from "../VacationModal";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
@@ -46,6 +54,12 @@ function lengthOf(vacation: Pick<Vacation, "startDate" | "endDate">): number {
   );
 }
 
+function dayBefore(day: string): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) - 86400000)
+    .toISOString()
+    .slice(0, 10);
+}
+
 /** The day after a vacation ends — the sensible default when re-dating out of it. */
 function dayAfter(day: string): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + 86400000)
@@ -88,6 +102,7 @@ export default function VacationPanel({
   const [modalState, setModalState] = useState<{
     mode: "add" | "edit";
     vacation?: Vacation;
+    error?: string;
   } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Vacation | null>(null);
 
@@ -100,6 +115,14 @@ export default function VacationPanel({
     task: VacationTask;
     date: string;
   } | null>(null);
+
+  /** The reusable lists, for packing, and the trip being packed for */
+  const [lists, setLists] = useState<EventTemplate[]>([]);
+  const [packing, setPacking] = useState<{
+    vacation: Vacation;
+    picked: string[];
+  } | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     const [all, current] = await Promise.all([
@@ -127,6 +150,9 @@ export default function VacationPanel({
     );
   }, []);
 
+  const today = status?.today ?? "";
+  const activeId = status?.active?._id ?? null;
+
   /* ── Vacation CRUD (no optimistic updates: mutate via API, then refetch) ── */
 
   const handleSave = async (draft: {
@@ -145,7 +171,10 @@ export default function VacationPanel({
       setModalState(null);
       setError(null);
     } catch (err) {
-      setError((err as Error).message);
+      const { message } = err as Error;
+      setError(message);
+      // The dialog stays open; show the failure inside it too
+      setModalState((s) => s && { ...s, error: message });
     }
   };
 
@@ -160,6 +189,69 @@ export default function VacationPanel({
     } catch (err) {
       setError((err as Error).message);
     }
+  };
+
+  /** Run one change to a trip, then show everything as it now is. */
+  const change = async (work: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await work();
+      await load();
+      if (openTasksFor) setTasks(await vacationsApi.getTasks(openTasksFor));
+      setError(null);
+      await onTasksChanged();
+      return true;
+    } catch (err) {
+      setError((err as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Everything dated inside the trip goes to the first day back. */
+  const handleMoveAllAfter = (vacation: Vacation) =>
+    change(async () => {
+      const inside = await vacationsApi.getTasks(vacation._id);
+      for (const task of inside) {
+        await tasksApi.update(task._id, {
+          ecd: { type: "date", value: dayAfter(vacation.endDate) },
+          vacationMove: true,
+        });
+      }
+    });
+
+  const openPacking = async (vacation: Vacation) => {
+    try {
+      const all = await eventsApi.getAll();
+      setLists(all);
+      setPacking({
+        vacation,
+        picked: (vacation.packLists ?? []).filter((id) =>
+          all.some((l) => l._id === id),
+        ),
+      });
+      setError(null);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  /** The chosen lists become tasks for the day before the trip. */
+  const handlePack = async () => {
+    if (!packing) return;
+    const { vacation, picked } = packing;
+    const eve = dayBefore(vacation.startDate);
+    const packed = await change(async () => {
+      for (const list of lists.filter((l) => picked.includes(l._id))) {
+        await addListToTodo(list.name, list.tasks, eve < today ? today : eve);
+      }
+      await vacationsApi.update(vacation._id, {
+        packLists: picked,
+        packed: true,
+      });
+    });
+    if (packed) setPacking(null);
   };
 
   /* ── The re-date list ── */
@@ -209,8 +301,6 @@ export default function VacationPanel({
     );
   }
 
-  const today = status?.today ?? "";
-  const activeId = status?.active?._id ?? null;
 
   return (
     <div className="vacation-panel">
@@ -380,8 +470,71 @@ export default function VacationPanel({
                   </div>
                 </div>
 
+                {!isPast && (
+                  <div className="vacation-panel__plan">
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      disabled={busy}
+                      onClick={() => void openPacking(vacation)}
+                    >
+                      {vacation.packedAt ? "Pack another list" : "Add packing list"}
+                    </button>
+                    {/* Going early or coming home early: both correct the
+                        booked dates, so nothing else has to know */}
+                    {isActive
+                      ? vacation.startDate < today && (
+                          <button
+                            type="button"
+                            className="btn btn--secondary btn--sm"
+                            disabled={busy}
+                            onClick={() =>
+                              void change(() =>
+                                vacationsApi.update(vacation._id, {
+                                  endDate: dayBefore(today),
+                                }),
+                              )
+                            }
+                          >
+                            I'm back
+                          </button>
+                        )
+                      : !activeId && (
+                          <button
+                            type="button"
+                            className="btn btn--ghost btn--sm"
+                            disabled={busy}
+                            onClick={() =>
+                              void change(() =>
+                                vacationsApi.update(vacation._id, {
+                                  startDate: today,
+                                }),
+                              )
+                            }
+                          >
+                            Leave now
+                          </button>
+                        )}
+                    {vacation.packedAt && (
+                      <span className="vacation-panel__packed">
+                        Packing is in Tasks
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 {isOpen && (
                   <div className="vacation-panel__tasks">
+                    {!tasksLoading && tasks.length > 1 && (
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        disabled={busy}
+                        onClick={() => void handleMoveAllAfter(vacation)}
+                      >
+                        Move all {tasks.length} to {formatDay(dayAfter(vacation.endDate))}
+                      </button>
+                    )}
                     {tasksLoading ? (
                       <p className="vacation-panel__tasks-empty">Loading…</p>
                     ) : tasks.length === 0 ? (
@@ -439,6 +592,58 @@ export default function VacationPanel({
         </ul>
       )}
 
+      {packing && (
+        <Modal onClose={() => setPacking(null)} labelledBy="packing-title">
+          <div>
+            <h3 id="packing-title" className="ui-modal__title">
+              What do you need to pack?
+            </h3>
+            <p className="ui-modal__description">
+              {lists.length > 0
+                ? "Pick from your lists. Everything on them becomes a task for the day before you leave."
+                : "Make a list in Tasks, under Lists, and it can be packed from here."}
+            </p>
+          </div>
+          <div className="choices">
+            {lists.map((list) => (
+              <button
+                key={list._id}
+                type="button"
+                className="choice"
+                aria-pressed={packing.picked.includes(list._id)}
+                onClick={() =>
+                  setPacking({
+                    ...packing,
+                    picked: packing.picked.includes(list._id)
+                      ? packing.picked.filter((id) => id !== list._id)
+                      : [...packing.picked, list._id],
+                  })
+                }
+              >
+                {list.name}, {plural(list.tasks.length, "item")}
+              </button>
+            ))}
+          </div>
+          <div className="ui-modal__actions">
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setPacking(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={busy || packing.picked.length === 0}
+              onClick={() => void handlePack()}
+            >
+              Add to Tasks
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {/* ── Re-date dialog ── */}
       {redating && (
         <Modal
@@ -487,6 +692,7 @@ export default function VacationPanel({
           vacation={
             modalState.mode === "edit" ? modalState.vacation : undefined
           }
+          error={modalState.error}
           onConfirm={handleSave}
           onCancel={() => setModalState(null)}
         />

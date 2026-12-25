@@ -8,6 +8,8 @@ import { Modal } from "../Modal";
 interface AddStepModalProps {
   goalName: string;
   busy?: boolean;
+  /** A failed save, shown here because the dialog stays open over the page. */
+  error?: string;
   onConfirm: (name: string) => void;
   onCancel: () => void;
 }
@@ -15,6 +17,7 @@ interface AddStepModalProps {
 export default function AddStepModal({
   goalName,
   busy = false,
+  error,
   onConfirm,
   onCancel,
 }: AddStepModalProps) {
@@ -65,6 +68,12 @@ export default function AddStepModal({
       <p className="add-modal__ecd-hint">
         Added to the backlog. Start it later to make it a daily habit.
       </p>
+
+      {error && (
+        <p className="ui-modal__error" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="ui-modal__actions add-modal__actions">
         <button

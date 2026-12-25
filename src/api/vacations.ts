@@ -33,12 +33,15 @@ export interface CreateVacationBody {
   startDate: string; // Required, "YYYY-MM-DD", inclusive
   endDate: string; // Required, "YYYY-MM-DD", inclusive, >= startDate
   note?: string; // Optional free text
+  packLists?: string[]; // Optional event ids to pack from
 }
 
 export interface UpdateVacationBody {
   startDate?: string;
   endDate?: string;
   note?: string;
+  packLists?: string[];
+  packed?: boolean; // true once the lists are in the todo
 }
 
 export interface DeleteVacationResponse {

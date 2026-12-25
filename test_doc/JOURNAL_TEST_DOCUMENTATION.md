@@ -18,17 +18,9 @@ Each test starts with `cleanDatabase()` and `cleanJournal()` (every header and s
 
 ## Test Categories
 
-### 1. Journal - Page (3 tests)
+### 1. Journal - Page (2 tests)
 
 These tests verify the nav item and what a page shows.
-
-#### Test: "should toggle the journal nav item"
-
-- **Description**: Verifies the Journal nav item opens and closes the view
-- **Steps**: Click the Journal nav item, then click it again
-- **Expected Output**:
-  - After the first click `aria-pressed` is "true", the item gets `journal-toggle-btn--active` and the page title reads "Journal"
-  - After the second click `aria-pressed` is "false" and the panel is gone
 
 #### Test: "should open on today's blank page with the date top right"
 
@@ -186,7 +178,7 @@ These tests verify turning between days, the calendar and persistence.
 - **Steps**: Type "Pay bill" in the first Achieved Today line; wait for the save; reload and reopen the Journal
 - **Expected Output**: The line still reads "Pay bill"
 
-### 6. Journal - Done tasks (3 tests)
+### 6. Journal - Done tasks (4 tests)
 
 These tests verify what ticking tasks in the Tasks view writes in the journal, and that lines the server adds show up.
 
@@ -202,14 +194,28 @@ These tests verify what ticking tasks in the Tasks view writes in the journal, a
 - **Steps**: Seed today's page with achieved `["Groceries"]`; seed a task dated today ("Call the bank") and a daily habit ("Dhun - 100ct"); tick both done in the Tasks view; open the Journal
 - **Expected Output**: The stored page has habits `["Dhun - 100ct"]` and achieved `["Groceries"]`; Achieved Today shows one line
 
+#### Test: "should show a habit ticked from the Next bar on the open page"
+
+- **Description**: A tick made while the Journal is open shows on the page and is not saved over by later typing
+- **Steps**: Seed a daily habit; open the Journal; click Done in the Next bar; type "Groceries" under Achieved Today
+- **Expected Output**: The habit appears in Habits without leaving the page; the stored page holds both lines
+
 #### Test: "should show lines the server added when coming back to an open page"
 
 - **Description**: A page left open is re-read when the window regains focus, so the overnight summary shows and is not saved over
 - **Steps**: Seed achieved `["Groceries"]` and open the Journal; add a heading and a nested line through the API; fire the window's `focus` event; type at the end of line 1
 - **Expected Output**: The new lines appear; the stored page keeps them together with the edited first line
 
+### 7. Journal - End of the day (1 test)
+
+#### Test: "should keep what worked, and start tomorrow with the task picked"
+
+- **Description**: The evening part: one line on what worked, and tomorrow's first task with a time
+- **Steps**: Seed a task due tomorrow; open the Journal; fill "What made today work?"; pick the task, then a time under "When will you do it?"
+- **Expected Output**: Both are saved on the day's page (`worked`, `tomorrow`) and the plan is read back in a status line
+
 ---
 
 ## Summary
 
-Total: **26 tests** — Page (3), Writing (6), Nesting (5), Formatting (3), Pages (6), Done tasks (3).
+Total: **27 tests** — Page (2), Writing (6), Nesting (5), Formatting (3), Pages (6), Done tasks (4), End of the day (1).

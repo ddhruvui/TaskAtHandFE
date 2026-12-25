@@ -7,6 +7,7 @@ import {
   cleanDatabase,
   cleanEvents,
   createEvent,
+  openView,
   waitForPageLoad,
   getHeaders,
   getTaskNamesInHeader,
@@ -18,7 +19,7 @@ import {
 import { formatDateKey } from "../src/utils/ecd";
 
 async function openEventsView(page: Page) {
-  await page.locator(".events-toggle-btn").click();
+  await openView(page, "lists");
   await expect(page.locator(".events-panel")).toBeVisible();
   await expect(page.getByText("Loading events…")).not.toBeVisible();
 }
@@ -50,18 +51,6 @@ test.describe("Events - Panel", () => {
     await expect(page.getByText("No events yet — add one!")).toBeVisible();
   });
 
-  test("should toggle events button pressed state", async ({ page }) => {
-    const btn = page.locator(".events-toggle-btn");
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "true");
-    await expect(btn).toHaveClass(/events-toggle-btn--active/);
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".events-panel")).not.toBeVisible();
-  });
 });
 
 test.describe("Events - Create", () => {
@@ -287,7 +276,7 @@ test.describe("Events - Add to todo", () => {
     ).toBeVisible();
 
     // Switch back to the todo view and verify the tasks landed
-    await page.locator(".events-toggle-btn").click();
+    await openView(page, "todo");
     const names = await getTaskNamesInHeader(page, "Burger Night");
     expect(names).toEqual([withDate("Procure onion"), withDate("Procure bun")]);
   });
@@ -321,7 +310,7 @@ test.describe("Events - Add to todo", () => {
       page.getByRole("button", { name: "Add Burger Night to todo" }),
     ).toBeDisabled();
 
-    await page.locator(".events-toggle-btn").click();
+    await openView(page, "todo");
     const section = page.locator(".readme-section", {
       hasText: "Burger Night",
     });
@@ -435,7 +424,7 @@ test.describe("Events - Add to todo", () => {
     );
     expect(eventHeaders).toHaveLength(1);
 
-    await page.locator(".events-toggle-btn").click();
+    await openView(page, "todo");
     const section = page.locator(".readme-section", {
       hasText: "Burger Night",
     });
@@ -841,10 +830,7 @@ test.describe("Events - Date shortcuts and notice", () => {
     await page.getByRole("button", { name: "View in todo" }).click();
 
     await expect(page.locator(".events-panel")).not.toBeVisible();
-    await expect(page.locator(".events-toggle-btn")).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    await expect(page.locator(".app-view--todo")).toBeVisible();
     const section = page.locator(".readme-section", {
       hasText: "Burger Night",
     });

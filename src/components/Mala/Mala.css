@@ -1,0 +1,40 @@
+.mala {
+  display: grid;
+  grid-template-columns: repeat(27, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 520px;
+}
+
+.mala__bead {
+  aspect-ratio: 1;
+  border: 1.5px solid color-mix(in srgb, var(--streak-unlit), transparent 40%);
+  border-radius: 50%;
+}
+
+.mala__bead--lit {
+  border-color: var(--sun);
+  background: var(--sun);
+}
+
+.mala__bead--today {
+  border-color: var(--gold);
+  background: var(--gold);
+  animation: sky-pop 0.6s;
+}
+
+.mala__bead--next {
+  border-color: var(--sun);
+  animation: mala-pulse 2s infinite;
+}
+
+@keyframes mala-pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--sun) 25%, transparent);
+  }
+}
+
+@media (max-width: 640px) {
+  .mala {
+    gap: 3px;
+  }
+}

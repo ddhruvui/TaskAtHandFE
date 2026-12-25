@@ -12,7 +12,6 @@ const RESTART = {
   _id: "r1",
   date: "2026-12-11",
   restartedAt: "2026-12-11T14:02:31.512Z",
-  cleared: { taskArchive: 412, archiveSummary: 3, insights: 40, insightStats: 1 },
 };
 
 describe("restartApi", () => {

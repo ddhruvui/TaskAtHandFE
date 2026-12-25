@@ -46,6 +46,7 @@ export interface UpdateProjectBody {
   name?: string; // Optional, non-empty string
   tasks?: CreateProjectTaskBody[]; // Optional; replaces the whole list (empty array clears)
   priority?: number; // Optional, manual reorder across projects; 0-based
+  finished?: boolean; // Put on (true) or take off (false) the shelf in Goals
 }
 
 export interface DeleteProjectResponse {

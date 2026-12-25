@@ -93,6 +93,14 @@
   background: var(--surface-hover);
 }
 
+.ecd-calendar__day:disabled,
+.ecd-calendar__day:disabled:hover {
+  background: transparent;
+  color: var(--text-subtle);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .ecd-calendar__day--today {
   color: var(--accent-text);
   font-weight: 700;

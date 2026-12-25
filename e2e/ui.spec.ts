@@ -14,8 +14,11 @@ import {
   dateKey,
   withDate,
   getTask,
+  openView,
+  todayTitle,
   toggleTaskDone,
   waitForPageLoad,
+  viewTasksBy,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -32,27 +35,45 @@ test.describe("UI - App shell", () => {
     page,
   }) => {
     await expect(page.locator("h1", { hasText: "Task At Hand" })).toBeVisible();
-    const nav = page.getByRole("navigation", { name: "Views" });
-    await expect(nav.locator(".app-nav__label")).toHaveText([
+    const nav = page.getByRole("navigation", { name: "Pages" });
+    await expect(nav.locator(".app-nav__label:visible")).toHaveText([
       "Today",
       "Tasks",
-      "By date",
-      "Journal",
-      "Insights",
-      "Projects",
       "Goals",
-      "Events",
-      "Life events",
-      "Calls",
-      "Affirmations",
-      "Vacation",
-      "On-call",
+      "Insights",
+      "Journal",
+      "People",
+      "Time away",
+      "Reminders",
+      "Theme: System",
     ]);
-    await expect(nav.locator(".app-nav__group-label")).toHaveText([
-      "Plan",
-      "Life",
-      "Time off",
-    ]);
+  });
+
+  test("should give every feature a place that opens", async ({ page }) => {
+    const places = {
+      todo: ".app__toolbar",
+      projects: ".projects-panel",
+      lists: ".events-panel",
+      goals: ".goals-panel",
+      dreams: ".affirmations-panel",
+      patterns: ".insights-panel",
+      alltime: ".insights-panel",
+      coach: ".insights-journal",
+      journal: ".journal-panel",
+      people: ".lifeevents-panel",
+      away: ".oncall-panel",
+      reminders: ".reminders-panel",
+      today: ".today-list__quote",
+    } as const;
+    for (const [view, part] of Object.entries(places)) {
+      await openView(page, view as keyof typeof places);
+      await expect(page.locator(part).first()).toBeVisible();
+    }
+    await openView(page, "people");
+    await expect(page.locator(".calls-panel")).toBeVisible();
+    await openView(page, "away");
+    await expect(page.locator(".vacation-panel")).toBeVisible();
+    await expect(page.locator(".app-nav__item[aria-current]")).toHaveCount(1);
   });
 
   test("should open on Today, marked current and titled", async ({ page }) => {
@@ -62,16 +83,14 @@ test.describe("UI - App shell", () => {
       "aria-current",
       "page",
     );
-    await expect(pageTitle(page)).toHaveText("Today");
+    await expect(pageTitle(page)).toHaveText(todayTitle());
     await expect(page.locator(".tasks-nav-btn")).not.toHaveAttribute(
       "aria-current",
       "page",
     );
   });
 
-  test("should mark Tasks current and titled once opened", async ({
-    page,
-  }) => {
+  test("should mark Tasks current and titled once opened", async ({ page }) => {
     await expect(page.locator(".tasks-nav-btn")).toHaveAttribute(
       "aria-current",
       "page",
@@ -79,53 +98,9 @@ test.describe("UI - App shell", () => {
     await expect(pageTitle(page)).toHaveText("Tasks");
   });
 
-  test("should retitle the page for a panel and return to Tasks on a second click", async ({
+  test("should count open tasks in the sidebar and due ones on the page", async ({
     page,
   }) => {
-    const goals = page.locator(".goals-toggle-btn");
-    await goals.click();
-    await expect(pageTitle(page)).toHaveText("Goals");
-    await expect(goals).toHaveClass(/app-nav__item--current/);
-    await expect(page.locator(".tasks-nav-btn")).not.toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-
-    await goals.click();
-    await expect(pageTitle(page)).toHaveText("Tasks");
-    await expect(goals).not.toHaveClass(/app-nav__item--current/);
-  });
-
-  test("should go back to the task list from a panel via Tasks", async ({
-    page,
-  }) => {
-    await page.locator(".calls-toggle-btn").click();
-    await expect(page.locator(".calls-panel")).toBeVisible();
-
-    await page.locator(".tasks-nav-btn").click();
-    await expect(page.locator(".calls-panel")).not.toBeVisible();
-    await expect(pageTitle(page)).toHaveText("Tasks");
-    await expect(page.locator(".calls-toggle-btn")).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-  });
-
-  test("should open the todo grouped by date when By date is clicked from a panel", async ({
-    page,
-  }) => {
-    await page.locator(".goals-toggle-btn").click();
-    await expect(page.locator(".goals-panel")).toBeVisible();
-
-    const byDate = page.locator(".bydate-toggle-btn");
-    await byDate.click();
-    await expect(page.locator(".goals-panel")).not.toBeVisible();
-    await expect(pageTitle(page)).toHaveText("By date");
-    await expect(byDate).toHaveAttribute("aria-pressed", "true");
-    await expect(byDate).toHaveClass(/app-nav__item--current/);
-  });
-
-  test("should count open and due tasks in the sidebar", async ({ page }) => {
     const header = await createHeader("Work");
     await createTask({
       name: "Today task",
@@ -150,10 +125,7 @@ test.describe("UI - App shell", () => {
     await expect(page.locator(".tasks-nav-btn .app-nav__count")).toHaveText(
       "3",
     );
-    await expect(page.locator(".bydate-toggle-btn .app-nav__count")).toHaveText(
-      "2",
-    );
-    await expect(page.locator(".page-header__description")).toContainText(
+    await expect(page.locator(".app__summary")).toHaveText(
       "3 open · 2 due",
     );
   });
@@ -168,7 +140,10 @@ test.describe("UI - Theme", () => {
     const bodyBg = () =>
       page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-    await expect(themeBtn).toHaveAttribute("aria-label", "Colour theme: System");
+    await expect(themeBtn).toHaveAttribute(
+      "aria-label",
+      "Colour theme: System",
+    );
     await expect(html).not.toHaveAttribute("data-theme", /.+/);
 
     await themeBtn.click();
@@ -188,7 +163,10 @@ test.describe("UI - Theme", () => {
     await expect(themeBtn).toHaveAttribute("aria-label", "Colour theme: Dark");
 
     await themeBtn.click();
-    await expect(themeBtn).toHaveAttribute("aria-label", "Colour theme: System");
+    await expect(themeBtn).toHaveAttribute(
+      "aria-label",
+      "Colour theme: System",
+    );
     await expect(html).not.toHaveAttribute("data-theme", /.+/);
   });
 });
@@ -424,7 +402,7 @@ test.describe("UI - By date", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
     await expect(page.locator(".bydate-section-label")).toHaveText([
       "Today",
       "Overdue",
@@ -455,22 +433,29 @@ test.describe("UI - By date", () => {
 test.describe("UI - Phone layout", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("should turn the sidebar into a scrolling top bar without page overflow", async ({
+  test("should keep five pages in a bottom bar and the rest under More", async ({
     page,
   }) => {
-    await expect(page.locator("h1", { hasText: "Task At Hand" })).toBeVisible();
-    const nav = page.locator(".app-nav");
-    await expect(nav).toHaveCSS("flex-direction", "row");
-    await expect(page.locator(".app-nav__group-label").first()).toBeHidden();
+    const bar = page.locator(".app-sidebar");
+    const box = (await bar.boundingBox())!;
+    expect(Math.round(box.y + box.height)).toBe(844);
+    await expect(page.locator(".people-nav-btn")).toBeHidden();
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    await page.locator(".app-nav__more-btn").click();
+    await page.locator(".people-nav-btn").click();
+    await expect(pageTitle(page)).toHaveText("People");
+    await expect(page.locator(".people-nav-btn")).toBeHidden();
 
-    // The last item is off-screen to the right but still reachable
-    await page.locator(".oncall-toggle-btn").click();
-    await expect(pageTitle(page)).toHaveText("On-call");
+    for (const view of [
+      "today", "todo", "projects", "lists", "goals", "dreams", "counter",
+      "patterns", "alltime", "coach", "journal", "away", "reminders",
+    ] as const) {
+      await openView(page, view);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, view).toBeLessThanOrEqual(0);
+    }
   });
 
   test("should open dialogs as a bottom sheet", async ({ page }) => {

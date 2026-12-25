@@ -27,6 +27,7 @@ import {
   dateKey,
   getTasks,
   selectTextIn,
+  viewTasksBy,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -780,7 +781,7 @@ test.describe("Tasks - Update Move Priority", () => {
     });
     await page.reload();
     await waitForPageLoad(page);
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
     const group = page.locator(".readme-section").first();
     const names = group.locator(".task-card__name");
     await expect(names).toHaveText([

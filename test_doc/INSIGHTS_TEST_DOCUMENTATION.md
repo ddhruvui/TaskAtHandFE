@@ -2,9 +2,9 @@
 
 ## Overview
 
-This document describes the end-to-end (E2E) tests for the Insights functionality in the Task At Hand application. The Insights view shows exact habit/task stats computed from the backend's TaskArchive, plus the latest AI coaching report (summary, habits on track/slipping, task insights, procrastination flags, calls to make, suggestions) with an on-demand "Generate now" button, and the Journal: today's done tasks grouped by project/header, written up in plain language on request. The page header's "Restart" button wipes the history behind all of it (`POST /restart`) after a confirmation.
+This document describes the end-to-end (E2E) tests for the Insights functionality in the Task At Hand application. The Insights view shows exact habit/task stats computed from the backend's TaskArchive, plus the latest AI coaching report (summary, habits on track/slipping, task insights, procrastination flags, calls to make, suggestions) with an on-demand "Write a new report" button, and the Journal: today's done tasks grouped by project/header, written up in plain language on request. "Start fresh" on Patterns begins current streaks again from today (`POST /restart`) and deletes nothing. The view has three tabs: Patterns, All time and Coach.
 
-Unlike the other e2e suites, these tests do not exercise the real insights endpoints: the archive is written by the nightly cron and cannot be seeded through the public API. Every `/insights*` request is mocked at the network layer with `page.route`, so each state (empty, rich, error, report/no report) is deterministic. The Restart tests mock `POST /restart` the same way, except the last one, which lets the wipe reach the e2e backend (run it with `USE_TEST_DB=true`) to check that Today picks it up.
+Unlike the other e2e suites, these tests do not exercise the real insights endpoints: the archive is written by the nightly cron and cannot be seeded through the public API. Every `/insights*` request is mocked at the network layer with `page.route`, so each state (empty, rich, error, report/no report) is deterministic. The Fresh start tests mock `POST /restart` the same way.
 
 ## Test File Location
 
@@ -12,13 +12,13 @@ Unlike the other e2e suites, these tests do not exercise the real insights endpo
 
 ## Purpose
 
-These tests verify that users can open the Insights view, see habit and task stats rendered from the archive, read the latest AI report (including the calls-to-make section for reports that have it), generate a fresh report on demand, restart their history only after confirming it, and get sensible empty and error states.
+These tests verify that users can open the Insights view, see habit and task stats rendered from the archive, read the latest AI report (including the calls-to-make section for reports that have it), generate a fresh report on demand, start fresh only after confirming it, and get sensible empty and error states.
 
 ---
 
 ## Test Categories
 
-### 1. Insights - Panel (4 tests)
+### 1. Insights - Panel (2 tests)
 
 These tests verify the Insights view toggle, its section headings, view precedence, and error handling.
 
@@ -27,18 +27,6 @@ These tests verify the Insights view toggle, its section headings, view preceden
 - **Description**: Checks that toggling the Insights view renders its three sections and marks the toolbar button active
 - **Steps**: Mock empty stats and no report; click the Insights toggle button
 - **Expected Output**: The "Habits", "Tasks", and "Coach" headings are visible; the toggle button has `aria-pressed="true"` and the active style
-
-#### Test: "should return to the todo view when toggled off"
-
-- **Description**: Verifies toggling Insights off restores the normal todo view
-- **Steps**: Open the Insights view, then click the toggle button again
-- **Expected Output**: The insights panel is hidden and the todo empty state ("No headers yet — add one!") is visible
-
-#### Test: "should take precedence over the events view"
-
-- **Description**: Confirms the Insights view replaces the Events view when both are toggled
-- **Steps**: Open the Events view, then open the Insights view
-- **Expected Output**: The events panel is hidden and the insights panel is visible
 
 #### Test: "should show an error when the stats endpoint fails"
 
@@ -56,13 +44,13 @@ These tests verify behavior when the archive has no data yet.
 - **Steps**: Mock empty stats (eventCount 0) and a 404 for the latest report; open the Insights view
 - **Expected Output**: "No habit history yet.", "No task history yet — completed tasks are archived", and "No AI report yet" messages are all visible
 
-#### Test: "should disable Generate now when there is no archive data"
+#### Test: "should disable Write a new report when there is no archive data"
 
-- **Description**: Verifies report generation is blocked without archive data
-- **Steps**: Mock empty stats; open the Insights view; inspect the "Generate now" button
-- **Expected Output**: The button is disabled with the title "No archive data to analyze yet"
+- **Description**: Nothing to write about yet
+- **Steps**: Mock empty stats and no report; open Coach
+- **Expected Output**: "Write a new report" is disabled
 
-### 3. Insights - Stats display (3 tests)
+### 3. Insights - Stats display (5 tests)
 
 These tests verify the exact-stats sections render the mocked archive data.
 
@@ -72,11 +60,23 @@ These tests verify the exact-stats sections render the mocked archive data.
 - **Steps**: Mock rich stats containing one habit ("Morning run", 6/8, 75%, streak 2, best 4, one hit + one miss in recentResults); open the Insights view
 - **Expected Output**: The card shows "Morning run", "Health", "75%", "6/8 · streak 2 (best 4)", and exactly two dots — one hit, one miss
 
-#### Test: "should render task stats and the most rescheduled list"
+#### Test: "should render task stats"
 
-- **Description**: Checks the one-time task rollup (including the on-time count) and the most-rescheduled list
-- **Steps**: Mock rich stats (5 completed one-time tasks, 3 of them on or before the planned date, avg slip 1.5 days, "File taxes" moved 3× with 2 pushed later); open the Insights view
-- **Expected Output**: The task stats show "5 one-time tasks completed in the last 28 days", "3 on or before the planned date", "average slip of 1.5 days past the planned date", "Most rescheduled:", and "File taxes — moved 3× (2× pushed later)"
+- **Description**: One-time work over the window
+- **Steps**: Mock rich stats; open All time
+- **Expected Output**: 5 tasks completed, 3 on or before the planned date, average slip of 1.5 days
+
+#### Test: "should show every month and let a task that keeps moving be decided"
+
+- **Description**: Month totals never disappear, and a task moved often gets a decision instead of another date
+- **Steps**: Mock `GET /insights/alltime`; open All time; click "Decide about File taxes"
+- **Expected Output**: December reads "6 of 8" on time; the task reads "Moved 3 times, mostly “No time”"; the dialog's choice is applied to the task
+
+#### Test: "should offer a smaller version of the hardest weekday and show it on Today"
+
+- **Description**: One small change, from the user's own misses
+- **Steps**: Mock a habit missed three times on this weekday; type "10 minutes" and accept
+- **Expected Output**: The offer goes away, "Smaller days" lists it, and Today shows it on the habit's row
 
 #### Test: "should credit on-time work and drop the slip line when nothing ran late"
 
@@ -108,37 +108,31 @@ These tests verify the AI report rendering, including the calls-to-make section 
 
 #### Test: "should generate a fresh report on demand"
 
-- **Description**: Verifies the "Generate now" flow replaces the empty state with the generated report
-- **Steps**: Mock rich stats, no stored report, and a successful `/insights/generate` response; open the Insights view; click "Generate now"
+- **Description**: Verifies the "Write a new report" flow replaces the empty state with the generated report
+- **Steps**: Mock rich stats, no stored report, and a successful `/insights/generate` response; open the Insights view; click "Write a new report"
 - **Expected Output**: "No AI report yet" is shown before the click and disappears after; the generated report's summary is visible
 
-### 5. Insights - Restart (4 tests)
+### 5. Insights - Fresh start (3 tests)
 
-These tests verify the page header's "Restart" button: the confirmation it asks for, the `POST /restart` wipe, and what the view and Today show afterwards.
+`POST /restart` is mocked: these tests share one backend, and a real fresh start would change what later streak tests see. That the server deletes nothing is checked by TaskAtHandBE's `restart.test.js` and `progress.test.js`.
 
-#### Test: "should ask before restarting and wipe nothing on cancel"
+#### Test: "should say what stays, and do nothing on cancel"
 
-- **Description**: Verifies the wipe is never sent without a confirmation
-- **Steps**: Mock rich stats, a stored report and `POST /restart`; open the Insights view; click "Restart"; click "Cancel" in the dialog
-- **Expected Output**: The dialog shows "Restart and wipe your history?" and "This can't be undone."; after Cancel it closes, the habit card is still there and no `POST /restart` was sent
+- **Description**: Nobody has to guess what a fresh start does
+- **Steps**: Click "Start fresh", then Cancel
+- **Expected Output**: The dialog asks "Start fresh from today?" and names beads, best streaks and counts as kept; nothing was sent
 
-#### Test: "should wipe the history and show the emptied stats on confirm"
+#### Test: "should show an error and keep the stats when it fails"
 
-- **Description**: Verifies confirming sends the wipe and the view refetches what is left
-- **Steps**: Mock rich stats, a stored report and `POST /restart`; open the Insights view; switch the stats mock to empty; click "Restart", then "Restart" in the dialog
-- **Expected Output**: The dialog closes; "No habit history yet", "No task history yet" and "No AI report yet" are shown; the button is enabled again; exactly one `POST /restart` was sent, with the body `{ confirm: true }`
+- **Description**: A failure changes nothing on screen
+- **Steps**: Mock a failing `/restart`; confirm
+- **Expected Output**: "Insights error: Failed to restart" shows and the habit card is still there; the body was `{ confirm: true }`
 
-#### Test: "should show an error and keep the stats when the restart fails"
+#### Test: "should show the day on Today and leave every count alone"
 
-- **Description**: Verifies a failed wipe leaves the view as it was and says why
-- **Steps**: Mock rich stats, a stored report and a 500 from `POST /restart`; open the Insights view; click "Restart" and confirm
-- **Expected Output**: "Insights error: Failed to restart" is visible; the habit card and the stored report's summary are still shown
-
-#### Test: "should show the restart line on Today after restarting"
-
-- **Description**: Verifies the app refreshes the latest restart after a wipe made from Insights (the wipe is real — only `/insights*` is mocked)
-- **Steps**: Mock empty stats and no report; open the Insights view; click "Restart" and confirm; open Today
-- **Expected Output**: Today shows the "Restarted from" line with "Day 1"
+- **Description**: Today learns about it at once, and saved counts survive
+- **Steps**: Save a ten-minute average and a total; confirm a fresh start; open Today
+- **Expected Output**: "Restarted from" and "Day 1" show; both counts are still stored
 
 ### 6. Insights - Journal (10 tests)
 
@@ -208,12 +202,12 @@ These tests verify the Journal section: today's done tasks grouped by project/he
 
 ## Summary
 
-| Category                  | Tests  |
-| ------------------------- | ------ |
-| Insights - Panel          | 4      |
-| Insights - Empty states   | 2      |
-| Insights - Stats display  | 3      |
-| Insights - Coach report   | 4      |
-| Insights - Restart        | 4      |
-| Insights - Journal        | 10     |
-| **Total**                 | **27** |
+| Category                 | Tests  |
+| ------------------------ | ------ |
+| Insights - Panel         | 2      |
+| Insights - Empty states  | 2      |
+| Insights - Stats display | 5      |
+| Insights - Coach report  | 4      |
+| Insights - Fresh start   | 3      |
+| Insights - Journal       | 10     |
+| **Total**                | **26** |

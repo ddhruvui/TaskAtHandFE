@@ -16,7 +16,7 @@ These tests verify that users can open the Affirmations view, see the empty stat
 
 ## Test Categories
 
-### 1. Affirmations - Panel (3 tests)
+### 1. Affirmations - Panel (2 tests)
 
 These tests verify the Affirmations view toggle, empty state, and list ordering.
 
@@ -25,14 +25,6 @@ These tests verify the Affirmations view toggle, empty state, and list ordering.
 - **Description**: Checks that when there are no affirmations, a helpful message appears
 - **Steps**: Open the Affirmations view with an empty database
 - **Expected Output**: The text "No affirmations yet — add one!" is displayed to guide the user
-
-#### Test: "should toggle affirmations button pressed state"
-
-- **Description**: Verifies the Affirmations toolbar button toggles the view on and off
-- **Steps**: Click the Affirmations toggle button, then click it again
-- **Expected Output**:
-  - After the first click `aria-pressed` is "true", the button gets the active style, and the panel is visible
-  - After the second click `aria-pressed` is "false" and the panel is hidden
 
 #### Test: "should list affirmations in creation order"
 

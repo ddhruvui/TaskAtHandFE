@@ -1,10 +1,33 @@
 import { useState, useEffect, useCallback } from "react";
-import type { DayOfWeek, Goal, GoalStep, GoalStepStatus } from "../../types";
+import type {
+  CheckinAnswer,
+  Count,
+  DayOfWeek,
+  Goal,
+  GoalStep,
+  GoalStepStatus,
+  Photo,
+  Project,
+} from "../../types";
 import * as goalsApi from "../../api/goals";
 import * as headersApi from "../../api/headers";
 import * as tasksApi from "../../api/tasks";
+import * as photosApi from "../../api/photos";
+import * as projectsApi from "../../api/projects";
+import {
+  averageLine,
+  countsFor,
+  isCountable,
+  summarizeCounts,
+} from "../../utils/counts";
+import { todayDateKey } from "../../utils/ecd";
+import { shortDate } from "../../utils/planner";
+import { habitWeek } from "../../utils/progress";
+import { plural } from "../../utils/sunrise";
+import { Mala } from "../Mala";
 import {
   ONE_STEP_HEADER,
+  WEEK_DAYS,
   daysLabel,
   daysToEcd,
   fetchOneStepStreaks,
@@ -12,7 +35,7 @@ import {
   stepDays,
   streakFor,
 } from "../../utils/goalSync";
-import type { StreakMap } from "../../utils/goalSync";
+import type { HabitStreak, StreakMap } from "../../utils/goalSync";
 import { GoalModal } from "../GoalModal";
 import { AddStepModal } from "../AddStepModal";
 import { StepDaysModal } from "../StepDaysModal";
@@ -33,6 +56,12 @@ import {
 import "../TaskCard/TaskCard.css";
 import "./GoalsPanel.css";
 
+const CHECKIN: { answer: CheckinAnswer; label: string }[] = [
+  { answer: "not_yet", label: "Not yet" },
+  { answer: "a_little", label: "A little" },
+  { answer: "yes", label: "Yes" },
+];
+
 /**
  * Under-progress steps sort above the pending backlog (stable within each
  * group) — the goals-side mirror of the todo's undone-above-done barrier.
@@ -49,13 +78,31 @@ function sortSteps(steps: GoalStep[]): GoalStep[] {
 interface GoalsPanelProps {
   /** Called after the todo was touched (task added/removed), so it can reload. */
   onTasksChanged: () => void;
+  /**
+   * The habit's streak with today's tick counted (App knows what is ticked),
+   * so a step shows the same number as its task on Today and in the todo.
+   */
+  withToday: (name: string, streak: HabitStreak) => HabitStreak;
+  /** Every day the habit was ever kept, today's tick included */
+  beadsOf: (name: string) => number;
+  isDoneToday: (name: string) => boolean;
+  counts: Count[];
 }
 
-export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
+export default function GoalsPanel({
+  onTasksChanged,
+  withToday,
+  beadsOf,
+  isDoneToday,
+  counts,
+}: GoalsPanelProps) {
   const [goals, setGoals] = useState<Goal[]>([]);
   // Collapsed sections by id — all open until the user folds one
   const sections = useCollapsedSections();
   const [streaks, setStreaks] = useState<StreakMap | null>(null);
+  // Context: a goal still works without its picture or the shelf
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [shelf, setShelf] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -64,6 +111,8 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
   // Modal states. There is no edit mode: the goal heading has no Edit button,
   // so a goal is created here and afterwards only its steps change.
   const [addGoalOpen, setAddGoalOpen] = useState(false);
+  // Why the open add-goal or add-step dialog failed to save
+  const [saveError, setSaveError] = useState<string>();
   const [deleteTarget, setDeleteTarget] = useState<Goal | null>(null);
   const [addStepGoal, setAddStepGoal] = useState<Goal | null>(null);
   const [addingStep, setAddingStep] = useState(false);
@@ -99,12 +148,82 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
     setStreaks(await fetchOneStepStreaks());
   }, []);
 
+  const loadShelf = useCallback(async () => {
+    const all = await projectsApi.getAll();
+    setShelf(
+      all
+        .filter((p) => p.finishedAt)
+        .sort((a, b) => b.finishedAt!.localeCompare(a.finishedAt!)),
+    );
+  }, []);
+
   useEffect(() => {
     loadGoals();
     loadStreaks();
-  }, [loadGoals, loadStreaks]);
+    loadShelf().catch(() => {});
+    photosApi.getAll().then(setPhotos, () => {});
+  }, [loadGoals, loadStreaks, loadShelf]);
+
+  /** "Is the goal itself closer?": one answer a month, changeable. */
+  const handleCheckin = async (goal: Goal, answer: CheckinAnswer) => {
+    try {
+      await goalsApi.update(goal._id, {
+        checkin: { month: todayDateKey().slice(0, 7), answer },
+      });
+      await loadGoals();
+      setError(null);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const handleReopen = async (project: Project) => {
+    try {
+      await projectsApi.update(project._id, { finished: false });
+      await loadShelf();
+      setNotice(`"${project.name}" is back in Projects.`);
+      setError(null);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  /** "9 of 12 habit days kept this week", over the goal's own habits. */
+  const weekLine = (goal: Goal): string | null => {
+    const today = todayDateKey();
+    const weekday = WEEK_DAYS[new Date().getDay()];
+    const started = goal.steps.filter((s) => s.status !== "pending");
+    const own: StreakMap = {};
+    for (const step of started) {
+      const streak = streakFor(streaks, step.name);
+      if (streak) own[step.name.trim().toLowerCase()] = streak;
+    }
+    const due = started.filter((s) => stepDays(s).includes(weekday));
+    const week = habitWeek(
+      own,
+      {
+        done: due.filter((s) => isDoneToday(s.name)).length,
+        total: due.length,
+      },
+      today,
+    );
+    if (!week) return null;
+    const kept = week.reduce((sum, d) => sum + d.done, 0);
+    const total = week.reduce((sum, d) => sum + d.total, 0);
+    return total > 0 ? `${kept} of ${plural(total, "habit day")} kept this week` : null;
+  };
 
   /* ── Goal CRUD ── */
+
+  const openAddGoal = () => {
+    setSaveError(undefined);
+    setAddGoalOpen(true);
+  };
+
+  const openAddStep = (goal: Goal) => {
+    setSaveError(undefined);
+    setAddStepGoal(goal);
+  };
 
   const handleSaveGoal = async (draft: {
     name: string;
@@ -123,6 +242,7 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
       setError(null);
     } catch (err) {
       setError((err as Error).message);
+      setSaveError((err as Error).message);
     }
   };
 
@@ -143,6 +263,7 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
       setError(null);
     } catch (err) {
       setError((err as Error).message);
+      setSaveError((err as Error).message);
     } finally {
       setAddingStep(false);
     }
@@ -278,6 +399,7 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
     goal: Goal,
     stepIndex: number,
     days: DayOfWeek[],
+    cue: string,
   ) => {
     const step = sortSteps(goal.steps)[stepIndex];
     setBusyStep(`${goal._id}:${stepIndex}`);
@@ -301,7 +423,11 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
           ecd: daysToEcd(days),
         });
       }
-      await patchStep(goal, stepIndex, { status: "under_progress", days });
+      await patchStep(goal, stepIndex, {
+        status: "under_progress",
+        days,
+        cue,
+      });
       await loadGoals();
       setDaysTarget(null);
       setError(null);
@@ -325,13 +451,14 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
     goal: Goal,
     stepIndex: number,
     days: DayOfWeek[],
+    cue: string,
   ) => {
     const step = sortSteps(goal.steps)[stepIndex];
     setBusyStep(`${goal._id}:${stepIndex}`);
     try {
       const task = await findStepTask(step.name);
       if (task) await tasksApi.update(task._id, { ecd: daysToEcd(days) });
-      await patchStep(goal, stepIndex, { days });
+      await patchStep(goal, stepIndex, { days, cue });
       await loadGoals();
       setDaysTarget(null);
       setError(null);
@@ -381,7 +508,7 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
     <div className="goals-panel">
       {/* The view's "+" — lifted into the page header row by .page-actions */}
       <div className="goals-panel__toolbar page-actions">
-        <AddButton ariaLabel="Add goal" onClick={() => setAddGoalOpen(true)} />
+        <AddButton ariaLabel="Add goal" onClick={openAddGoal} />
       </div>
 
       {error && (
@@ -430,6 +557,11 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
         // Under-progress steps render above the pending backlog; all step
         // handlers index into this sorted list
         const steps = sortSteps(goal.steps);
+        const photo = photos.find((p) => p.goalId === goal._id);
+        const week = weekLine(goal);
+        const answer = goal.checkins?.find(
+          (c) => c.month === todayDateKey().slice(0, 7),
+        )?.answer;
         return (
           <section
             key={goal._id}
@@ -481,7 +613,7 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
                   visible: it's the section's main action. */}
               <button
                 className="readme-heading__add-btn goals-panel__add-step"
-                onClick={() => setAddStepGoal(goal)}
+                onClick={() => openAddStep(goal)}
                 aria-label={`Add step to ${goal.name}`}
                 title="Add step"
               >
@@ -499,6 +631,18 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
               <p className="readme-section__preview">
                 {previewNames(steps.map((s) => s.name))}
               </p>
+            )}
+
+            {sections.isOpen(goal._id) && photo && (
+              <img
+                className="goals-panel__photo"
+                src={photosApi.sized(photo.url, 1000)}
+                alt={photo.caption || `A picture for ${goal.name}`}
+                loading="lazy"
+              />
+            )}
+            {sections.isOpen(goal._id) && week && (
+              <p className="goals-panel__week">{week}</p>
             )}
 
             {/* Steps reorder by their grip; a step stays in its group —
@@ -532,7 +676,12 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
                 const busy = busyStep === `${goal._id}:${i}`;
                 const started = step.status !== "pending";
                 const days = stepDays(step);
-                const streak = streakFor(streaks, step.name);
+                const archived = streakFor(streaks, step.name);
+                const streak = archived && withToday(step.name, archived);
+                const beads = beadsOf(step.name);
+                const average = isCountable(step.name, counts)
+                  ? summarizeCounts(countsFor(counts, step.name))
+                  : null;
                 return (
                   <div
                     key={step.name}
@@ -591,11 +740,12 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
                           >
                             {started ? `↻ ${daysLabel(days)}` : "Not started"}
                           </span>
+                          {started && step.cue && <span>{step.cue}</span>}
                           {/* Streak over the step's own days — a habit set to
                               Mon/Wed/Fri isn't broken by an untouched Tuesday,
                               because no result is archived for a day the task
                               wasn't due. */}
-                          {started && streak && (
+                          {started && streak && streak.current > 0 && (
                             <span
                               className="task-card__streak goals-panel__step-streak"
                               title={`Current streak: ${streak.current} scheduled ${streak.current === 1 ? "day" : "days"} in a row (best ${streak.longest}). Counts only ${daysLabel(days)}.`}
@@ -604,6 +754,31 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
                             </span>
                           )}
                         </span>
+                        {/* Its beads: every day ever kept. A paused habit
+                            keeps the ones it has. */}
+                        {(started || beads > 0) && (
+                          <Mala
+                            beads={beads}
+                            today={isDoneToday(step.name)}
+                            waiting={
+                              started &&
+                              !isDoneToday(step.name) &&
+                              days.includes(
+                                WEEK_DAYS[new Date().getDay()],
+                              )
+                            }
+                          />
+                        )}
+                        {beads > 0 && (
+                          <span className="goals-panel__beads">
+                            {plural(beads, "day")} kept, for good
+                          </span>
+                        )}
+                        {average && (
+                          <span className="goals-panel__beads">
+                            {averageLine(average)}
+                          </span>
+                        )}
                       </div>
 
                       {/* Same action cluster the todo puts on a task:
@@ -643,6 +818,30 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
                 );
               }}
             </ReorderableList>
+
+            {/* Keeping habits doesn't prove the goal is closer, so ask */}
+            {sections.isOpen(goal._id) && underProgressCount > 0 && (
+              <div
+                className="goals-panel__checkin"
+                role="group"
+                aria-label={`Is ${goal.name} closer this month?`}
+              >
+                <span>Is the goal itself closer this month?</span>
+                <div className="choices">
+                  {CHECKIN.map((c) => (
+                    <button
+                      key={c.answer}
+                      type="button"
+                      className="choice"
+                      aria-pressed={answer === c.answer}
+                      onClick={() => void handleCheckin(goal, c.answer)}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         );
       }}
@@ -663,9 +862,40 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
         </div>
       )}
 
+      {shelf.length > 0 && (
+        <section className="block goals-panel__shelf" aria-label="Finished, and kept">
+          <div className="block__head">
+            <h3 className="block__title">Finished, and kept</h3>
+          </div>
+          <div className="card">
+            {shelf.map((project) => (
+              <div key={project._id} className="list-row">
+                <span className="goals-panel__orb" aria-hidden="true" />
+                <span className="list-row__text">
+                  <span className="list-row__name">{project.name}</span>
+                  <span className="list-row__detail">
+                    {plural(project.tasks.length, "step")}, finished{" "}
+                    {shortDate(project.finishedAt!.slice(0, 10))}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  aria-label={`Open ${project.name} again`}
+                  onClick={() => void handleReopen(project)}
+                >
+                  Open again
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Modals */}
       {addGoalOpen && (
         <GoalModal
+          error={saveError}
           onConfirm={handleSaveGoal}
           onCancel={() => setAddGoalOpen(false)}
         />
@@ -682,10 +912,11 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
           busy={
             busyStep === `${daysTarget.goal._id}:${daysTarget.index}`
           }
-          onConfirm={(days) =>
+          initialCue={sortSteps(daysTarget.goal.steps)[daysTarget.index].cue}
+          onConfirm={(days, cue) =>
             daysTarget.mode === "start"
-              ? handleStartStep(daysTarget.goal, daysTarget.index, days)
-              : handleChangeDays(daysTarget.goal, daysTarget.index, days)
+              ? handleStartStep(daysTarget.goal, daysTarget.index, days, cue)
+              : handleChangeDays(daysTarget.goal, daysTarget.index, days, cue)
           }
           onCancel={() => setDaysTarget(null)}
         />
@@ -695,6 +926,7 @@ export default function GoalsPanel({ onTasksChanged }: GoalsPanelProps) {
         <AddStepModal
           goalName={addStepGoal.name}
           busy={addingStep}
+          error={saveError}
           onConfirm={handleAddStep}
           onCancel={() => setAddStepGoal(null)}
         />

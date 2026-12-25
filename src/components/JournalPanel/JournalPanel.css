@@ -13,10 +13,29 @@
   gap: 16px;
 }
 
-/* The toolbar is wider than other panels' single "+", so the header gives
-   it more room, and on narrow screens it drops below the title. */
-.app-view--journal > .page-header {
-  padding-right: 340px;
+/* The page, and beside it the month and the end of the day */
+.journal-panel__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 28px;
+  align-items: start;
+}
+
+.journal-panel__side {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+@media (max-width: 1080px) {
+  .journal-panel__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* One line of its own above the page: too wide for a corner */
+.journal-panel__toolbar.page-actions {
+  position: static;
 }
 
 .journal-panel__toolbar {
@@ -78,87 +97,6 @@
 
 .journal-panel__error {
   margin: 0;
-}
-
-/* ── Calendar popover ── */
-.journal-calendar {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 30;
-  width: 272px;
-  padding: 12px;
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-}
-
-.journal-calendar__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-}
-
-.journal-calendar__month {
-  font-size: var(--text-md);
-}
-
-.journal-calendar__grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  text-align: center;
-}
-
-.journal-calendar__dow {
-  padding-bottom: 4px;
-  font-size: var(--text-xs);
-  color: var(--text-subtle);
-}
-
-.journal-calendar__day {
-  position: relative;
-  height: 32px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: none;
-  font-size: var(--text-md);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-
-.journal-calendar__day:hover {
-  background: var(--surface-hover);
-}
-
-.journal-calendar__day--today {
-  color: var(--accent-text);
-}
-
-.journal-calendar__day--written::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 3px;
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
-  border-radius: 50%;
-  background: var(--hue-journal);
-}
-
-.journal-calendar__day--current {
-  background: var(--accent);
-  color: var(--text-on-accent);
-}
-
-.journal-calendar__day--current:hover {
-  background: var(--accent-hover);
-}
-
-.journal-calendar__day--current::after {
-  background: var(--text-on-accent);
 }
 
 /* ── The book ── */

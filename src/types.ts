@@ -91,12 +91,21 @@ export interface GoalStep {
   // before the field existed read back without it — treat that as every day
   // (`stepDays` in utils/goalSync).
   days?: DayOfWeek[];
+  /** What the habit follows, e.g. "after breakfast" */
+  cue?: string;
+  /** A lighter version for single weekdays, shown on Today that day */
+  smaller?: { day: DayOfWeek; text: string }[];
 }
+
+/** The monthly answer to "is the goal itself closer?" */
+export type CheckinAnswer = "not_yet" | "a_little" | "yes";
 
 export interface Goal {
   _id: string; // MongoDB ObjectId
   name: string; // Goal name (required), e.g. "Improve Health"
   steps: GoalStep[]; // Ordered habit backlog (may be empty)
+  /** One answer per month, oldest first. Optional: older documents omit it. */
+  checkins?: { month: string; answer: CheckinAnswer }[];
   priority: number; // Display order, contiguous 0..n-1 (new goals append at end)
   createdAt: string; // ISO 8601 timestamp
   updatedAt: string; // ISO 8601 timestamp
@@ -117,6 +126,8 @@ export interface Project {
   name: string; // Project name (required), e.g. "Automated Stock Market"
   priority: number; // 0-based global priority (0 = highest); auto-managed
   tasks: ProjectTask[]; // Ordered task list (may be empty); undone before done
+  /** Set while the finished project is on the shelf in Goals */
+  finishedAt?: string | null;
   createdAt: string; // ISO 8601 timestamp
   updatedAt: string; // ISO 8601 timestamp
 }
@@ -144,6 +155,10 @@ export interface JournalPage {
   /** "Achieved Today" lines — tasks ticked done (other than habits) land here */
   achieved: string[];
   notes: string; // may contain "\n"
+  /** One line on what made the day work */
+  worked?: string;
+  /** The next day's first task, and when it will be done */
+  tomorrow?: { name: string; when: string } | null;
   /** Tasks already captured on this day (a re-tick adds nothing) */
   capturedTaskIds: string[];
   createdAt: string | null;
@@ -212,25 +227,23 @@ export interface Vacation {
   startDate: string; // "YYYY-MM-DD", inclusive
   endDate: string; // "YYYY-MM-DD", inclusive
   note: string;
+  /** Events (reusable lists) to pack from */
+  packLists?: string[];
+  /** When those lists were added to the todo; null until then */
+  packedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 /**
  * One fresh start, from GET /restart (null when there has never been one).
- * `POST /restart` wiped TaskArchive, ArchiveSummary, Insights and InsightStats;
- * `date` is the local day (backend JOURNAL_TIMEZONE) the fresh start counts from.
+ * It deletes nothing: current streaks begin again on `date`, a local day (backend
+ * JOURNAL_TIMEZONE), and beads, best streaks, counts and reports all stay.
  */
 export interface Restart {
   _id: string;
   date: string; // "YYYY-MM-DD"
   restartedAt: string; // ISO 8601
-  cleared: {
-    taskArchive: number;
-    archiveSummary: number;
-    insights: number;
-    insightStats: number;
-  };
 }
 
 /** The banner payload from GET /vacations/status — never re-derive it client-side. */
@@ -275,6 +288,10 @@ export interface HabitStat {
   /** Restarts after a break rather than spanning it — an unfilled vacation day ends the run. */
   currentStreak: number; // A made-up miss counts toward it
   longestStreak: number;
+  /** Best streak ever, never reset. Optional: older backends omit it. */
+  bestStreak?: number;
+  /** Every day ever kept, made-up days included. Never reset. */
+  beads?: number;
   /** Misses in the window the user made up. Optional: older backends omit it. */
   madeUpDays?: number;
   /**
@@ -303,7 +320,11 @@ export interface HabitMakeUp {
 export interface InsightStats {
   periodDays: number;
   eventCount: number;
+  /** The day of the latest fresh start: current streaks count from here */
+  restartedOn?: string | null;
   habits: HabitStat[];
+  /** Beads and best streak of every goal step, even with no recent day */
+  habitTotals?: { taskName: string; beads: number; bestStreak: number }[];
   recurringTasks: {
     taskName: string;
     headerName: string | null;
@@ -426,3 +447,74 @@ export interface DaySummaryView {
   /** Tasks were ticked or unticked since the summary was written */
   stale: boolean;
 }
+
+/** Everything ever done, from GET /insights/alltime. No fresh start touches it. */
+export interface AllTime {
+  months: {
+    month: string; // "YYYY-MM", newest first
+    habitDays: number;
+    tasksFinished: number;
+    onTime: number;
+    late: number;
+    callsMade: number;
+  }[];
+  reasons: { reason: string; count: number }[];
+  /** Open tasks put off more than once, most first */
+  mostMoved: {
+    taskId: string;
+    taskName: string;
+    headerId: string;
+    times: number;
+    reason: string | null;
+  }[];
+  repeating: { taskName: string; scheduled: number; completed: number }[];
+  calls: { callName: string; scheduled: number; completed: number }[];
+}
+
+// ── Counts (Dhun in ten minutes) ────────────────────────────────────────────
+
+/** One saved count. Days without one simply don't have a document. */
+export interface Count {
+  _id: string;
+  date: string; // "YYYY-MM-DD"
+  habitName: string;
+  count: number;
+  /** How long it took; null when it wasn't timed (kept, never averaged) */
+  minutes: number | null;
+  source: "app" | "journal";
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ── Dream Board ─────────────────────────────────────────────────────────────
+
+/** A picture on the board; the file itself is served by ImageKit. */
+export interface Photo {
+  _id: string;
+  url: string;
+  fileId: string;
+  caption: string;
+  goalId: string | null;
+  width: number | null;
+  height: number | null;
+  priority: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Something to try one day; it can become a project. */
+export interface Dream {
+  _id: string;
+  name: string;
+  priority: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ── Reminders (sent by the phone app) ───────────────────────────────────────
+
+export type ReminderKey = "morning" | "afternoon" | "evening";
+export type ReminderSettings = Record<
+  ReminderKey,
+  { on: boolean; time: string /* "HH:MM" */ }
+>;

@@ -5,12 +5,15 @@ import "./GoalModal.css";
 
 interface GoalModalProps {
   goal?: Goal; // If provided, we're editing; otherwise creating
+  /** A failed save, shown here because the dialog stays open over the page. */
+  error?: string;
   onConfirm: (draft: { name: string; stepNames: string[] }) => void;
   onCancel: () => void;
 }
 
 export default function GoalModal({
   goal,
+  error,
   onConfirm,
   onCancel,
 }: GoalModalProps) {
@@ -84,6 +87,12 @@ export default function GoalModal({
           {goal ? ". Steps keeping their name keep their progress." : ""}
         </p>
       </div>
+
+      {error && (
+        <p className="ui-modal__error" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="ui-modal__actions goal-modal__actions">
         <button

@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useCallback } from "react";
+import { Fragment, useState, useEffect, useCallback, useRef } from "react";
 import { AddButton } from "./components/AddButton";
 import { TaskCard } from "./components/TaskCard";
 import { ReorderableList } from "./components/ReorderableList";
@@ -17,19 +17,36 @@ import { EventsPanel } from "./components/EventsPanel";
 import { LifeEventsPanel } from "./components/LifeEventsPanel";
 import { GoalsPanel } from "./components/GoalsPanel";
 import { ProjectsPanel } from "./components/ProjectsPanel";
-import { AffirmationsPanel } from "./components/AffirmationsPanel";
 import { JournalPanel } from "./components/JournalPanel";
 import { CallsPanel } from "./components/CallsPanel";
 import { VacationPanel } from "./components/VacationPanel";
 import { OnCallPanel } from "./components/OnCallPanel";
-import { TodayList } from "./components/TodayList";
+import { TodayAside, TodayList } from "./components/TodayList";
+import { Sky } from "./components/Sky";
+import { Moment } from "./components/Moment";
+import { DecideModal } from "./components/DecideModal";
+import { EditNotesModal } from "./components/EditNotesModal";
+import { HabitDetailModal } from "./components/HabitDetailModal";
+import { CountModal } from "./components/CountForm";
+import { MakeUpModal } from "./components/MakeUpModal";
+import { DreamBoard } from "./components/DreamBoard";
+import { CounterPanel } from "./components/CounterPanel";
+import { AwayCalendar } from "./components/AwayCalendar";
+import { RemindersPanel } from "./components/RemindersPanel";
 import { Icon } from "./components/Icon";
-import type { IconName } from "./components/Icon";
 import type {
+  Affirmation,
+  AllTime,
+  Count,
+  Goal,
   Header,
+  JournalPage,
+  LifeEvent,
   OnCallShift,
+  Project,
   Restart,
   Task,
+  Vacation,
   VacationStatus,
 } from "./types";
 import type {
@@ -41,23 +58,67 @@ import * as tasksApi from "./api/tasks";
 import * as vacationsApi from "./api/vacations";
 import * as onCallApi from "./api/oncall";
 import * as restartApi from "./api/restart";
+import * as affirmationsApi from "./api/affirmations";
+import * as countsApi from "./api/counts";
+import * as goalsApi from "./api/goals";
+import * as journalApi from "./api/journal";
+import * as lifeEventsApi from "./api/lifeevents";
+import * as projectsApi from "./api/projects";
+import {
+  MAIN_PAGES,
+  MORE_PAGES,
+  pageOf,
+  type PageInfo,
+  type ViewKey,
+} from "./pages";
 import {
   activeShift,
   formatSpan,
   minutesLeft,
   untilLabel,
 } from "./utils/oncall";
-import { getEcdDateKey, formatDateKey, todayDateKey } from "./utils/ecd";
-import { todayTasks } from "./utils/today";
+import {
+  addDaysToDateKey,
+  getEcdDateKey,
+  formatDateKey,
+  todayDateKey,
+} from "./utils/ecd";
+import {
+  doneDateKey,
+  doneTodayTasks,
+  firstTaskChoices,
+  todayTasks,
+} from "./utils/today";
+import { habitWeek, liveBeads, liveStreak, withMakeUp } from "./utils/progress";
+import {
+  dayTally,
+  projectMoment,
+  skyLine,
+  streakMoment,
+  type Moment as MomentData,
+} from "./utils/sunrise";
+import { comingUp, planAlerts, type PlanAlert } from "./utils/planner";
+import { goalOfHabit, habitPurpose, smallerOn } from "./utils/patterns";
+import {
+  COUNT_MINUTES,
+  countText,
+  countsFor,
+  isCountable,
+  totalOn,
+  withCountText,
+  type CountEntry,
+} from "./utils/counts";
+import { detailFor, withHabitDetail } from "./utils/journal";
 import { restartBanner } from "./utils/restart";
 import {
   fetchOneStepStreaks,
   isOneStepHeaderName,
+  makeUpDayPhrase,
   pauseStepsMatchingTask,
   pauseAllStartedSteps,
   streakFor,
 } from "./utils/goalSync";
-import type { StreakMap } from "./utils/goalSync";
+import type { HabitStreak, StreakMap } from "./utils/goalSync";
 import {
   LEGACY_ORIGIN_NOTE,
   syncProjectTasksForTodoDone,
@@ -77,131 +138,6 @@ interface HeaderWithTasks extends Header {
   tasks: Task[];
 }
 
-/* ── Views ──
-   Today (open tasks due today or overdue, as one flat list) is the landing
-   page; the todo list (with its By Date filter) is "Tasks"; every other view
-   is a panel. Panels are mutually exclusive and toggle: clicking the active
-   panel's nav item returns to the todo. Each nav item keeps its
-   `<key>-toggle-btn` class, aria-pressed state and Show/Hide aria-label —
-   e2e drives the views through exactly those. */
-type PanelKey =
-  | "journal"
-  | "insights"
-  | "events"
-  | "lifeevents"
-  | "goals"
-  | "projects"
-  | "affirmations"
-  | "calls"
-  | "vacation"
-  | "oncall";
-
-interface PanelNavItem {
-  key: PanelKey;
-  label: string;
-  /** Noun in the "Show …"/"Hide …" aria-label */
-  noun: string;
-  icon: IconName;
-  description: string;
-}
-
-const NAV_GROUPS: { label: string | null; items: PanelNavItem[] }[] = [
-  {
-    label: null,
-    items: [
-      {
-        key: "journal",
-        label: "Journal",
-        noun: "journal",
-        icon: "journal",
-        description: "One page a day: habits, what you achieved and notes.",
-      },
-      {
-        key: "insights",
-        label: "Insights",
-        noun: "insights",
-        icon: "insights",
-        description: "Habit stats, task history and your AI coach.",
-      },
-    ],
-  },
-  {
-    label: "Plan",
-    items: [
-      {
-        key: "projects",
-        label: "Projects",
-        noun: "projects",
-        icon: "projects",
-        description: "Long-term efforts, built one dated step at a time.",
-      },
-      {
-        key: "goals",
-        label: "Goals",
-        noun: "goals",
-        icon: "goals",
-        description: "Habits you build one step at a time.",
-      },
-      {
-        key: "events",
-        label: "Events",
-        noun: "events",
-        icon: "events",
-        description: "Bundles of tasks you can drop into your todo in one go.",
-      },
-    ],
-  },
-  {
-    label: "Life",
-    items: [
-      {
-        key: "lifeevents",
-        label: "Life events",
-        noun: "life events",
-        icon: "lifeevents",
-        description:
-          "Birthdays and anniversaries, added to your todo each year.",
-      },
-      {
-        key: "calls",
-        label: "Calls",
-        noun: "calls",
-        icon: "calls",
-        description: "People to catch up with, biweekly or monthly.",
-      },
-      {
-        key: "affirmations",
-        label: "Affirmations",
-        noun: "affirmations",
-        icon: "affirmations",
-        description: "Short lines to read every day.",
-      },
-    ],
-  },
-  {
-    label: "Time off",
-    items: [
-      {
-        key: "vacation",
-        label: "Vacation",
-        noun: "vacations",
-        icon: "vacation",
-        description:
-          "Days off — missed habits during these don't count against you.",
-      },
-      {
-        key: "oncall",
-        label: "On-call",
-        noun: "on-call",
-        icon: "oncall",
-        description: "Your on-call shifts, kept separate from tasks.",
-      },
-    ],
-  },
-];
-
-const PANELS = NAV_GROUPS.flatMap((g) => g.items);
-
 function todayHeading(): string {
   return new Date().toLocaleDateString(undefined, {
     weekday: "long",
@@ -220,10 +156,11 @@ function App() {
   const headerSections = useCollapsedSections();
   const dateSections = useCollapsedSections();
   const [byDateMode, setByDateMode] = useState(false);
-  const [activePanel, setActivePanel] = useState<PanelKey | null>(null);
-  // Today is the first page the app opens on. A panel, when open, takes
-  // precedence; leaving Today for Tasks or a panel clears it.
-  const [showToday, setShowToday] = useState(true);
+  // Which view is open; its page (menu item) follows from `pages.ts`
+  const [view, setView] = useState<ViewKey>("today");
+  const page = pageOf(view);
+  // Phones only: the menu behind "More"
+  const [moreOpen, setMoreOpen] = useState(false);
   const { theme, cycleTheme } = useTheme();
 
   // On-call shifts are app-level so the "on call now" banner shows from every
@@ -244,36 +181,32 @@ function App() {
   // Null while it is loading and after a failed fetch, which just hides them.
   const [streaks, setStreaks] = useState<StreakMap | null>(null);
 
-  // The latest history wipe (POST /restart), for Today's "Restarted from …"
+  // What the pages share, so work done on one is felt on the others. All of it
+  // is context: a failed fetch leaves it empty and never blocks the todo.
+  const [vacations, setVacations] = useState<Vacation[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [lifeEvents, setLifeEvents] = useState<LifeEvent[]>([]);
+  const [affirmations, setAffirmations] = useState<Affirmation[]>([]);
+  const [counts, setCounts] = useState<Count[]>([]);
+  const [todayPage, setTodayPage] = useState<JournalPage | null>(null);
+  // Counts what ticks and counts write in the Journal, so an open page re-reads
+  const [journalWrites, setJournalWrites] = useState(0);
+  // Yesterday's page: it may say what today starts with
+  const [lastPage, setLastPage] = useState<JournalPage | null>(null);
+
+  // A milestone or finished project, shown once at the top of the page
+  const [moment, setMoment] = useState<MomentData | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // The latest fresh start (POST /restart), for Today's "Restarted from …"
   // line. Null when there has never been one, or when the fetch failed.
   const [latestRestart, setLatestRestart] = useState<Restart | null>(null);
 
-  // Panel views are mutually exclusive — opening one closes the rest, and
-  // clicking the open one again goes back to the todo (byDateMode is a
-  // todo-list filter, not a panel, and stays independent).
-  const togglePanel = (key: PanelKey) => {
-    setShowToday(false);
-    setActivePanel((prev) => (prev === key ? null : key));
-  };
-
-  /** Open a panel directly (the banners' "Manage" buttons). */
-  const openPanel = (key: PanelKey) => {
-    setShowToday(false);
-    setActivePanel(key);
-  };
-
-  /** The todo list, keeping whichever list/by-date layout was chosen. */
-  const showTasks = (byDate: boolean) => {
-    setShowToday(false);
-    setActivePanel(null);
-    setByDateMode(byDate);
-  };
-
-  /** Today: the landing page. */
-  const showTodayView = () => {
-    setActivePanel(null);
-    setShowToday(true);
-  };
+  const openView = useCallback((next: ViewKey) => {
+    setView(next);
+    setMoreOpen(false);
+    setNotice(null);
+  }, []);
 
   // Modal states
   const [deleteTarget, setDeleteTarget] = useState<{
@@ -288,7 +221,18 @@ function App() {
   const [addTask, setAddTask] = useState<{
     headerId: string;
     initial?: AddTaskInitial;
+    /** Opened from Today: the header is chosen in the dialog */
+    choose?: boolean;
   } | null>(null);
+  // The Next bar's habit whose missed day can still be covered
+  const [nextMakeUp, setNextMakeUp] = useState<Task | null>(null);
+  // The habit whose detail (or count) is being written
+  const [detailTask, setDetailTask] = useState<Task | null>(null);
+  // A task that keeps moving, and the same one once it gets a real date
+  const [deciding, setDeciding] = useState<AllTime["mostMoved"][number] | null>(
+    null,
+  );
+  const [dating, setDating] = useState<Task | null>(null);
   const addTaskHeaderId = addTask?.headerId ?? null;
   const [headerModalState, setHeaderModalState] = useState<{
     mode: "add" | "edit";
@@ -302,17 +246,18 @@ function App() {
    * show the user an error over their todo list.
    */
   const refreshVacationStatus = useCallback(async () => {
-    try {
-      setVacationStatus(await vacationsApi.getStatus());
-    } catch {
-      setVacationStatus(null);
-    }
+    const [status, all] = await Promise.allSettled([
+      vacationsApi.getStatus(),
+      vacationsApi.getAll(),
+    ]);
+    setVacationStatus(status.status === "fulfilled" ? status.value : null);
+    if (all.status === "fulfilled") setVacations(all.value);
   }, []);
 
   /**
-   * Habit streaks, refreshed alongside the todo. Only the nightly archive
-   * moves these numbers, so ticking a habit off today does not change the
-   * badge until the cron has scored the day.
+   * Habit streaks, refreshed alongside the todo. The archive scores a day at
+   * the following midnight, so these are the numbers up to yesterday;
+   * `withToday` adds today's tick wherever one is shown.
    */
   const refreshStreaks = useCallback(async () => {
     setStreaks(await fetchOneStepStreaks());
@@ -328,6 +273,27 @@ function App() {
     } catch {
       setLatestRestart(null);
     }
+  }, []);
+
+  /** Goals, people, affirmations, counts and the two journal pages around
+      today. Each keeps its last value when its own request fails. */
+  const refreshContext = useCallback(async () => {
+    const day = todayDateKey();
+    const keep = async <T,>(request: Promise<T>, set: (value: T) => void) => {
+      try {
+        set(await request);
+      } catch {
+        /* context only */
+      }
+    };
+    await Promise.all([
+      keep(goalsApi.getAll(), setGoals),
+      keep(lifeEventsApi.getAll(), setLifeEvents),
+      keep(affirmationsApi.getAll(), setAffirmations),
+      keep(countsApi.getAll(), setCounts),
+      keep(journalApi.get(day), setTodayPage),
+      keep(journalApi.get(addDaysToDateKey(day, -1)), setLastPage),
+    ]);
   }, []);
 
   /* ── Load all headers and their tasks ── */
@@ -386,7 +352,13 @@ function App() {
   // Each view starts at the top, like a page.
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [activePanel, byDateMode, showToday]);
+  }, [view, byDateMode]);
+
+  // The shared context is fresh on every page change: what was just edited on
+  // one page (a goal, a date, a journal line) shows on the next.
+  useEffect(() => {
+    void Promise.resolve().then(refreshContext);
+  }, [page.key, refreshContext]);
 
   const currentShift = activeShift(onCallShifts, clock);
 
@@ -471,6 +443,8 @@ function App() {
     }
   };
 
+  const headerNameById = new Map(headers.map((h) => [h._id, h.name]));
+
   /* ── Task CRUD ── */
 
   const handleAddTask = async (draft: {
@@ -523,24 +497,121 @@ function App() {
       setActionError(null);
     } catch (err) {
       setActionError((err as Error).message);
+      // Today showed the covered day already: put the archive's streak back
+      await refreshStreaks();
     }
   };
 
+  /** Put `task` in its header as given, undone tasks still above done ones. */
+  const showTask = (task: Task) =>
+    setHeaders((prev) =>
+      prev.map((h) => {
+        if (h._id !== task.headerId) return h;
+        const tasks = h.tasks.map((t) => (t._id === task._id ? task : t));
+        return {
+          ...h,
+          tasks: [
+            ...tasks.filter((t) => !t.done),
+            ...tasks.filter((t) => t.done),
+          ],
+        };
+      }),
+    );
+
+  // Done saves still on their way, per header. Only the last one refetches:
+  // an earlier refetch would answer before the later tick was stored and
+  // briefly untick it.
+  const savingDone = useRef<Record<string, number>>({});
+
+  /** The moment a tick earns: a habit's milestone. Project endings follow the
+      save, once the project itself says every step is done. */
+  const celebrate = (task: Task, streak: HabitStreak | undefined) => {
+    if (task.done || !isOneStepHeaderName(headerNameById.get(task.headerId) ?? "")) {
+      setMoment(null);
+      return;
+    }
+    const days = streak ? liveStreak(streak, true, todayDateKey()) : 1;
+    setMoment(streakMoment(task.name, days));
+  };
+
+  /** Say so when the project just had its last step ticked. */
+  const checkProjectFinished = (project: Project | undefined, early: boolean) => {
+    if (
+      project &&
+      !project.finishedAt &&
+      project.tasks.length > 0 &&
+      project.tasks.every((t) => t.done)
+    ) {
+      setMoment(projectMoment(project, project.tasks.length, early));
+    }
+  };
+
+  /**
+   * Tick or untick a task. It shows at once — the tick is the moment that has
+   * to feel rewarding, so it does not wait for the network — and is put back
+   * if the save fails. Resolves to whether it was saved.
+   */
   const handleToggleDone = (headerId: string) => async (taskId: string) => {
     const header = headers.find((h) => h._id === headerId);
     const task = header?.tasks.find((t) => t._id === taskId);
-    if (!task) return;
+    if (!task) return false;
+    celebrate(task, streakFor(streaks, task.name));
+    const saving = savingDone.current;
+    showTask({
+      ...task,
+      done: !task.done,
+      doneAt: task.done ? null : new Date().toISOString(),
+    });
+    saving[headerId] = (saving[headerId] ?? 0) + 1;
     try {
       await tasksApi.update(taskId, { done: !task.done });
-      await reloadHeaderTasks(headerId);
+    } catch (err) {
+      saving[headerId] -= 1;
+      showTask(task);
+      setActionError((err as Error).message);
+      return false;
+    }
+    saving[headerId] -= 1;
+    setJournalWrites((n) => n + 1);
+    try {
+      if (saving[headerId] === 0) await reloadHeaderTasks(headerId);
       // A task linked from a long-term project mirrors its done state there
       await syncProjectTasksForTodoDone(taskId, !task.done);
       // A task added from a life event mirrors its done state there too
       await syncLifeEventsForTodoDone(taskId, !task.done);
+      if (!task.done && header?.projectId) {
+        const projects = await projectsApi.getAll();
+        checkProjectFinished(
+          projects.find((p) => p._id === header.projectId),
+          (getEcdDateKey(task.ecd) ?? "") > todayDateKey(),
+        );
+      }
       setActionError(null);
     } catch (err) {
       setActionError((err as Error).message);
     }
+    return true;
+  };
+
+  /**
+   * A tick (or an undo) on Today. When the missed day was done too, its
+   * covered streak shows together with the tick, before the server confirms.
+   */
+  const handleTodayToggle = async (task: Task, alsoMakeUp?: boolean) => {
+    const key = task.name.trim().toLowerCase();
+    if (alsoMakeUp) {
+      setStreaks((prev) =>
+        prev?.[key] ? { ...prev, [key]: withMakeUp(prev[key]) } : prev,
+      );
+    }
+    const saving = handleToggleDone(task.headerId)(task._id);
+    const before = streakFor(streaks, task.name);
+    // The covered streak is the one that may have reached a milestone
+    if (alsoMakeUp && before) celebrate(task, withMakeUp(before));
+    const saved = await saving;
+    if (!alsoMakeUp) return;
+    if (saved) await handleMakeUp(task._id);
+    else await refreshStreaks();
   };
 
   const handleEditTask =
@@ -569,6 +640,140 @@ function App() {
         setActionError((err as Error).message);
       }
     };
+
+  /** Save a plan alert's moves, then show the list as it now is. */
+  const applyPlan = async (alert: PlanAlert) => {
+    try {
+      for (const move of alert.moves) {
+        const task = headers
+          .find((h) => h._id === move.headerId)
+          ?.tasks.find((t) => t._id === move.taskId);
+        if (!task) continue;
+        const ecd = { type: "date" as const, value: move.date };
+        await tasksApi.update(move.taskId, {
+          ecd,
+          ...(alert.vacationMove ? { vacationMove: true } : {}),
+        });
+        await syncProjectTasksForTodoEdit(
+          move.taskId,
+          task.name,
+          ecd,
+          task.notes,
+        );
+      }
+      setNotice(alert.done);
+      setActionError(null);
+    } catch (err) {
+      setActionError((err as Error).message);
+    }
+    await loadAll();
+  };
+
+  /**
+   * Write `detail` beside a habit on a day's Journal line. The page is read
+   * again first, so a line written meanwhile is never lost.
+   */
+  const writeHabitDetail = async (
+    date: string,
+    habitName: string,
+    detail: (current: string) => string,
+  ) => {
+    const current = await journalApi.get(date);
+    const saved = await journalApi.save(date, {
+      habits: withHabitDetail(
+        current.habits,
+        habitName,
+        detail(detailFor(current.habits, habitName)),
+      ),
+    });
+    if (date === todayDateKey()) setTodayPage(saved);
+    setJournalWrites((n) => n + 1);
+  };
+
+  const saveHabitDetail = async (habitName: string, detail: string) => {
+    try {
+      await writeHabitDetail(todayDateKey(), habitName, () => detail);
+      setDetailTask(null);
+      setActionError(null);
+    } catch (err) {
+      setActionError((err as Error).message);
+    }
+  };
+
+  /**
+   * Save a day's counts: one total and one ten-minute average per day (a
+   * new one replaces it). They show beside the habit in the Journal,
+   * and counting today's habit ticks it too.
+   */
+  const saveCounts = async (entry: CountEntry): Promise<boolean> => {
+    const { habitName, date, total, inTen } = entry;
+    try {
+      if (total !== null) {
+        const before = totalOn(counts, habitName, date);
+        if (before) await countsApi.update(before._id, { count: total });
+        else
+          await countsApi.create({
+            date,
+            habitName,
+            count: total,
+            minutes: null,
+          });
+      }
+      if (inTen !== null) {
+        const before = countsFor(counts, habitName).find(
+          (c) => c.date === date && c.source === "app",
+        );
+        if (before) await countsApi.update(before._id, { count: inTen });
+        else
+          await countsApi.create({
+            date,
+            habitName,
+            count: inTen,
+            minutes: COUNT_MINUTES,
+          });
+      }
+      const all = await countsApi.getAll();
+      setCounts(all);
+
+      if (date === todayDateKey()) {
+        const open = headers
+          .filter((h) => isOneStepHeaderName(h.name))
+          .flatMap((h) => h.tasks)
+          .find(
+            (t) =>
+              !t.done &&
+              t.name.trim().toLowerCase() === habitName.trim().toLowerCase(),
+          );
+        if (open) {
+          if (streakFor(streaks, open.name)?.makeUp) setNextMakeUp(open);
+          else await handleTodayToggle(open);
+        }
+      }
+      const saved = countsFor(all, habitName)
+        .filter((c) => c.date === date)
+        .map((c) => c.count);
+      await writeHabitDetail(date, habitName, (detail) =>
+        withCountText(detail, countText(all, habitName, date), saved),
+      );
+      setDetailTask(null);
+      setActionError(null);
+      return true;
+    } catch (err) {
+      setActionError((err as Error).message);
+      return false;
+    }
+  };
+
+  /** Put a finished project on the shelf in Goals, and show it there. */
+  const shelveProject = async (projectId: string) => {
+    try {
+      await projectsApi.update(projectId, { finished: true });
+      setMoment(null);
+      openView("goals");
+    } catch (err) {
+      setActionError((err as Error).message);
+    }
+  };
 
   /** Announced when a keyboard move on a task would cross the done line. */
   const taskBarrierMessage = (task: Task) =>
@@ -635,7 +840,6 @@ function App() {
   /* ── Derived view data ── */
 
   const addTaskHeader = headers.find((h) => h._id === addTaskHeaderId);
-  const headerNameById = new Map(headers.map((h) => [h._id, h.name]));
 
   // Daily habit tasks under "One Step At A Time" are linked to their goal
   // step by name — TaskCard locks name/schedule edits for them.
@@ -719,12 +923,92 @@ function App() {
     ].filter((section) => section.groups.length > 0);
   })();
 
-  // Today view: open tasks due today or earlier, in the todo's own order.
+  // Today view: open tasks due today or earlier, in the todo's own order, and
+  // the ones already ticked today.
   const todayList = todayTasks(headers, today);
+  const todayDone = doneTodayTasks(headers, today);
+  const dayComplete = todayList.length === 0 && todayDone.length > 0;
 
-  const currentPanel = PANELS.find((p) => p.key === activePanel) ?? null;
-  const onTodayView = activePanel === null && showToday;
-  const onTasksView = activePanel === null && !showToday;
+  // Habits ticked today, by name — the archive has not scored them yet.
+  const isHabit = (task: Task) => oneStepHeaderIds.has(task.headerId);
+  const habitsDoneToday = new Set(
+    headers
+      .flatMap((h) => h.tasks)
+      .filter((t) => isHabit(t) && doneDateKey(t) === today)
+      .map((t) => t.name.trim().toLowerCase()),
+  );
+  /** The streak with today's tick counted, for the todo and Goals badges. */
+  const withToday = (name: string, streak: HabitStreak): HabitStreak => {
+    const current = liveStreak(
+      streak,
+      habitsDoneToday.has(name.trim().toLowerCase()),
+      today,
+    );
+    return { ...streak, current, longest: Math.max(streak.longest, current) };
+  };
+  const isDoneToday = (name: string) =>
+    habitsDoneToday.has(name.trim().toLowerCase());
+  /** Every day ever kept, today's tick included. */
+  const beadsOf = (name: string) =>
+    liveBeads(streakFor(streaks, name), isDoneToday(name), today);
+  const badgeFor = (task: Task): HabitStreak | undefined => {
+    const streak = isHabit(task) ? streakFor(streaks, task.name) : undefined;
+    return streak && withToday(task.name, streak);
+  };
+  const habitsOpen = todayList.filter(isHabit).length;
+  const habitsDone = todayDone.filter(isHabit).length;
+
+  const tally = dayTally(habitsDone, todayDone.length - habitsDone);
+
+  // What last night's page said to start with, while it is still open
+  const planned = lastPage?.tomorrow ?? null;
+  const plannedTask = planned
+    ? todayList.find(
+        (t) => t.name.trim().toLowerCase() === planned.name.trim().toLowerCase(),
+      )
+    : undefined;
+  const nextTask = plannedTask ?? todayList[0];
+  const tickNext = () => {
+    if (!nextTask) return;
+    const makeUp = isHabit(nextTask)
+      ? streakFor(streaks, nextTask.name)?.makeUp
+      : null;
+    if (makeUp) setNextMakeUp(nextTask);
+    else void handleTodayToggle(nextTask);
+  };
+  const answerNext = (alsoMakeUp: boolean) => {
+    if (nextMakeUp) void handleTodayToggle(nextMakeUp, alsoMakeUp);
+    setNextMakeUp(null);
+  };
+  const nextMissed = nextMakeUp && streakFor(streaks, nextMakeUp.name)?.makeUp;
+
+  const alerts = planAlerts(headers, vacations, onCallShifts, clock, today);
+  const upcoming = comingUp(
+    { shifts: onCallShifts, lifeEvents, vacations, alerts },
+    clock,
+    today,
+  );
+
+  // Headers a plain task can go under: habits and project steps have their own
+  const plainHeaders = headers.filter(
+    (h) => !oneStepHeaderIds.has(h._id) && !projectHeaderIds.has(h._id),
+  );
+  const addForToday = () => {
+    const header = plainHeaders[0];
+    if (!header) {
+      setHeaderModalState({ mode: "add" });
+      return;
+    }
+    setAddTask({
+      headerId: header._id,
+      choose: true,
+      initial: { name: "", notes: "", ecd: { type: "date", value: today } },
+    });
+  };
+
+  const decidedTask = deciding
+    ? headers.flatMap((h) => h.tasks).find((t) => t._id === deciding.taskId)
+    : undefined;
 
   const themeLabel =
     theme === "system" ? "System" : theme === "light" ? "Light" : "Dark";
@@ -750,164 +1034,162 @@ function App() {
           )
         }
       >
-      {(header, _idx, headerReorder) => {
-        const visibleTasks = header.tasks;
-        const openInHeader = visibleTasks.filter((t) => !t.done).length;
-        const open = headerSections.isOpen(header._id);
-        const bodyId = `header-tasks-${header._id}`;
+        {(header, _idx, headerReorder) => {
+          const visibleTasks = header.tasks;
+          const openInHeader = visibleTasks.filter((t) => !t.done).length;
+          const open = headerSections.isOpen(header._id);
+          const bodyId = `header-tasks-${header._id}`;
 
-        return (
-          <section
-            key={header._id}
-            className={[
-              "readme-section",
-              "readme-section--sortable",
-              !open && "readme-section--collapsed",
-              headerReorder.lifted && "readme-section--lifted",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-            {...headerReorder.rowProps}
-          >
-            {/* ── Header heading ── */}
-            <div className="readme-heading">
-              <button
-                type="button"
-                className="readme-heading__grip"
-                aria-label={`Reorder header ${header.name}`}
-                title="Drag to reorder"
-                {...headerReorder.handleProps}
-              >
-                <Icon name="grip-vertical" size={16} />
-              </button>
-              <div className="readme-heading__title">
-                {/* A click on the name folds the section too (the chevron
-                    stays the keyboard / screen-reader control) */}
-                <h2
-                  className="readme-heading__text readme-heading__name-toggle"
-                  onClick={() => headerSections.toggle(header._id)}
-                  title={open ? "Collapse" : "Expand"}
-                >
-                  {header.name}
-                </h2>
-                <span
-                  className="readme-heading__count"
-                  title={`${openInHeader} open`}
-                >
-                  {openInHeader}
-                </span>
-              </div>
-
-              <div className="readme-heading__actions readme-heading__actions--reveal">
-                <button
-                  className="readme-heading__add-btn"
-                  onClick={() =>
-                    setHeaderModalState({
-                      mode: "edit",
-                      headerId: header._id,
-                      name: header.name,
-                    })
-                  }
-                  aria-label="Edit header"
-                  title="Edit header"
-                >
-                  <Icon name="pencil" size={15} />
-                </button>
-                <button
-                  className="readme-heading__add-btn icon-btn--danger"
-                  onClick={() =>
-                    setDeleteTarget({
-                      type: "header",
-                      headerId: header._id,
-                      id: header._id,
-                      name: header.name,
-                    })
-                  }
-                  aria-label="Delete header"
-                  title="Delete header"
-                >
-                  <Icon name="trash" size={15} />
-                </button>
-              </div>
-              {/* Add task stays visible: it's the section's main action */}
-              <button
-                className="readme-heading__add-btn app-add-task-btn"
-                onClick={() => setAddTask({ headerId: header._id })}
-                aria-label={`Add task to ${header.name}`}
-                title="Add task"
-              >
-                <Icon name="plus" size={16} />
-              </button>
-              <SectionToggle
-                name={header.name}
-                open={open}
-                onToggle={() => headerSections.toggle(header._id)}
-                controls={bodyId}
-              />
-            </div>
-
-            {!open && openInHeader > 0 && (
-              <p className="readme-section__preview">
-                {previewNames(
-                  visibleTasks.filter((t) => !t.done).map((t) => t.name),
-                )}
-              </p>
-            )}
-
-            {/* ── Task list ── */}
-            <ReorderableList
-              className="readme-tasks"
-              id={bodyId}
-              hidden={!open}
-              items={visibleTasks}
-              getId={(task) => task._id}
-              groupOf={(task) => task.done}
-              barrierMessage={taskBarrierMessage}
-              getLabel={(task) => task.name}
-              onMove={(task, to) =>
-                handleMoveTask(header._id)(
-                  task._id,
-                  targetPriority(
-                    visibleTasks.map((t) => t.priority),
-                    to,
-                  ),
-                )
-              }
-              after={
-                visibleTasks.length === 0 && (
-                  <button
-                    className="app-empty-row"
-                    onClick={() => setAddTask({ headerId: header._id })}
-                  >
-                    <Icon name="plus" size={14} />
-                    <span className="empty-message">No tasks yet — add one!</span>
-                  </button>
-                )
-              }
+          return (
+            <section
+              key={header._id}
+              className={[
+                "readme-section",
+                "readme-section--sortable",
+                !open && "readme-section--collapsed",
+                headerReorder.lifted && "readme-section--lifted",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              {...headerReorder.rowProps}
             >
-              {(task, _index, reorder) => (
-                <TaskCard
-                  key={task._id}
-                  task={task}
-                  reorder={reorder}
-                  goalManaged={oneStepHeaderIds.has(header._id)}
-                  origin={originOf(header._id)}
-                  streak={
-                    oneStepHeaderIds.has(header._id)
-                      ? streakFor(streaks, task.name)
-                      : undefined
-                  }
-                  onToggleDone={handleToggleDone(header._id)}
-                  onEdit={handleEditTask(header._id)}
-                  onMakeUp={handleMakeUp}
-                  onDelete={handleDeleteTask(header._id)}
-                  onCopy={handleCopyTask}
+              {/* ── Header heading ── */}
+              <div className="readme-heading">
+                <button
+                  type="button"
+                  className="readme-heading__grip"
+                  aria-label={`Reorder header ${header.name}`}
+                  title="Drag to reorder"
+                  {...headerReorder.handleProps}
+                >
+                  <Icon name="grip-vertical" size={16} />
+                </button>
+                <div className="readme-heading__title">
+                  {/* A click on the name folds the section too (the chevron
+                    stays the keyboard / screen-reader control) */}
+                  <h2
+                    className="readme-heading__text readme-heading__name-toggle"
+                    onClick={() => headerSections.toggle(header._id)}
+                    title={open ? "Collapse" : "Expand"}
+                  >
+                    {header.name}
+                  </h2>
+                  <span
+                    className="readme-heading__count"
+                    title={`${openInHeader} open`}
+                  >
+                    {openInHeader}
+                  </span>
+                </div>
+
+                <div className="readme-heading__actions readme-heading__actions--reveal">
+                  <button
+                    className="readme-heading__add-btn"
+                    onClick={() =>
+                      setHeaderModalState({
+                        mode: "edit",
+                        headerId: header._id,
+                        name: header.name,
+                      })
+                    }
+                    aria-label="Edit header"
+                    title="Edit header"
+                  >
+                    <Icon name="pencil" size={15} />
+                  </button>
+                  <button
+                    className="readme-heading__add-btn icon-btn--danger"
+                    onClick={() =>
+                      setDeleteTarget({
+                        type: "header",
+                        headerId: header._id,
+                        id: header._id,
+                        name: header.name,
+                      })
+                    }
+                    aria-label="Delete header"
+                    title="Delete header"
+                  >
+                    <Icon name="trash" size={15} />
+                  </button>
+                </div>
+                {/* Add task stays visible: it's the section's main action */}
+                <button
+                  className="readme-heading__add-btn app-add-task-btn"
+                  onClick={() => setAddTask({ headerId: header._id })}
+                  aria-label={`Add task to ${header.name}`}
+                  title="Add task"
+                >
+                  <Icon name="plus" size={16} />
+                </button>
+                <SectionToggle
+                  name={header.name}
+                  open={open}
+                  onToggle={() => headerSections.toggle(header._id)}
+                  controls={bodyId}
                 />
+              </div>
+
+              {!open && openInHeader > 0 && (
+                <p className="readme-section__preview">
+                  {previewNames(
+                    visibleTasks.filter((t) => !t.done).map((t) => t.name),
+                  )}
+                </p>
               )}
-            </ReorderableList>
-          </section>
-        );
-      }}
+
+              {/* ── Task list ── */}
+              <ReorderableList
+                className="readme-tasks"
+                id={bodyId}
+                hidden={!open}
+                items={visibleTasks}
+                getId={(task) => task._id}
+                groupOf={(task) => task.done}
+                barrierMessage={taskBarrierMessage}
+                getLabel={(task) => task.name}
+                onMove={(task, to) =>
+                  handleMoveTask(header._id)(
+                    task._id,
+                    targetPriority(
+                      visibleTasks.map((t) => t.priority),
+                      to,
+                    ),
+                  )
+                }
+                after={
+                  visibleTasks.length === 0 && (
+                    <button
+                      className="app-empty-row"
+                      onClick={() => setAddTask({ headerId: header._id })}
+                    >
+                      <Icon name="plus" size={14} />
+                      <span className="empty-message">
+                        No tasks yet — add one!
+                      </span>
+                    </button>
+                  )
+                }
+              >
+                {(task, _index, reorder) => (
+                  <TaskCard
+                    key={task._id}
+                    task={task}
+                    reorder={reorder}
+                    goalManaged={oneStepHeaderIds.has(header._id)}
+                    origin={originOf(header._id)}
+                    streak={badgeFor(task)}
+                    onToggleDone={handleToggleDone(header._id)}
+                    onEdit={handleEditTask(header._id)}
+                    onMakeUp={handleMakeUp}
+                    onDelete={handleDeleteTask(header._id)}
+                    onCopy={handleCopyTask}
+                  />
+                )}
+              </ReorderableList>
+            </section>
+          );
+        }}
       </ReorderableList>
 
       {headers.length === 0 && (
@@ -999,11 +1281,7 @@ function App() {
                       headerName={headerNameById.get(task.headerId)}
                       goalManaged={oneStepHeaderIds.has(task.headerId)}
                       origin={originOf(task.headerId)}
-                      streak={
-                        oneStepHeaderIds.has(task.headerId)
-                          ? streakFor(streaks, task.name)
-                          : undefined
-                      }
+                      streak={badgeFor(task)}
                       onToggleDone={handleToggleDone(task.headerId)}
                       onEdit={handleEditTask(task.headerId)}
                       onMakeUp={handleMakeUp}
@@ -1059,22 +1337,66 @@ function App() {
   };
 
   const renderTasksView = () =>
-    renderLoadState() ?? (byDateMode ? renderByDate() : renderTaskList());
+    renderLoadState() ?? (
+      <>
+        {alerts.slice(0, 3).map((alert) => (
+          <div key={alert.key} className="plan-alert" role="note">
+            <span className="plan-alert__text">{alert.text}</span>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => void applyPlan(alert)}
+            >
+              {alert.button}
+            </button>
+          </div>
+        ))}
+        {byDateMode ? renderByDate() : renderTaskList()}
+      </>
+    );
 
   const renderTodayView = () =>
     renderLoadState() ?? (
       <TodayList
         tasks={todayList}
-        restart={restartBanner(latestRestart?.date, today)}
+        done={todayDone}
+        today={today}
+        aside={
+          <TodayAside
+            affirmations={affirmations}
+            upcoming={upcoming}
+            onOpen={(target) => openView(target === "tasks" ? "todo" : target)}
+            week={habitWeek(
+              streaks,
+              { done: habitsDone, total: habitsDone + habitsOpen },
+              today,
+            )}
+            restart={restartBanner(latestRestart?.date, today)}
+          />
+        }
+        tally={tally}
+        first={plannedTask ? planned : null}
+        goalOf={(task) =>
+          isHabit(task) ? habitPurpose(goals, task.name) : undefined
+        }
+        smallerFor={(task) =>
+          smallerOn(goalOfHabit(goals, task.name)?.step, today)
+        }
+        detailFor={(task) => detailFor(todayPage?.habits ?? [], task.name)}
+        onDetail={setDetailTask}
+        isCounted={(task) => isCountable(task.name, counts)}
+        onAdd={addForToday}
+        onSeeBuilt={() => openView("goals")}
+        onCloseDay={() => openView("journal")}
+        // A habit the archive has never scored starts from 0
         streakFor={(task) =>
-          oneStepHeaderIds.has(task.headerId)
-            ? streakFor(streaks, task.name)
+          isHabit(task) && streaks
+            ? (streakFor(streaks, task.name) ?? { current: 0, longest: 0 })
             : undefined
         }
-        onToggleDone={async (task, alsoMakeUp) => {
-          await handleToggleDone(task.headerId)(task._id);
-          if (alsoMakeUp) await handleMakeUp(task._id);
-        }}
+        onToggleDone={(task, alsoMakeUp) =>
+          void handleTodayToggle(task, alsoMakeUp)
+        }
         onMove={(task, priority) =>
           handleMoveTask(task.headerId)(task._id, priority)
         }
@@ -1082,153 +1404,126 @@ function App() {
       />
     );
 
+  /** One menu item: a page, with Today's count and the live dots. */
+  const renderNavItem = (item: PageInfo) => {
+    const current = page.key === item.key;
+    const live =
+      item.key === "away" &&
+      (currentShift || (vacationStatus?.onVacation && vacationStatus.active));
+    return (
+      <button
+        key={item.key}
+        type="button"
+        className={`app-nav__item ${item.key}-nav-btn${current ? " app-nav__item--current" : ""}`}
+        onClick={() => openView(item.views[0].key)}
+        aria-current={current ? "page" : undefined}
+      >
+        <span className="app-nav__icon">
+          <Icon name={item.icon} size={19} />
+        </span>
+        <span className="app-nav__label">{item.label}</span>
+        {item.key === "today" && !loading && todayList.length > 0 && (
+          <span className="app-nav__count app-nav__count--due">
+            {todayList.length}
+          </span>
+        )}
+        {item.key === "today" && !loading && dayComplete && (
+          <span
+            className="app-nav__complete"
+            role="img"
+            aria-label="Day complete"
+            title="Day complete"
+          >
+            <Icon name="check" size={12} strokeWidth={3.4} />
+          </span>
+        )}
+        {item.key === "tasks" && !loading && openCount > 0 && (
+          <span className="app-nav__count">{openCount}</span>
+        )}
+        {live && (
+          <span
+            className={`app-nav__live${currentShift ? "" : " app-nav__live--vacation"}`}
+            title={currentShift ? "On call now" : "On vacation"}
+            aria-hidden="true"
+          />
+        )}
+      </button>
+    );
+  };
+
   return (
     <div className="app-shell">
-      {/* ── Sidebar: brand + grouped navigation (a top bar on phones) ── */}
+      {/* ── Menu: a sidebar, or a bar at the bottom on phones ── */}
       <aside className="app-sidebar">
         <div className="app-brand">
-          <span className="app-brand__mark" aria-hidden="true">
-            <Icon name="check" size={14} strokeWidth={3} />
-          </span>
           <h1 className="app-brand__title">Task At Hand</h1>
-          <button
-            className="icon-btn app-theme-btn"
-            onClick={cycleTheme}
-            aria-label={`Colour theme: ${themeLabel}`}
-            title={`Theme: ${themeLabel} (click to switch)`}
-          >
-            <Icon
-              name={
-                theme === "system"
-                  ? "monitor"
-                  : theme === "light"
-                    ? "sun"
-                    : "moon"
-              }
-            />
-          </button>
         </div>
-
-        <nav className="app-nav" aria-label="Views">
-          <div className="app-nav__group">
+        <nav className="app-nav" aria-label="Pages">
+          <div className="app-nav__group app-nav__group--main">
+            {MAIN_PAGES.map(renderNavItem)}
+          </div>
+          <div
+            className={`app-nav__group app-nav__group--more${moreOpen ? " app-nav__group--open" : ""}`}
+            id="more-pages"
+          >
+            {MORE_PAGES.map(renderNavItem)}
             <button
-              className={`app-nav__item today-nav-btn${onTodayView ? " app-nav__item--current" : ""}`}
-              onClick={showTodayView}
-              aria-current={onTodayView ? "page" : undefined}
-              title="Open tasks due today or overdue"
+              type="button"
+              className="app-nav__item app-theme-btn"
+              onClick={cycleTheme}
+              aria-label={`Colour theme: ${themeLabel}`}
+              title={`Theme: ${themeLabel} (click to switch)`}
             >
-              <span
-                className="app-nav__icon"
-                style={{ background: "var(--hue-today)" }}
-              >
-                <Icon name="sun" size={14} />
+              <span className="app-nav__icon">
+                <Icon
+                  name={
+                    theme === "system"
+                      ? "monitor"
+                      : theme === "light"
+                        ? "sun"
+                        : "moon"
+                  }
+                  size={19}
+                />
               </span>
-              <span className="app-nav__label">Today</span>
-              {!loading && todayList.length > 0 && (
-                <span className="app-nav__count app-nav__count--due">
-                  {todayList.length}
-                </span>
-              )}
-            </button>
-            <button
-              className={`app-nav__item tasks-nav-btn${onTasksView && !byDateMode ? " app-nav__item--current" : ""}`}
-              onClick={() => showTasks(false)}
-              aria-current={onTasksView && !byDateMode ? "page" : undefined}
-              title="Your todo list, grouped by header"
-            >
-              <span
-                className="app-nav__icon"
-                style={{ background: "var(--hue-tasks)" }}
-              >
-                <Icon name="tasks" size={14} />
-              </span>
-              <span className="app-nav__label">Tasks</span>
-              {!loading && openCount > 0 && (
-                <span className="app-nav__count">{openCount}</span>
-              )}
-            </button>
-            {/* By Date is a todo-list filter, not a panel: its pressed state
-                survives visiting a panel, and from a panel it opens the todo
-                grouped by date. */}
-            <button
-              className={`app-nav__item bydate-toggle-btn${byDateMode ? " bydate-toggle-btn--active" : ""}${onTasksView && byDateMode ? " app-nav__item--current" : ""}`}
-              onClick={() =>
-                onTasksView ? setByDateMode((prev) => !prev) : showTasks(true)
-              }
-              aria-label={
-                byDateMode ? "Disable by date view" : "Enable by date view"
-              }
-              aria-pressed={byDateMode}
-              title={
-                byDateMode
-                  ? "By date view on — tasks grouped by date"
-                  : "Group tasks by date"
-              }
-            >
-              <span
-                className="app-nav__icon"
-                style={{ background: "var(--hue-bydate)" }}
-              >
-                <Icon name="calendar" size={14} />
-              </span>
-              <span className="app-nav__label">By date</span>
-              {!loading && dueCount > 0 && (
-                <span className="app-nav__count app-nav__count--due">
-                  {dueCount}
-                </span>
-              )}
+              <span className="app-nav__label">Theme: {themeLabel}</span>
             </button>
           </div>
-
-          {NAV_GROUPS.map((group) => (
-            <div key={group.label ?? "top"} className="app-nav__group">
-              {group.label && (
-                <p className="app-nav__group-label">{group.label}</p>
-              )}
-              {group.items.map((item) => {
-                const active = activePanel === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    className={`app-nav__item ${item.key}-toggle-btn${active ? ` ${item.key}-toggle-btn--active app-nav__item--current` : ""}`}
-                    onClick={() => togglePanel(item.key)}
-                    aria-label={`${active ? "Hide" : "Show"} ${item.noun}`}
-                    aria-pressed={active}
-                    title={item.description}
-                  >
-                    <span
-                      className="app-nav__icon"
-                      style={{ background: `var(--hue-${item.key})` }}
-                    >
-                      <Icon name={item.icon} size={14} />
-                    </span>
-                    <span className="app-nav__label">{item.label}</span>
-                    {item.key === "oncall" && currentShift && (
-                      <span
-                        className="app-nav__live"
-                        title="On call now"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {item.key === "vacation" &&
-                      vacationStatus?.onVacation &&
-                      vacationStatus.active && (
-                        <span
-                          className="app-nav__live app-nav__live--vacation"
-                          title="On vacation"
-                          aria-hidden="true"
-                        />
-                      )}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+          <button
+            type="button"
+            className={`app-nav__item app-nav__more-btn${MORE_PAGES.includes(page) ? " app-nav__item--current" : ""}`}
+            aria-expanded={moreOpen}
+            aria-controls="more-pages"
+            onClick={() => setMoreOpen((open) => !open)}
+          >
+            <span className="app-nav__icon">
+              <Icon name="dots" size={19} strokeWidth={3} />
+            </span>
+            <span className="app-nav__label">More</span>
+          </button>
         </nav>
       </aside>
 
       {/* ── Main column ── */}
       <main className="app-main">
+        <Sky
+          title={page.key === "today" ? todayHeading() : page.label}
+          description={
+            page.key === "today"
+              ? loading || error
+                ? ""
+                : skyLine(todayDone.length, todayDone.length + todayList.length)
+              : page.description
+          }
+          done={todayDone.length}
+          total={todayDone.length + todayList.length}
+          slim={page.key !== "today"}
+          next={
+            page.key !== "today" && nextTask
+              ? { name: nextTask.name, onDone: tickNext }
+              : null
+          }
+        />
         <div className="app-main__inner">
           {actionError && (
             <div className="alert alert--danger app-action-error" role="alert">
@@ -1247,13 +1542,13 @@ function App() {
             </div>
           )}
 
-          {/* Shown in every view *except* the Vacation panel, which carries its
+          {/* Shown on every page *except* Time away, which carries its
               own fuller banner: booking time off and forgetting is the failure
               mode this feature actually has, but two banners stacked on the same
               screen is just noise. */}
           {vacationStatus?.onVacation &&
             vacationStatus.active &&
-            activePanel !== "vacation" && (
+            page.key !== "away" && (
               <div className="app-banner app-vacation-banner" role="status">
                 <span className="app-banner__icon" aria-hidden="true">
                   <Icon name="vacation" size={14} />
@@ -1269,14 +1564,14 @@ function App() {
                 </span>
                 <button
                   className="btn btn--ghost btn--sm app-banner__btn app-vacation-banner__btn"
-                  onClick={() => openPanel("vacation")}
+                  onClick={() => openView("away")}
                   aria-label="Manage vacation"
                 >
                   Manage
                 </button>
               </div>
             )}
-          {/* On call right now — shown in every view, including On-call. */}
+          {/* On call right now — shown on every page. */}
           {currentShift && (
             <div
               className={`app-banner app-oncall-banner app-oncall-banner--${currentShift.type}`}
@@ -1291,10 +1586,10 @@ function App() {
                 · until {untilLabel(currentShift, clock)} ·{" "}
                 {formatSpan(minutesLeft(currentShift, clock))} left
               </span>
-              {activePanel !== "oncall" && (
+              {page.key !== "away" && (
                 <button
                   className="btn btn--ghost btn--sm app-banner__btn app-oncall-banner__btn"
-                  onClick={() => openPanel("oncall")}
+                  onClick={() => openView("away")}
                   aria-label="Manage on-call"
                 >
                   Manage
@@ -1303,104 +1598,206 @@ function App() {
             </div>
           )}
 
-          {onTodayView ? (
-            <div className="app-view app-view--today">
-              <header className="page-header">
-                <div className="page-header__text">
-                  <h2 className="page-header__title">Today</h2>
-                  <p className="page-header__description">
-                    {todayHeading()}
-                    {!loading && !error && ` · ${todayList.length} to do`}
-                  </p>
+          {moment && (
+            <Moment
+              moment={moment}
+              onAct={() => {
+                if (moment.projectId) void shelveProject(moment.projectId);
+                else {
+                  setMoment(null);
+                  openView("goals");
+                }
+              }}
+              onClose={() => setMoment(null)}
+            />
+          )}
+
+          <div
+            className={`app-view app-view--${view}${page.views.length > 1 ? " app-view--tabs" : ""}`}
+          >
+            {page.views.length > 1 && (
+              <div className="page-tabs">
+                <div
+                  className="segmented"
+                  role="group"
+                  aria-label={`${page.label} views`}
+                >
+                  {page.views.map((v) => (
+                    <button
+                      key={v.key}
+                      type="button"
+                      className={`segmented__btn ${v.key}-tab-btn${view === v.key ? " segmented__btn--active" : ""}`}
+                      aria-pressed={view === v.key}
+                      onClick={() => openView(v.key)}
+                    >
+                      {v.label}
+                    </button>
+                  ))}
                 </div>
-              </header>
-              {renderTodayView()}
-            </div>
-          ) : onTasksView ? (
-            <div className="app-view">
-              <header className="page-header">
-                <div className="page-header__text">
-                  <h2 className="page-header__title">
-                    {byDateMode ? "By date" : "Tasks"}
-                  </h2>
-                  <p className="page-header__description">
-                    {todayHeading()}
-                    {!loading && !error && (
-                      <>
-                        {" · "}
-                        {openCount} open
-                        {dueCount > 0 && ` · ${dueCount} due`}
-                      </>
-                    )}
-                  </p>
-                </div>
-                {/* Add Header: the todo view's toolbar */}
-                {!byDateMode && (
-                  <div className="page-header__actions app__toolbar">
+              </div>
+            )}
+
+            {view === "today" && renderTodayView()}
+
+            {view === "todo" && (
+              <>
+                {/* How to group the list, and Add Header (which only makes
+                    sense while headers show) */}
+                <div className="app__toolbar">
+                  <span className="app__summary" role="status">
+                    {notice ??
+                      (!loading &&
+                        !error &&
+                        `${openCount} open${dueCount > 0 ? ` · ${dueCount} due` : ""}`)}
+                  </span>
+                  <label className="view-by">
+                    <span className="view-by__label">View by</span>
+                    <span className="view-by__control">
+                      <select
+                        className="view-by__select"
+                        value={byDateMode ? "date" : "headers"}
+                        onChange={(e) =>
+                          setByDateMode(e.target.value === "date")
+                        }
+                      >
+                        <option value="headers">Headers</option>
+                        <option value="date">Date</option>
+                      </select>
+                      <Icon name="chevron-down" size={14} />
+                    </span>
+                  </label>
+                  {!byDateMode && (
                     <AddButton
                       ariaLabel="Add header"
                       onClick={() => setHeaderModalState({ mode: "add" })}
                     />
-                  </div>
-                )}
-              </header>
-              {renderTasksView()}
-            </div>
-          ) : (
-            currentPanel && (
-              <div
-                className={`app-view app-view--panel app-view--${currentPanel.key}`}
-              >
-                <header className="page-header">
-                  <div className="page-header__text">
-                    <h2 className="page-header__title">{currentPanel.label}</h2>
-                    <p className="page-header__description">
-                      {currentPanel.description}
-                    </p>
-                  </div>
-                </header>
+                  )}
+                </div>
+                {renderTasksView()}
+              </>
+            )}
+            {view === "projects" && (
+              <ProjectsPanel
+                onTasksChanged={loadAll}
+                onProjectTicked={(project) =>
+                  checkProjectFinished(project, false)
+                }
+                onShelve={(project) => void shelveProject(project._id)}
+              />
+            )}
+            {view === "lists" && (
+              <EventsPanel
+                onTasksAdded={loadAll}
+                onViewTodo={() => openView("todo")}
+              />
+            )}
 
-                {activePanel === "journal" && <JournalPanel />}
-                {activePanel === "insights" && (
-                  <InsightsPanel
-                    onRestarted={() => {
-                      void refreshRestart();
-                      void refreshStreaks();
-                    }}
-                  />
+            {view === "goals" && (
+              <GoalsPanel
+                onTasksChanged={loadAll}
+                withToday={withToday}
+                beadsOf={beadsOf}
+                isDoneToday={isDoneToday}
+                counts={counts}
+              />
+            )}
+            {view === "dreams" && (
+              <DreamBoard
+                goals={goals}
+                onOpenProjects={() => openView("projects")}
+              />
+            )}
+            {view === "counter" && (
+              <CounterPanel
+                counts={counts}
+                habits={goals
+                  .flatMap((g) => g.steps)
+                  .map((step) => step.name)
+                  .filter((name) => isCountable(name, counts))}
+                today={today}
+                onSave={saveCounts}
+                onCountsChanged={setCounts}
+              />
+            )}
+
+            {page.key === "insights" && (
+              <InsightsPanel
+                view={view as "patterns" | "alltime" | "coach"}
+                goals={goals}
+                onGoalsChanged={refreshContext}
+                onDecide={setDeciding}
+                isOpenTask={(id) =>
+                  headers.some((h) =>
+                    h.tasks.some((t) => t._id === id && !t.done),
+                  )
+                }
+                onRestarted={() => {
+                  void refreshRestart();
+                  void refreshStreaks();
+                }}
+              />
+            )}
+
+            {view === "journal" && (
+              <JournalPanel
+                writes={journalWrites}
+                firstChoices={firstTaskChoices(
+                  headers,
+                  addDaysToDateKey(today, 1),
                 )}
-                {activePanel === "events" && (
-                  <EventsPanel
-                    onTasksAdded={loadAll}
-                    onViewTodo={() => showTasks(byDateMode)}
-                  />
-                )}
-                {activePanel === "lifeevents" && (
+              />
+            )}
+
+            {view === "people" && (
+              <div className="columns">
+                <section className="block" aria-label="Dates to remember">
+                  <div className="block__head">
+                    <h3 className="block__title">Birthdays and anniversaries</h3>
+                  </div>
                   <LifeEventsPanel onTasksChanged={loadAll} />
-                )}
-                {activePanel === "goals" && (
-                  <GoalsPanel onTasksChanged={loadAll} />
-                )}
-                {activePanel === "projects" && (
-                  <ProjectsPanel onTasksChanged={loadAll} />
-                )}
-                {activePanel === "affirmations" && <AffirmationsPanel />}
-                {activePanel === "calls" && <CallsPanel />}
-                {activePanel === "vacation" && (
-                  <VacationPanel
-                    onTasksChanged={async () => {
-                      await loadAll();
-                      await refreshVacationStatus();
-                    }}
-                    onStatusChanged={setVacationStatus}
-                  />
-                )}
-                {activePanel === "oncall" && (
-                  <OnCallPanel onShiftsChanged={refreshOnCall} />
-                )}
+                </section>
+                <section className="block" aria-label="Calls">
+                  <div className="block__head">
+                    <h3 className="block__title">Calls</h3>
+                  </div>
+                  <CallsPanel />
+                </section>
               </div>
-            )
-          )}
+            )}
+
+            {view === "away" && (
+              <div className="columns">
+                <div>
+                  <AwayCalendar
+                    vacations={vacations}
+                    shifts={onCallShifts}
+                    headers={headers}
+                    today={today}
+                  />
+                  <section className="block" aria-label="Trips">
+                    <div className="block__head">
+                      <h3 className="block__title">Trips</h3>
+                    </div>
+                    <VacationPanel
+                      onTasksChanged={async () => {
+                        await loadAll();
+                        await refreshVacationStatus();
+                      }}
+                      onStatusChanged={() => void refreshVacationStatus()}
+                    />
+                  </section>
+                </div>
+                <section className="block" aria-label="On call">
+                  <div className="block__head">
+                    <h3 className="block__title">On call</h3>
+                  </div>
+                  <OnCallPanel onShiftsChanged={refreshOnCall} />
+                </section>
+              </div>
+            )}
+
+            {view === "reminders" && <RemindersPanel />}
+          </div>
         </div>
       </main>
 
@@ -1426,8 +1823,25 @@ function App() {
 
       {addTaskHeader && (
         <AddTaskModal
-          key={addTask?.initial ? `copy-${addTaskHeader._id}` : addTaskHeader._id}
+          // Choosing another header must not clear what is typed
+          key={
+            addTask?.choose
+              ? "today"
+              : addTask?.initial
+                ? `copy-${addTaskHeader._id}`
+                : addTaskHeader._id
+          }
           headerName={addTaskHeader.name}
+          choice={
+            addTask?.choose
+              ? {
+                  headers: plainHeaders,
+                  value: addTaskHeader._id,
+                  onChange: (headerId) =>
+                    setAddTask((prev) => prev && { ...prev, headerId }),
+                }
+              : undefined
+          }
           initial={addTask?.initial}
           onConfirm={handleAddTask}
           onCancel={() => setAddTask(null)}
@@ -1443,6 +1857,75 @@ function App() {
             headerModalState.mode === "add" ? handleAddHeader : handleEditHeader
           }
           onCancel={() => setHeaderModalState(null)}
+        />
+      )}
+
+      {nextMakeUp && nextMissed && (
+        <MakeUpModal
+          taskName={nextMakeUp.name}
+          dayLabel={makeUpDayPhrase(nextMissed.dueDate)}
+          restores={nextMissed.restores}
+          onConfirm={() => answerNext(true)}
+          onDecline={() => answerNext(false)}
+          onCancel={() => setNextMakeUp(null)}
+        />
+      )}
+
+      {detailTask &&
+        (isCountable(detailTask.name, counts) ? (
+          <CountModal
+            habitName={detailTask.name}
+            counts={counts}
+            today={today}
+            onSave={saveCounts}
+            onCancel={() => setDetailTask(null)}
+          />
+        ) : (
+          <HabitDetailModal
+            habitName={detailTask.name}
+            value={detailFor(todayPage?.habits ?? [], detailTask.name)}
+            onConfirm={(detail) => void saveHabitDetail(detailTask.name, detail)}
+            onCancel={() => setDetailTask(null)}
+          />
+        ))}
+
+      {deciding && decidedTask && (
+        <DecideModal
+          taskName={decidedTask.name}
+          times={deciding.times}
+          onToday={() => {
+            setDeciding(null);
+            void handleEditTask(decidedTask.headerId)(decidedTask._id, {
+              name: decidedTask.name,
+              notes: decidedTask.notes,
+              ecd: { type: "date", value: today },
+            }).then(() => openView("today"));
+          }}
+          onDate={() => {
+            setDeciding(null);
+            setDating(decidedTask);
+          }}
+          onLetGo={() => {
+            setDeciding(null);
+            handleDeleteTask(decidedTask.headerId)(decidedTask._id);
+          }}
+          onCancel={() => setDeciding(null)}
+        />
+      )}
+
+      {dating && (
+        <EditNotesModal
+          taskName={dating.name}
+          notes={dating.notes}
+          createdAt={dating.createdAt}
+          updatedAt={dating.updatedAt}
+          ecd={dating.ecd}
+          origin={originOf(dating.headerId)}
+          onConfirm={(payload) => {
+            void handleEditTask(dating.headerId)(dating._id, payload);
+            setDating(null);
+          }}
+          onCancel={() => setDating(null)}
         />
       )}
     </div>

@@ -24,6 +24,8 @@ export interface SaveJournalPageBody {
   habits?: string[];
   achieved?: string[];
   notes?: string;
+  worked?: string;
+  tomorrow?: { name: string; when: string } | null;
 }
 
 export interface DeleteJournalPageResponse {
