@@ -111,7 +111,8 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
 - **Counter** — for habits counted with another program. Type in the day's
   **total**, the **10-minute average**, or both; neither is required. Only the
   10-minute numbers go into your overall average, and a day without one is left
-  out, not counted as zero. Saving a count ticks the habit and writes it beside
+  out, not counted as zero. Totals show as malas of 108 and the count left over
+  ("68 malas, 56 counts"); the average stays one whole number. Saving a count ticks the habit and writes it beside
   that habit in the Journal
 - **Reminders** — morning, afternoon and evening times for the phone app, each
   saying what you would gain

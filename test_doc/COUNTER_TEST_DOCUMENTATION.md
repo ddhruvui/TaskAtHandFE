@@ -22,13 +22,13 @@ These tests verify that the two numbers stay apart, that saving a count ticks th
 
 - **Description**: Two numbers, one of them averaged
 - **Steps**: With one stored average of 780, save a total of 2,400 and an average of 790
-- **Expected Output**: The average reads "About 785" and the total 2,400; the habit is ticked; the Journal line reads "2,400 total · 790 in 10 min"
+- **Expected Output**: The average reads "About 785" and the all-time total "22 malas, 24 counts" (2,400); the habit is ticked; the Journal line reads "2,400 total · 790 in 10 min"
 
 #### Test: "should save a total alone and leave the average as it was"
 
 - **Description**: Either number may be left empty
 - **Steps**: Save a total of 3000, then 3100 for the same day
-- **Expected Output**: "No totals yet." shows first, never a 0; the average stays "About 780"; the second total replaces the first
+- **Expected Output**: "No totals yet." shows first, never a 0; the average stays "About 780"; the second total replaces the first (27 malas, 84 counts, then 28 malas, 76 counts)
 
 #### Test: "should refuse anything but whole numbers"
 

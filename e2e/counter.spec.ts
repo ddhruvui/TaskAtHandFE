@@ -63,7 +63,7 @@ test("should keep the day's total out of the ten-minute average", async ({
   await page.getByRole("button", { name: "Save count" }).click();
 
   await expect(average(page)).toHaveText("About 785");
-  await expect(totals(page).last()).toHaveText("2,400");
+  await expect(totals(page).last()).toHaveText("22 malas24 counts");
   // Counting it is doing it: the habit is ticked and the Journal says so
   await expect
     .poll(async () => (await getTasks(headerId))[0].done)
@@ -82,13 +82,13 @@ test("should save a total alone and leave the average as it was", async ({
   await expect(page.getByText("No totals yet.")).toBeVisible();
   await page.getByLabel("Total that day").fill("3000");
   await page.getByRole("button", { name: "Save count" }).click();
-  await expect(totals(page).last()).toHaveText("3,000");
+  await expect(totals(page).last()).toHaveText("27 malas84 counts");
   await expect(average(page)).toHaveText("About 780");
 
   // A new total for the same day replaces it
   await page.getByLabel("Total that day").fill("3100");
   await page.getByRole("button", { name: "Save count" }).click();
-  await expect(totals(page).last()).toHaveText("3,100");
+  await expect(totals(page).last()).toHaveText("28 malas76 counts");
   expect(await getCounts()).toHaveLength(2);
 });
 
