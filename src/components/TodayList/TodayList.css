@@ -116,7 +116,7 @@
   fill: var(--streak);
 }
 
-/* ── Done today: whole-row buttons, a click undoes ── */
+/* ── Done today: only the Undo button undoes a row ── */
 .today-done__title {
   margin: 26px 0 8px;
 }
@@ -127,31 +127,26 @@
   list-style: none;
 }
 
+/* The buttons drop below a name too long to share the line with them */
 .today-done__item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  justify-content: flex-end;
+  gap: 0 4px;
 }
 
 .today-done__row {
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
+  flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
   min-height: 48px;
   padding: 4px 12px 4px 18px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: none;
   color: var(--accent-text);
-  text-align: left;
-  cursor: pointer;
   animation: today-fade 0.4s var(--ease);
-}
-
-.today-done__row:hover {
-  background: var(--surface-hover);
 }
 
 .today-done__row > svg:first-child {
@@ -159,7 +154,7 @@
 }
 
 .today-done__name {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   font-size: var(--text-md);
   overflow-wrap: anywhere;
@@ -169,24 +164,19 @@
   color: var(--text-muted);
 }
 
-.today-done__detail-btn {
+.today-done__actions {
+  display: flex;
   flex-shrink: 0;
+  gap: 4px;
+}
+
+.today-done__detail-btn {
   color: var(--accent-text);
 }
 
-.today-done__undo,
 .today-done__milestone {
   flex-shrink: 0;
   font-size: var(--text-sm);
-}
-
-.today-done__undo {
-  opacity: 0;
-}
-
-.today-done__row:hover .today-done__undo,
-.today-done__row:focus-visible .today-done__undo {
-  opacity: 1;
 }
 
 /* ── Day complete ── */
@@ -351,9 +341,5 @@
 
   .today-aside {
     width: auto;
-  }
-
-  .today-done__undo {
-    display: none;
   }
 }

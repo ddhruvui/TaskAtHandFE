@@ -3,7 +3,7 @@
  * earlier (dated today/overdue, or recurring and due today) — no headers,
  * dates, edit, delete, move or repeat info. A row is a checkbox and the
  * task name; ticking it marks the task done and moves it to "Done today",
- * where a click undoes it. The sky above has a bead per task due, and the week's
+ * where only its Undo button undoes it. The sky above has a bead per task due, and the week's
  * habits sit beside the list; ticking the last task turns the list into "Day complete".
  * After a fresh start (POST /restart) a "Restarted from <date>" line with a
  * day count and that day's encouragement sits under the list. A standing
@@ -286,6 +286,12 @@ test.describe("Today - Mark done", () => {
       done: true,
     });
     await openToday(page);
+
+    // A click on the row itself leaves the task done
+    await doneNames(page).click();
+    await expect(doneNames(page)).toHaveText(["Call bank"]);
+    await expect(todayNames(page)).toHaveCount(0);
+    expect((await getTasks(header._id))[0].done).toBe(true);
 
     await page.getByRole("button", { name: 'Undo "Call bank"' }).click();
     await expect(todayNames(page)).toHaveText(["Call bank"]);

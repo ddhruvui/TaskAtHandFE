@@ -44,7 +44,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   among **its own header's** tasks (saved as that header's task order). Ticking a task marks it done
   at once (put back if the save fails; same project / life-event sync as the
   Tasks page): the row stays checked for a moment, then moves to **Done
-  today**, where a click undoes it (work finished early or without a date
+  today**, where only its **Undo** button undoes it (work finished early or without a date
   counts too). **Add something** adds a task for today. With goal habits there
   is a **Habits this week** strip, Monday to Sunday (a made-up day counts as kept;
   vacation days are left out). A goal habit's row shows its
