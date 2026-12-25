@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import type { Goal, Photo } from "../../types";
 import { sized, type UpdatePhotoBody } from "../../api/photos";
 import { Icon } from "../Icon";
@@ -35,6 +40,18 @@ export default function PhotoViewer({
     closeRef.current?.focus();
   }, []);
 
+  // A swipe across the picture turns to the next one on a touch screen
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onPointerUp = (e: ReactPointerEvent) => {
+    const start = touch.current;
+    touch.current = null;
+    if (!start || !many) return;
+    const dx = e.clientX - start.x;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(e.clientY - start.y)) return;
+    saveCaption();
+    go(dx < 0 ? 1 : -1);
+  };
+
   const saveCaption = () => {
     if (caption.trim() !== photo.caption) {
       void onUpdate(photo, { caption: caption.trim() });
@@ -51,7 +68,14 @@ export default function PhotoViewer({
       ariaLabel="Dream Board picture"
       wide
     >
-      <div className="photo-viewer__stage">
+      <div
+        className="photo-viewer__stage"
+        onPointerDown={(e) => {
+          if (e.pointerType === "touch") touch.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => (touch.current = null)}
+      >
         <img src={sized(photo.url, 1600)} alt={photo.caption || "Dream"} />
         {many && (
           <>

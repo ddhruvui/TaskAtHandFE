@@ -127,7 +127,7 @@ test.describe("Life Events - CRUD", () => {
 
     await expect(
       eventRow(page, "Month-end ritual").locator(".lifeevents-panel__date"),
-    ).toContainText(/February 29|March 1/);
+    ).toContainText(/February 2[89]/); // the 28th in a year without a 29th
   });
 
   test("should delete a life event via UI", async ({ page }) => {

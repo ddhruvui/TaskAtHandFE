@@ -60,6 +60,8 @@
   border-radius: var(--radius-lg);
   background: var(--surface-sunken);
   overflow: hidden;
+  /* Sideways is a swipe to the next picture; the page still scrolls */
+  touch-action: pan-y;
 }
 
 .photo-viewer__stage img {
