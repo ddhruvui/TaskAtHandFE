@@ -16,7 +16,7 @@ These tests verify that users can create, reorder and delete projects; add, edit
 
 ## Test Categories
 
-### 1. Projects - Panel (2 tests)
+### 1. Projects - Panel (1 test)
 
 These tests verify the Projects view toggle and empty state.
 
@@ -25,14 +25,6 @@ These tests verify the Projects view toggle and empty state.
 - **Description**: Checks that when there are no projects, a helpful message appears
 - **Steps**: Open the Projects view with an empty database
 - **Expected Output**: The text "No projects yet — add one!" is displayed to guide the user
-
-#### Test: "should toggle projects button pressed state"
-
-- **Description**: Verifies the Projects toolbar button toggles the view on and off
-- **Steps**: Click the Projects toggle button, then click it again
-- **Expected Output**:
-  - After the first click `aria-pressed` is "true", the button gets the active style, and the panel is visible
-  - After the second click `aria-pressed` is "false" and the panel is hidden
 
 ### 2. Projects - Collapse (2 tests)
 
@@ -297,8 +289,28 @@ _The ordering itself is enforced by the backend (`POST /headers { projectId }` a
   - The project task is `done: true` with its date kept and `todoTaskId` cleared, sorted to the bottom
   - The panel shows the row with done styling and the badge "1/2 done"
 
+### 9. Projects - Finishing one (3 tests)
+
+#### Test: "should mark the moment, then keep the project on the shelf in Goals"
+
+- **Description**: Ticking the last step finishes the project; it leaves the list but is never lost
+- **Steps**: Create "Kitchen shelves" with one step left; tick it in Projects; close the moment; open Goals
+- **Expected Output**: The moment says "Kitchen shelves is finished"; Goals lists it under finished projects
+
+#### Test: "should fold a long finished project down to its place on the shelf"
+
+- **Description**: A project finished before the shelf existed shows the offer at once, not below every step
+- **Steps**: Create a project with five done steps; open Projects; show and hide the steps; click "Put it on the shelf"; open Goals
+- **Expected Output**: The steps start folded behind "Show all 5 steps"; Goals lists the project
+
+#### Test: "should offer to spread out steps that all land on one day"
+
+- **Description**: A pile of steps on one date is offered one a day
+- **Steps**: Give a project's header five tasks dated ten days from now; click "Spread them out" on the `.plan-alert`
+- **Expected Output**: The alert goes away and the tasks are dated 6, 7, 8, 9 and 10 days from now
+
 ---
 
 ## Summary
 
-Total: **39 tests** across 8 categories, covering the Projects panel toggle, copying a task into a prefilled Add task dialog, collapsing a project to a preview of its open tasks (open by default; folds from its chevron or its name), project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel with their bold / underline formatting, and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.
+Total: **41 tests** across 9 categories, covering the empty state, finishing a project, spreading out a pile of steps, copying a task into a prefilled Add task dialog, collapsing a project to a preview of its open tasks (open by default; folds from its chevron or its name), project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel with their bold / underline formatting, and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.

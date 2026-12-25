@@ -16,7 +16,7 @@ These tests verify that users can open the Calls view, see the empty state, add 
 
 ## Test Categories
 
-### 1. Calls - Panel (2 tests)
+### 1. Calls - Panel (1 test)
 
 These tests verify the Calls view toggle and empty state.
 
@@ -25,14 +25,6 @@ These tests verify the Calls view toggle and empty state.
 - **Description**: Checks that when there are no calls, a helpful message appears
 - **Steps**: Open the Calls view with an empty database
 - **Expected Output**: The text "No calls yet — add one!" is displayed to guide the user
-
-#### Test: "should toggle calls button pressed state"
-
-- **Description**: Verifies the Calls toolbar button toggles the view on and off
-- **Steps**: Click the Calls toggle button, then click it again
-- **Expected Output**:
-  - After the first click `aria-pressed` is "true", the button gets the active style, and the panel is visible
-  - After the second click `aria-pressed` is "false" and the panel is hidden
 
 ### 2. Calls - Create (2 tests)
 

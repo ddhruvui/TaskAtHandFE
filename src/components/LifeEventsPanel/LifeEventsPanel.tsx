@@ -6,34 +6,9 @@ import { LifeEventModal } from "../LifeEventModal";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
 import { Icon } from "../Icon";
-import { GripButton } from "../GripButton";
-import { ReorderableList } from "../ReorderableList";
-import { targetPriority } from "../../utils/reorder";
+import { todayDateKey } from "../../utils/ecd";
+import { daysAway, longDate, shortDate, soonestFirst } from "../../utils/planner";
 import "./LifeEventsPanel.css";
-
-/**
- * "7/3" → "↻ 7 Mar" — the recurring marker matches the todo's recurring-ECD
- * display; dates are parsed manually (never via Date) for timezone safety.
- */
-const SHORT_MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-function formatLifeEventDate(date: string): string {
-  const [day, month] = date.split("/").map(Number);
-  return `↻ ${day} ${SHORT_MONTHS[month - 1]}`;
-}
 
 interface LifeEventsPanelProps {
   /** Called after a change here also touched the todo (linked task synced). */
@@ -123,19 +98,6 @@ export default function LifeEventsPanel({
     }
   };
 
-  /** A life event dropped (grip drag or keyboard) at `priority`: one save —
-      the server shifts the others — then reload. */
-  const handleMove = async (event: LifeEvent, priority: number) => {
-    try {
-      await lifeEventsApi.update(event._id, { priority });
-      await loadEvents();
-      setError(null);
-    } catch (err) {
-      setError((err as Error).message);
-      await loadEvents();
-    }
-  };
-
   const handleDeleteEvent = async () => {
     if (!deleteTarget) return;
     try {
@@ -148,6 +110,8 @@ export default function LifeEventsPanel({
       setError((err as Error).message);
     }
   };
+
+  const today = todayDateKey();
 
   /* ── Render ── */
 
@@ -183,66 +147,56 @@ export default function LifeEventsPanel({
           every year (like a birthday); it lands in your todo on the day.
         </p>
       ) : (
-        <ReorderableList
-          as="ul"
-          className="lifeevents-panel__list"
-          items={events}
-          getId={(event) => event._id}
-          getLabel={(event) => event.name}
-          onMove={(event, to) =>
-            handleMove(
-              event,
-              targetPriority(
-                events.map((e) => e.priority),
-                to,
-              ),
-            )
-          }
-        >
-          {(event, _idx, reorder) => (
+        <ul className="lifeevents-panel__list">
+          {/* The next date comes first, so there is no order to set by hand */}
+          {soonestFirst(events, today).map((event) => (
             <li
               key={event._id}
-              className={`lifeevents-panel__row${event.done ? " lifeevents-panel__row--done" : ""}`}
-              {...reorder.rowProps}
+              className="lifeevents-panel__row"
             >
-              <GripButton
-                handle={reorder}
-                label={`Reorder life event ${event.name}`}
-                className="lifeevents-panel__grip"
-              />
-              <button
-                type="button"
-                className={`lifeevents-panel__checkbox${event.done ? " lifeevents-panel__checkbox--checked" : ""}`}
-                onClick={() => handleToggleDone(event)}
-                aria-label={
-                  event.done
-                    ? `Mark ${event.name} as not done`
-                    : `Mark ${event.name} as done`
-                }
-                title={
-                  event.done
-                    ? "Mark this year's occurrence as not done"
-                    : "Mark this year's occurrence as done"
-                }
-              >
-                {event.done && (
-                  <Icon
-                    name="check"
-                    size={12}
-                    strokeWidth={3.5}
-                    className="lifeevents-panel__check-icon"
-                  />
-                )}
-              </button>
+              {/* Something to tick only around the day itself. Until then the
+                  row shows when it is: last year's tick says nothing about
+                  the one that is coming. */}
+              {event.todoTaskId || event.next === today ? (
+                <button
+                  type="button"
+                  className={`lifeevents-panel__checkbox${event.done ? " lifeevents-panel__checkbox--checked" : ""}`}
+                  onClick={() => handleToggleDone(event)}
+                  aria-label={
+                    event.done
+                      ? `Mark ${event.name} as not done`
+                      : `Mark ${event.name} as done`
+                  }
+                  title={
+                    event.done
+                      ? "Mark this year's occurrence as not done"
+                      : "Mark this year's occurrence as done"
+                  }
+                >
+                  {event.done && (
+                    <Icon
+                      name="check"
+                      size={12}
+                      strokeWidth={3.5}
+                      className="lifeevents-panel__check-icon"
+                    />
+                  )}
+                </button>
+              ) : (
+                <span className="lifeevents-panel__when" aria-hidden="true">
+                  <b>{Number(event.next.slice(8))}</b>
+                  {shortDate(event.next).slice(0, 3)}
+                </span>
+              )}
               <div className="lifeevents-panel__body">
                 <span
-                  className={`lifeevents-panel__name${event.done ? " lifeevents-panel__name--done" : ""}`}
+                  className={`lifeevents-panel__name${event.done && (event.todoTaskId || event.next === today) ? " lifeevents-panel__name--done" : ""}`}
                 >
                   {event.name}
                 </span>
                 <span className="lifeevents-panel__meta">
-                  <span className="chip chip--info lifeevents-panel__date">
-                    {formatLifeEventDate(event.date)}
+                  <span className="lifeevents-panel__date">
+                    {daysAway(event.next, today)}, {longDate(event.next)}
                   </span>
                   {event.todoTaskId && (
                     <span
@@ -277,8 +231,8 @@ export default function LifeEventsPanel({
                 </button>
               </div>
             </li>
-          )}
-        </ReorderableList>
+          ))}
+        </ul>
       )}
 
       {/* Modals */}

@@ -10,7 +10,13 @@
 
 import * as goalsApi from "../api/goals";
 import * as insightsApi from "../api/insights";
-import type { DayOfWeek, ECD, GoalStep, HabitMakeUp } from "../types";
+import type {
+  DayOfWeek,
+  ECD,
+  GoalStep,
+  HabitMakeUp,
+  HabitStat,
+} from "../types";
 
 /** Todo header that holds the habits currently under progress. */
 export const ONE_STEP_HEADER = "One Step At A Time";
@@ -68,6 +74,10 @@ export interface HabitStreak {
   current: number;
   longest: number;
   makeUp?: HabitMakeUp | null;
+  /** The last 28 scheduled days, oldest first — Today's week strip reads them. */
+  results?: HabitStat["recentResults"];
+  /** Every day ever kept, up to yesterday. A fresh start never takes one away. */
+  beads?: number;
 }
 
 /** Current/best streak of a habit, keyed by its lower-cased task/step name. */
@@ -120,6 +130,16 @@ export async function fetchOneStepStreaks(): Promise<StreakMap | null> {
         current: habit.currentStreak,
         longest: habit.longestStreak,
         makeUp: habit.makeUp ?? null,
+        results: habit.recentResults ?? [],
+        beads: habit.beads,
+      };
+    }
+    // Beads outlive the stats window: a habit resting for months keeps its own
+    for (const total of stats.habitTotals ?? []) {
+      const key = total.taskName.trim().toLowerCase();
+      map[key] = {
+        ...(map[key] ?? { current: 0, longest: total.bestStreak }),
+        beads: total.beads,
       };
     }
     return map;

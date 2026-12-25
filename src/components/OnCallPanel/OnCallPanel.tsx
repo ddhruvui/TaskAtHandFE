@@ -48,6 +48,7 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
   const [modalState, setModalState] = useState<{
     mode: "add" | "edit" | "copy";
     shift?: OnCallShift;
+    error?: string;
   } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<OnCallShift | null>(null);
 
@@ -89,7 +90,10 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
       setError(null);
       await onShiftsChanged();
     } catch (err) {
-      setError((err as Error).message);
+      const { message } = err as Error;
+      setError(message);
+      // The dialog stays open; show the failure inside it too
+      setModalState((s) => s && { ...s, error: message });
     }
   };
 
@@ -278,6 +282,7 @@ export default function OnCallPanel({ onShiftsChanged }: OnCallPanelProps) {
           key={`${modalState.mode}-${modalState.shift?._id ?? "new"}`}
           shift={modalState.mode === "edit" ? modalState.shift : undefined}
           copyOf={modalState.mode === "copy" ? modalState.shift : undefined}
+          error={modalState.error}
           onConfirm={handleSave}
           onCancel={() => setModalState(null)}
         />

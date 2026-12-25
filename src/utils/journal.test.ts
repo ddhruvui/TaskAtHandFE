@@ -15,6 +15,9 @@ import {
   lineMarkers,
   shiftIndent,
   JOURNAL_SECTIONS,
+  pageChanges,
+  samePage,
+  adoptLines,
 } from "./journal";
 
 const blank = { habits: [], achieved: [], notes: "" };
@@ -129,5 +132,44 @@ describe("nesting", () => {
       "Project",
       "\t\tDates",
     ]);
+  });
+});
+
+describe("saving a page that may have changed elsewhere", () => {
+  test("sends only the parts that changed, with the list as last seen", () => {
+    const seen = { habits: ["Walk"], achieved: ["Groceries"], notes: "Quiet" };
+    expect(pageChanges({ ...seen, habits: ["Walk", "Dhun"] }, seen)).toEqual({
+      habits: ["Walk", "Dhun"],
+      base: { habits: ["Walk"] },
+    });
+    expect(pageChanges({ ...seen, notes: "Busy" }, seen)).toEqual({ notes: "Busy" });
+    expect(pageChanges({ habits: [], achieved: [], notes: "" }, seen)).toEqual({
+      habits: [],
+      achieved: [],
+      notes: "",
+      base: { habits: ["Walk"], achieved: ["Groceries"] },
+    });
+  });
+
+  test("space the server trims is not a change, a nesting level is", () => {
+    const seen = { habits: ["Walk", "\tfar"], achieved: [], notes: "Quiet" };
+    const spaced = { habits: ["Walk ", "\t far"], achieved: [], notes: "Quiet\n" };
+    expect(pageChanges(spaced, seen)).toBeNull();
+    expect(samePage(spaced, seen)).toBe(true);
+    expect(samePage({ ...seen, habits: ["Walk", "far"] }, seen)).toBe(false);
+  });
+
+  test("lines on screen keep their identity when the stored list is taken over", () => {
+    const line = (id: string, text: string, level = 0) => ({ id, text, level });
+    let n = 0;
+    const create = (text: string, level: number) => line(`new${++n}`, text, level);
+    const lines = [line("a", "Walk "), line("b", "Read"), line("c", "")];
+    expect(adoptLines(lines, ["Walk", "\tDhun"], create)).toEqual([
+      line("a", "Walk "),
+      line("new1", "Dhun", 1),
+      line("c", ""),
+    ]);
+    // Never without a line to write on
+    expect(adoptLines([line("a", "Walk")], [], create)).toEqual([line("new2", "")]);
   });
 });

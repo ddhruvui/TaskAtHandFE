@@ -20,7 +20,7 @@ These tests verify that users can create and delete goals, reorder goals and the
 
 ## Test Categories
 
-### 1. Goals - Panel (2 tests)
+### 1. Goals - Panel (1 test)
 
 These tests verify the Goals view toggle and empty state.
 
@@ -29,14 +29,6 @@ These tests verify the Goals view toggle and empty state.
 - **Description**: Checks that when there are no goals, a helpful message appears
 - **Steps**: Open the Goals view with an empty database
 - **Expected Output**: The text "No goals yet — add one!" is displayed to guide the user
-
-#### Test: "should toggle goals button pressed state"
-
-- **Description**: Verifies the Goals toolbar button toggles the view on and off
-- **Steps**: Click the Goals toggle button, then click it again
-- **Expected Output**:
-  - After the first click `aria-pressed` is "true", the button gets the active style, and the panel is visible
-  - After the second click `aria-pressed` is "false" and the panel is hidden
 
 ### 2. Goals - Collapse (2 tests)
 
@@ -371,7 +363,7 @@ These tests verify the `🔥 N` badge on an under-progress row. Streaks come fro
 
 - **Description**: An untouched habit scores a miss and shows a zero streak
 - **Steps**: Start a step on every day; run the cron; reload and reopen the Goals view
-- **Expected Output**: The row's streak badge reads "🔥 0"
+- **Expected Output**: The row's streak badge reads no badge
 
 #### Test: "should count a day the habit was completed"
 
@@ -394,20 +386,20 @@ These tests verify the `🔥 N` badge on an under-progress row. Streaks come fro
 #### Test: "should show the habit's streak in the By Date view too"
 
 - **Description**: The badge also appears on the habit's card in By Date
-- **Steps**: Start a step; tick it done; run the cron; reload; untick it (done tasks are dropped from By Date); switch to By Date
+- **Steps**: Start a step; tick it done; run the cron (which unticks it for the new day); reload; choose View by → Date
 - **Expected Output**: The task's `.task-card__streak` reads "🔥 1"
 
 #### Test: "should make up a habit missed yesterday and keep the streak"
 
 - **Description**: A missed day can be covered from the todo card, which keeps the streak
 - **Steps**: Start a step; run the cron without ticking it (a miss); reload; click the card's `.task-card__makeup` button; confirm "I made it up" in the `.makeup-modal` dialog
-- **Expected Output**: Before: the badge reads "🔥 0" and the button reads "Make up <weekday>"; the dialog names the habit. After: the dialog closes, the badge reads "🔥 1", the button is gone, and the Goals row also reads "🔥 1"
+- **Expected Output**: Before: the badge reads no badge and the button reads "Make up <weekday>"; the dialog names the habit. After: the dialog closes, the badge reads "🔥 1", the button is gone, and the Goals row also reads "🔥 1"
 
 #### Test: "should leave the miss open when the make-up dialog is cancelled"
 
 - **Description**: Cancelling the dialog records nothing
 - **Steps**: Start a step; run the cron (a miss); reload; open the make-up dialog and click Cancel
-- **Expected Output**: The dialog closes, the badge still reads "🔥 0" and the make-up button is still shown
+- **Expected Output**: The dialog closes, the badge still reads no badge and the make-up button is still shown
 
 The four tick tests below build a daily habit straight under "One Step At A Time" (named with a `Date.now()` suffix — streaks are matched by name and the archive outlives `cleanDatabase`) and run the cron, so yesterday is an open miss.
 
@@ -415,7 +407,7 @@ The four tick tests below build a daily habit straight under "One Step At A Time
 
 - **Description**: Ticking a habit with an open miss asks first, and "Yes, I did both" does both
 - **Steps**: Create the missed habit; reload; tick its card; click "Yes, I did both"
-- **Expected Output**: The badge reads "🔥 0" before; the dialog title matches "Did you do yesterday's too?" (or a weekday); after it the card is done, the badge reads "🔥 1", no `.task-card__makeup` remains, the API task is `done: true` and one `habit_makeup` event exists for it
+- **Expected Output**: The badge reads no badge before; the dialog title matches "Did you do yesterday's too?" (or a weekday); after it the card is done, the badge reads "🔥 2" (the covered day plus today's tick), no `.task-card__makeup` remains, the API task is `done: true` and one `habit_makeup` event exists for it
 
 #### Test: "should tick only today on No, just today and keep the make-up open"
 
@@ -489,7 +481,7 @@ These 57 tests comprehensively verify that:
 10. ✅ The sync works both ways: deleting the daily task — or the whole header — from the todo pauses the matching step(s)
 11. ✅ Start opens a day picker defaulting to the whole week, with weekday/weekend presets, that refuses an empty selection and starts nothing when cancelled; the chosen days drive both the step badge and its task's `day_of_week` ECD, survive a reload and are remembered across a pause
 12. ✅ An under-progress step can be rescheduled from its own row (the only way in, since the todo locks a goal-managed task's ECD), rewriting the goal and the task together
-13. ✅ The `🔥 N` streak badge on an under-progress row reflects the archived results for that habit — 0 after a missed day, 1 after a completed one — and never appears on a pending step or an ordinary task; the habit's todo card shows the same number in both the list and By Date
+13. ✅ The `🔥 N` streak badge on an under-progress row reflects the archived results for that habit — hidden after a missed day (never a zero), 1 after a completed one — and never appears on a pending step or an ordinary task; the habit's todo card shows the same number in both the list and By Date
 14. ✅ A habit missed yesterday offers "Make up <day>" on its todo card; confirming the dialog keeps the streak (🔥 1 in both views) and removes the offer, cancelling changes nothing, and a completed day offers no make-up; ticking a habit with an open miss — in the list or By date — asks "Did you do yesterday's too?" first: "Yes, I did both" ticks and makes up, "No, just today" only ticks, Escape leaves it unticked
 
 The tests ensure the "one step at a time" habit-building flow works end to end against the real backend.

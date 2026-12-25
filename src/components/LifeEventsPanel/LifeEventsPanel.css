@@ -119,12 +119,7 @@
 }
 
 /* Done this year: the chips step back with the name */
-.lifeevents-panel__row--done .lifeevents-panel__date {
-  background: var(--surface-sunken);
-  color: var(--text-subtle);
-}
-
-/* ── Actions: quiet until the row is hovered or focused ── */
+.lifeevents-panel__row--done /* ── Actions: quiet until the row is hovered or focused ── */
 .lifeevents-panel__actions {
   flex-shrink: 0;
   display: flex;
@@ -160,4 +155,25 @@
     width: 30px;
     height: 30px;
   }
+}
+
+.lifeevents-panel__date {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.lifeevents-panel__when {
+  flex: none;
+  width: 40px;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.lifeevents-panel__when b {
+  display: block;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--text);
 }

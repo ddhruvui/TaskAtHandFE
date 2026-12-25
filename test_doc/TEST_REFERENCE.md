@@ -172,6 +172,17 @@ Validates frontend wrapper methods for the restart endpoints (3 tests):
 | getLatest passes through null when there has never been a restart | `null` is a normal answer, not an error |
 | restart POSTs `/restart` with confirm: true | The server's irreversibility guard is always satisfied by the wrapper |
 
+### `src/api/board.test.ts`
+
+Counts, Dream Board and reminders (4 tests):
+
+| Test | What it checks |
+| --- | --- |
+| call their endpoints | Counts, dreams, reminders and all-time totals map to the right routes |
+| sends the file straight to ImageKit, then puts it on the board | Signature, upload to ImageKit, then `POST /photos` |
+| puts nothing on the board when ImageKit refuses | No half-added picture |
+| asks for the size it shows | The ImageKit resize address |
+
 ### `src/api/insights.test.ts`
 
 Validates frontend wrapper methods for the Insights endpoints (7 tests):
@@ -223,7 +234,7 @@ Validates on-call shift maths (one-day, overnight and multi-day shifts), the qui
 
 ### `src/utils/journal.test.ts`
 
-Journal page dates, the sections, the save body and line nesting (16 tests):
+Journal page dates, the sections, the save body and line nesting (19 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -243,6 +254,9 @@ Journal page dates, the sections, the save body and line nesting (16 tests):
 | lineMarkers letters past z run on as aa, ab | The 27th level-2 line is "aa." |
 | shiftIndent stays within 0..MAX_INDENT and one below the line above | The first line never moves in; never deeper than the line above + 1 or 2; out stops at 0 |
 | pageBody drops a nested line with no text | A tabs-only line is blank and not saved |
+| sends only the parts that changed, with the list as last seen | `pageChanges`: a changed list goes with its `base`; unchanged parts are left out |
+| space the server trims is not a change, a nesting level is | Trailing spaces → `null` and `samePage`; a moved line is a change |
+| lines on screen keep their identity when the stored list is taken over | `adoptLines`: kept lines and blank ones stay the same objects, new ones slot in, never zero lines |
 
 ### `src/utils/journalMarkup.test.ts`
 
@@ -273,7 +287,7 @@ The `**bold**` / `__underline__` / `~~strike~~` text format shared with Shleeji 
 
 ### `src/utils/today.test.ts`
 
-Validates `todayTasks`, which picks the Today view's tasks, against a fixed "now" (Wed Jun 17 2026, noon local) (4 tests):
+Validates `todayTasks` and `doneTodayTasks`, which pick the Today view's open and done tasks, against a fixed "now" (Wed Jun 17 2026, noon local) (8 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -281,6 +295,32 @@ Validates `todayTasks`, which picks the Today view's tasks, against a fixed "now
 | drops future, undated and done tasks | Tomorrow, no ECD, and done tasks (today or overdue) are left off |
 | includes recurring tasks only when their pattern hits today | Weekly/monthly/yearly due today are in; the same patterns on another day are out |
 | keeps header order then task order, without re-sorting by date | Output follows the input headers and tasks, not the dates |
+| lists what was due and ticked today, oldest tick first | Dated today, overdue and recurring tasks, sorted by `doneAt` |
+| counts work finished early or without a date, but no other day's | Finished today counts today, whenever it was due |
+| reads a missing doneAt as not done today | `doneDateKey` → `null` |
+| offers what is due tomorrow, each name once, up to the limit | `firstTaskChoices` for the Journal's evening part |
+
+### `src/utils/progress.test.ts`
+
+Validates what Today's week strip, streaks and beads are built from, against Thu Dec 24 2026 (15 tests):
+
+| Test | What it checks |
+| --- | --- |
+| finds the next target, then every further 108 | `nextMilestone` over 3, 7, 14, 21, 30, 66, 108, then multiples of 108 |
+| knows a milestone from an ordinary day | `isMilestone` |
+| words the distance to the next target | "3 days to 7", "1 day to 7", "7-day milestone reached", a start line at 0 |
+| adds today's tick, which the archive has not scored yet | `liveStreak` is one ahead once ticked |
+| does not count today twice once the archive holds it | No extra day after a manual cron run |
+| brings the streak back and marks the missed day as made up | `withMakeUp` |
+| leaves a habit with nothing to cover alone | Same object back |
+| scores past days from the archive, today live and the rest as future | `habitWeek` states and labels, Monday first |
+| counts a made-up day as kept | The day shows full |
+| leaves out a vacation day unless it was done anyway | A paused day is not a miss |
+| puts Sunday at the end of its week | Weeks run Monday to Sunday |
+| is hidden without streaks or habits | `null` |
+| keeps ticked rows where they were, and drops them once settled | `withSettling` |
+| shows a row once while the tick has not reached the task list | No duplicate row |
+| adds today's tick to every day ever kept, once | `liveBeads` for the 108-bead mala |
 
 ### `src/utils/reorder.test.ts`
 
@@ -316,6 +356,66 @@ Validates the drag-to-reorder arithmetic behind every grip (`hooks/useDragReorde
 | is the priority of the task now at the drop index | `targetPriority` sends that task's priority |
 | follows the list's own priorities, not its indexes | Works when priorities don't start at 0 |
 
+### `src/utils/sunrise.test.ts`
+
+The sky on every page: beads, sun, words and moments (9 tests):
+
+| Test | What it checks |
+| --- | --- |
+| waits at dawn, then sits on the last bead lit | `sunPoint` |
+| climbs with every bead and stays inside the sky | `beadPoint` for any number of tasks |
+| warms the sky up to a full day | `skyWarmth` |
+| says what is left, never what was missed | `skyLine` |
+| counts habits and other work together | The day's tally in words |
+| takes an irregular plural | `plural` |
+| come at milestones only, and name the next one | Habit moments |
+| celebrates a finished project, early or not | Project moments |
+| fills 108 beads, then starts the next round | `malaOf` |
+
+### `src/utils/counts.test.ts`
+
+The Counter's two numbers (7 tests):
+
+| Test | What it checks |
+| --- | --- |
+| never sees a day's total, however long it took | `minutes: null` counts stay out |
+| is unknown, not zero, without counts | `null` summary |
+| reads as a sentence and fits on its plot | The spread's wording and positions |
+| is a Dhun habit, or one counted before | Which habits offer a count |
+| takes whole numbers above zero, with or without commas | "2,400" → 2400; "about 700" → refused |
+| names both numbers, so they can't be mixed up | "2,400 total · 790 in 10 min" |
+| replaces its own earlier text and keeps what the user wrote | The Journal line is only added to |
+
+### `src/utils/planner.test.ts`
+
+Dates in words, calendars, what is coming and what does not fit (11 tests):
+
+| Test | What it checks |
+| --- | --- |
+| reads them without shifting a day | Keys are parsed by hand |
+| finds the next one, today included, into next year | Next yearly date |
+| sorts soonest first whatever the stored order | People's order |
+| splits the month for twice-a-month calls | The 15th, then the month's end |
+| starts weeks on Monday and crosses years | The month grid |
+| knows which days are a trip or on call | Calendar marks |
+| spreads a pile one step a day, never into the past | Spread them out |
+| finishes before a trip the pile falls in, without blame | Work ends before the trip |
+| leaves small groups and ordinary headers alone | No alert for a few tasks |
+| offers the day before a shift for work due on it | On-call warning |
+| gathers what is coming, each with its page | Today's "Coming up" |
+
+### `src/utils/patterns.test.ts`
+
+What Insights points out (5 tests):
+
+| Test | What it checks |
+| --- | --- |
+| adds up misses, Monday first | Misses per weekday |
+| picks the habit's hardest weekday, once it is a pattern | Two misses or more |
+| skips paused habits and days that already have a smaller version | No repeated offer |
+| are set, shown on their weekday, listed and undone | Smaller days |
+| names its goal and what it follows | The line under a habit on Today |
+
 ### `src/utils/restart.test.ts`
 
 Validates the Today view's "Restarted from …" line helpers (7 tests):
@@ -347,7 +447,7 @@ Validates the habit-streak lookup the todo card and Goals view share (mocks `ins
 
 | Test | What it checks |
 | --- | --- |
-| carries the open make-up with the streak | `fetchOneStepStreaks` keeps `makeUp: { dueDate, restores }`; `streakFor` matches the name case- and space-insensitively |
+| carries the open make-up with the streak | `fetchOneStepStreaks` keeps `makeUp: { dueDate, restores }` and the recent `results`; `streakFor` matches the name case- and space-insensitively |
 | reads a missing makeUp (older backend) as nothing open | No `makeUp` field → `null`, so no make-up button |
 | skips habits outside the One Step At A Time header | Only that header's habits are in the map |
 | returns null on failure so the badge simply hides | A failed stats fetch is swallowed |

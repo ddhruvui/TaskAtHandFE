@@ -22,8 +22,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 14px;
+  height: 38px;
+  padding: 0 16px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
@@ -57,9 +57,9 @@
 }
 
 .btn--sm {
-  height: 28px;
-  padding: 0 10px;
-  font-size: var(--text-xs);
+  height: 34px;
+  padding: 0 12px;
+  font-size: var(--text-sm);
   border-radius: var(--radius-sm);
 }
 
@@ -74,14 +74,12 @@
 }
 
 .btn--secondary {
-  background: var(--surface);
-  border-color: var(--border-strong);
+  background: var(--accent-soft);
   color: var(--text);
-  box-shadow: var(--shadow-xs);
 }
 
 .btn--secondary:hover:not(:disabled) {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--accent-soft), var(--accent) 14%);
 }
 
 .btn--ghost {
@@ -120,8 +118,8 @@
   flex-shrink: 0;
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -284,21 +282,20 @@
 .segmented {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-md);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
   background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 .segmented__btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 12px;
+  height: 38px;
+  padding: 0 16px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 9px;
   background: transparent;
   color: var(--text-muted);
   font-size: var(--text-sm);
@@ -375,7 +372,6 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
   margin-bottom: 16px;
   overflow: hidden;
 }
@@ -397,9 +393,10 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: var(--text-md);
-  font-weight: 650;
-  line-height: 1.3;
+  font-family: var(--font-hand);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.2;
   color: var(--text);
   overflow-wrap: anywhere;
 }
@@ -561,8 +558,9 @@
 
 .ui-modal__title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 650;
+  font-family: var(--font-hand);
+  font-size: 25px;
+  font-weight: 400;
   line-height: 1.3;
   color: var(--text);
 }
@@ -698,4 +696,172 @@
 
 .ui-modal:focus {
   outline: none;
+}
+
+/* ─────────────────────────── Page building blocks ─────────────────────────── */
+
+/* Two columns that stack when there is no room for both */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: 28px 32px;
+  align-items: start;
+}
+
+.columns > * {
+  min-width: 0;
+}
+
+/* A titled block inside a page. A panel's own .page-actions toolbar sits on
+   its title line. */
+.block {
+  position: relative;
+  min-width: 0;
+}
+
+.block + .block {
+  margin-top: 28px;
+}
+
+.columns > .block + .block {
+  margin-top: 0;
+}
+
+.block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  margin-bottom: 10px;
+}
+
+.block__title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.block__note {
+  margin-top: 10px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* A plain row inside a .card */
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 16px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  text-align: left;
+}
+
+.list-row:first-child {
+  border-top: 0;
+}
+
+button.list-row {
+  cursor: pointer;
+}
+
+button.list-row:hover {
+  background: var(--surface-hover);
+}
+
+button.list-row > svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.list-row__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-row__name {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.list-row__detail {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* A choice that stays pressed */
+.choice {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.choice[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hand {
+  font-family: var(--font-hand);
+  font-weight: 400;
+}
+
+/* A plan problem with the one button that fixes it */
+.plan-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+  padding: 10px 12px 10px 18px;
+  border-radius: 12px;
+  background: var(--warning-soft);
+}
+
+.plan-alert__text {
+  flex: 1 1 230px;
+}
+
+.plan-alert .btn {
+  background: var(--surface);
+}
+
+/* The switch between a page's views; its panel's toolbar sits beside it */
+.page-tabs {
+  margin-bottom: 18px;
+}
+
+@media (max-width: 640px) {
+  .page-tabs .segmented {
+    display: flex;
+  }
+
+  .page-tabs .segmented__btn {
+    flex: 1;
+    justify-content: center;
+    height: 44px;
+    padding: 0 6px;
+  }
+
+  .btn,
+  .choice {
+    min-height: 44px;
+  }
 }

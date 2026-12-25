@@ -13,6 +13,7 @@ import {
   getJournalPage,
   dateKey,
   toggleTaskDone,
+  openView,
   waitForPageLoad,
 } from "./helpers";
 
@@ -27,7 +28,7 @@ const line = (page: Page, section: string, n: number) =>
   page.getByRole("textbox", { name: `${section} line ${n}` });
 
 async function openJournal(page: Page) {
-  await page.locator(".journal-toggle-btn").click();
+  await openView(page, "journal");
   await expect(liveSheet(page)).toBeVisible();
 }
 
@@ -70,18 +71,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Journal - Page", () => {
-  test("should toggle the journal nav item", async ({ page }) => {
-    const btn = page.locator(".journal-toggle-btn");
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "true");
-    await expect(btn).toHaveClass(/journal-toggle-btn--active/);
-    await expect(page.locator(".page-header__title")).toHaveText("Journal");
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".journal-panel")).not.toBeVisible();
-  });
-
   test("should open on today's blank page with the date top right", async ({ page }) => {
     await openJournal(page);
     await expect(liveSheet(page).locator(".journal-sheet__dmy")).toHaveText(longDate(0));
@@ -349,16 +338,14 @@ test.describe("Journal - Pages", () => {
   test("should mark written days in the calendar and jump to one", async ({ page }) => {
     await saveJournalPage(dateKey(-1), { notes: "Written yesterday" });
     await openJournal(page);
-    await page.getByRole("button", { name: "Pick a page" }).click();
-    const calendar = page.getByRole("dialog", { name: "Pick a journal page" });
-    await expect(calendar).toBeVisible();
+    const calendar = page.getByRole("region", { name: "Journal pages" });
     if (new Date().getDate() === 1) {
       await calendar.getByRole("button", { name: "Previous month" }).click();
     }
-    const yesterday = calendar.locator(".journal-calendar__day--written");
+    const yesterday = calendar.locator(".month__day--written");
     await expect(yesterday).toHaveCount(1);
     await yesterday.click();
-    await expect(calendar).not.toBeVisible();
+    await expect(yesterday).toHaveClass(/month__day--picked/);
     await expect(liveSheet(page).locator(".journal-sheet__dmy")).toHaveText(longDate(-1));
     await expect(page.getByRole("textbox", { name: "Notes" })).toHaveText("Written yesterday");
   });
@@ -420,6 +407,55 @@ test.describe("Journal - Done tasks", () => {
     await expect(line(page, "Achieved Today", 2)).toHaveCount(0);
   });
 
+  test("should show a habit ticked from the Next bar on the open page", async ({ page }) => {
+    const header = await createHeader("Home");
+    await createTask({ name: "Dhun - 100ct", headerId: header._id, ecd: { type: "day_of_week", value: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] } });
+    await page.reload();
+    await waitForPageLoad(page);
+    await openJournal(page);
+    await expect(line(page, "Habits", 1)).toHaveText("");
+
+    await page.locator(".sky__next-btn").click();
+    await expect(line(page, "Habits", 1)).toHaveText("Dhun - 100ct");
+
+    // Writing now keeps it
+    await line(page, "Achieved Today", 1).click();
+    await page.keyboard.type("Groceries");
+    await expectSaved(
+      dateKey(0),
+      (p) =>
+        JSON.stringify(p.habits) === JSON.stringify(["Dhun - 100ct"]) &&
+        JSON.stringify(p.achieved) === JSON.stringify(["Groceries"]),
+    );
+  });
+
+  test("should keep and show a habit ticked elsewhere while typing on the open page", async ({ page }) => {
+    await saveJournalPage(dateKey(0), { habits: ["Walk"] });
+    await openJournal(page);
+    await expect(line(page, "Habits", 1)).toHaveText("Walk");
+
+    // Another device adds a line this page never read
+    await saveJournalPage(dateKey(0), { habits: ["Walk", "Dhun"] });
+
+    // Notes leave it alone
+    await page.getByRole("textbox", { name: "Notes" }).click();
+    await page.keyboard.type("Quiet day");
+    await expectSaved(dateKey(0), (p) => p.notes === "Quiet day" && JSON.stringify(p.habits) === JSON.stringify(["Walk", "Dhun"]));
+
+    // So does typing in Habits, which also shows it without moving the caret
+    await line(page, "Habits", 1).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" far");
+    await expect(page.locator(".journal-sheet--live")).toContainText("Dhun");
+    await page.keyboard.type(" away");
+    await expect(line(page, "Habits", 1)).toHaveText("Walk far away");
+    await expectSaved(dateKey(0), (p) => JSON.stringify(p.habits) === JSON.stringify(["Walk far away", "Dhun"]));
+
+    // Deleting the line here still deletes it
+    await page.getByRole("button", { name: "Delete habits line 2" }).click();
+    await expectSaved(dateKey(0), (p) => JSON.stringify(p.habits) === JSON.stringify(["Walk far away"]));
+  });
+
   test("should show lines the server added when coming back to an open page", async ({ page }) => {
     await saveJournalPage(dateKey(0), { achieved: ["Groceries"] });
     await openJournal(page);
@@ -439,6 +475,52 @@ test.describe("Journal - Done tasks", () => {
       (p) =>
         JSON.stringify(p.achieved) ===
         JSON.stringify(["Groceries and milk", "__Home__:", "\tFixed the tap."]),
+    );
+  });
+});
+
+test.describe("Journal - End of the day", () => {
+  test("should keep what worked, and start tomorrow with the task picked", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await createTask({
+      name: "Call the bank",
+      headerId: header._id,
+      ecd: { type: "date", value: dateKey(1) },
+    });
+    await page.reload();
+    await waitForPageLoad(page);
+    await openJournal(page);
+    const evening = page.getByRole("region", { name: "End of the day" });
+
+    await evening.getByLabel("What made today work?").fill("Phone in the other room");
+    await evening.getByLabel("What made today work?").blur();
+    await expectSaved(dateKey(0), (p) => p.worked === "Phone in the other room");
+
+    // Still typing: it saves without leaving the field, and on a reload
+    const line = evening.getByLabel("What made today work?");
+    await line.fill("Early start");
+    await expectSaved(dateKey(0), (p) => p.worked === "Early start");
+    await line.fill("Early start and a walk");
+    await page.reload();
+    await waitForPageLoad(page);
+    await expectSaved(
+      dateKey(0),
+      (p) => p.worked === "Early start and a walk",
+    );
+    await openJournal(page);
+
+    await evening.getByRole("button", { name: "Call the bank" }).click();
+    await evening
+      .getByRole("group", { name: "When will you do it?" })
+      .getByRole("button")
+      .first()
+      .click();
+    await expect(evening.getByRole("status")).toContainText("Call the bank");
+    await expectSaved(
+      dateKey(0),
+      (p) => (p.tomorrow as { name?: string } | null)?.name === "Call the bank",
     );
   });
 });

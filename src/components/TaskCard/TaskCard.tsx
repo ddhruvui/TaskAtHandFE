@@ -210,7 +210,7 @@ export default function TaskCard({
               {/* Habit streak, same badge the Goals view shows on the step
                   this task belongs to — counted over the days the task is
                   due, so an untouched off-day never breaks it. */}
-              {streak && (
+              {streak && streak.current > 0 && (
                 <span
                   className="task-card__streak"
                   title={`Current streak: ${streak.current} scheduled ${streak.current === 1 ? "day" : "days"} in a row (best ${streak.longest}).${streakDays ? ` Counts only ${streakDays}.` : ""}`}

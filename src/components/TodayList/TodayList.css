@@ -1,75 +1,359 @@
-/* Today: a flat list of task rows. The row look comes from TaskCard.css
-   (.task-card, .task-card__checkbox, .task-card__name); this only drops the
-   list bullets and centres the single-line row. */
+/* Today: a list of task rows with a column beside it. The row look comes from
+   TaskCard.css (.task-card, .task-card__checkbox, .task-card__name); this adds
+   the streak flame, the "Done today" rows, the finish card and the column.
+   Colours and type sizes are tokens (index.css), so it follows the theme. */
 
+@keyframes today-pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+@keyframes today-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes today-roll {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+/* ── Layout ── */
+.today-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+.today-layout__list {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Rows ── */
 .today-list__items {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.today-list__row-inner {
-  align-items: center;
-  gap: 8px;
+.today-list__row {
+  padding-right: 18px;
 }
 
-/* A habit row's "Missed yesterday" tag: same size as the 🔥 badge
-   (TaskCard.css), outlined in the warm streak tone. */
-.today-list__missed {
-  display: inline-flex;
+.today-list__row-inner {
   align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border: 1px solid var(--warning-text);
-  border-radius: var(--radius-sm);
-  color: var(--warning-text);
-  font-size: var(--text-xs);
-  font-weight: 650;
-  white-space: nowrap;
-  flex-shrink: 0;
+  min-height: 42px;
 }
 
 .today-list__row .task-card__checkbox {
+  width: 22px;
+  height: 22px;
   margin-top: 0;
 }
 
-/* The "Restarted from …" line above the list: a quiet accent card. Colours
-   and type sizes are tokens (index.css), so it follows the theme switch. */
-.today-list__restart {
-  background: var(--accent-soft);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--hue-today);
+.today-list__ticked {
+  animation: today-pop 0.3s var(--ease);
+}
+
+.today-list__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.today-list__name {
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+
+.today-list__target,
+.today-list__rescue {
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.today-list__rescue {
+  color: var(--warning-text);
+}
+
+/* ── Streak flame: grey until today's tick, lit after it ── */
+.today-list__streak {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 40px;
+  flex-shrink: 0;
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.today-list__streak--lit {
+  color: var(--earned);
+  font-weight: 600;
+}
+
+.today-list__streak--rolled {
+  animation: today-roll 0.35s var(--ease);
+}
+
+.today-flame {
+  flex-shrink: 0;
+  fill: var(--streak-unlit);
+}
+
+.today-flame--lit {
+  fill: var(--streak);
+}
+
+/* ── Done today: whole-row buttons, a click undoes ── */
+.today-done__title {
+  margin: 26px 0 8px;
+}
+
+.today-done__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today-done__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.today-done__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 12px 4px 18px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--accent-text);
+  text-align: left;
+  cursor: pointer;
+  animation: today-fade 0.4s var(--ease);
+}
+
+.today-done__row:hover {
+  background: var(--surface-hover);
+}
+
+.today-done__row > svg:first-child {
+  flex-shrink: 0;
+}
+
+.today-done__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.today-done__detail {
+  color: var(--text-muted);
+}
+
+.today-done__detail-btn {
+  flex-shrink: 0;
+  color: var(--accent-text);
+}
+
+.today-done__undo,
+.today-done__milestone {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+}
+
+.today-done__undo {
+  opacity: 0;
+}
+
+.today-done__row:hover .today-done__undo,
+.today-done__row:focus-visible .today-done__undo {
+  opacity: 1;
+}
+
+/* ── Day complete ── */
+.today-complete {
+  overflow: hidden;
+  animation: today-fade 0.4s var(--ease);
+}
+
+.today-complete__head {
+  padding: 24px 26px 14px;
+}
+
+.today-complete__title {
+  font-family: var(--font-hand);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.today-complete__detail {
+  margin-top: 4px;
+  font-size: 16px;
+  color: var(--text-muted);
+}
+
+.today-complete .today-done__items {
+  padding: 0 8px;
+}
+
+.today-complete .today-list__quote {
+  margin: 0;
+  padding: 16px 26px 18px;
+}
+
+.today-complete__next {
+  padding: 0 26px 24px;
+}
+
+/* ── Beside the list ── */
+.today-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex: none;
+  width: 290px;
+}
+
+.today-aside .block__title {
+  margin-bottom: 10px;
+}
+
+.today-aside__affirmation {
+  width: 100%;
+  padding: 18px 20px;
+  border: 0;
   border-radius: var(--radius-lg);
-  padding: 12px 16px;
-  margin-bottom: 16px;
+  background: var(--accent-soft);
+  font-size: 22px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.today-aside__affirmation small {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* What was picked last night */
+.today-first {
+  margin-bottom: 18px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--moment);
+}
+
+/* ── Habits this week ── */
+.today-week__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 14px 12px 12px;
+  list-style: none;
+}
+
+.today-week__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}
+
+.today-week__mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+.today-week__mark--full {
+  background: var(--streak);
+  color: var(--text-on-accent);
+  animation: today-pop 0.45s var(--ease);
+}
+
+.today-week__mark--part {
+  border: 2px solid var(--streak);
+  color: var(--text);
+}
+
+/* No habit was counted that day: a plain dot, neither kept nor missed */
+.today-week__mark--empty::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--streak-unlit);
+}
+
+.today-week__mark--future {
+  border: 1.5px dashed var(--streak-unlit);
+}
+
+/* ── The standing quote and the "Restarted from …" line, under the list ── */
+.today-list__quote {
+  margin: 24px 0 0;
+  font-family: var(--font-hand);
+  font-size: 20px;
 }
 
 .today-list__restart-date {
-  margin: 0;
-  color: var(--text);
-  font-size: var(--text-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 
 .today-list__restart-date strong {
-  font-weight: 700;
-}
-
-.today-list__restart-day {
-  color: var(--text-muted);
+  color: var(--text);
 }
 
 .today-list__restart-message {
-  margin: 4px 0 0;
   color: var(--accent-text);
-  font-size: var(--text-base);
 }
 
-/* The standing quote at the top of Today. */
-.today-list__quote {
-  margin: 0 0 16px;
-  padding: 2px 0 2px 14px;
-  border-left: 3px solid var(--hue-today);
-  color: var(--text-muted);
-  font-size: var(--text-md);
-  font-style: italic;
+/* ── Narrow windows and phones: the column moves below the list ── */
+@media (max-width: 1020px) {
+  .today-layout {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 28px;
+  }
+
+  .today-layout__list {
+    flex: none;
+  }
+
+  .today-aside {
+    width: auto;
+  }
+
+  .today-done__undo {
+    display: none;
+  }
 }

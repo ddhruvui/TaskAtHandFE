@@ -84,7 +84,7 @@ export default function MakeUpModal({
           >
             <span className="makeup-modal__choice-label">Yes, I did both</span>
             <span className="makeup-modal__choice-hint">
-              Keeps your 🔥 {restores}-day streak going
+              Keeps your streak and makes it 🔥 {restores + 1}
             </span>
           </button>
           <button
@@ -94,7 +94,7 @@ export default function MakeUpModal({
           >
             <span className="makeup-modal__choice-label">No, just today</span>
             <span className="makeup-modal__choice-hint">
-              The streak starts again from today
+              The streak starts again at 1
             </span>
           </button>
         </div>

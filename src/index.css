@@ -14,60 +14,71 @@
   color-scheme: light dark;
 
   /* ── Surfaces ── */
-  --bg: light-dark(#f7f7f8, #111113);
-  --bg-sidebar: light-dark(#efeff2, #0b0b0d);
-  --surface: light-dark(#ffffff, #19191c);
-  --surface-raised: light-dark(#ffffff, #1f1f23);
-  --surface-hover: light-dark(#f4f4f6, #232327);
-  --surface-sunken: light-dark(#f0f0f3, #141416);
-  --overlay: light-dark(rgba(18, 18, 26, 0.36), rgba(0, 0, 0, 0.6));
+  --bg: light-dark(#f1f6f4, #0e1b22);
+  --bg-sidebar: light-dark(#f1f6f4, #0e1b22);
+  --surface: light-dark(#fbfdfc, #172b36);
+  --surface-raised: light-dark(#fbfdfc, #1b323e);
+  --surface-hover: light-dark(#eef4f1, #1c3440);
+  --surface-sunken: light-dark(#e0ece7, #1e3643);
+  --overlay: light-dark(rgba(9, 22, 29, 0.5), rgba(4, 12, 16, 0.66));
 
   /* ── Lines ── */
-  --border: light-dark(#e4e4e9, #2a2a30);
-  --border-strong: light-dark(#d1d1d9, #3a3a42);
+  --border: light-dark(#d3e2dc, #29424e);
+  --border-strong: light-dark(#7f979c, #6b878f);
 
   /* ── Text ── */
-  --text: light-dark(#18181b, #ededf0);
-  --text-muted: light-dark(#55555f, #a9a9b3);
-  --text-subtle: light-dark(#73737e, #85858f);
+  --text: light-dark(#172b36, #e9f1ef);
+  --text-muted: light-dark(#4c626b, #a4b9bd);
+  --text-subtle: light-dark(#566c74, #9bb1b6);
   --text-on-accent: #ffffff;
 
-  /* ── Brand accent (indigo) ── */
-  --accent: light-dark(#5b5bd6, #6466e9);
-  --accent-hover: light-dark(#4f4fc8, #7476ee);
-  --accent-soft: light-dark(#eef0fd, #22234a);
-  --accent-text: light-dark(#4a4ac0, #a9abff);
-  --focus-ring: light-dark(rgba(91, 91, 214, 0.35), rgba(130, 132, 255, 0.45));
+  /* ── Brand accent (Nocturnal teal) ── */
+  --accent: light-dark(#114c5a, #1f6b7c);
+  --accent-hover: light-dark(#0d3f4b, #267c8f);
+  --accent-soft: light-dark(#e0ece7, #1e3643);
+  --accent-text: light-dark(#114c5a, #8ccad2);
+  --focus-ring: light-dark(rgba(17, 76, 90, 0.3), rgba(140, 202, 210, 0.4));
 
   /* ── Status colours: solid / soft background / readable text ── */
-  --success: light-dark(#1f9d55, #3fb96f);
-  --success-soft: light-dark(#e7f6ed, #13291c);
-  --success-text: light-dark(#147a3f, #66d394);
-  --danger: light-dark(#d92d3a, #ef4f5a);
-  --danger-hover: light-dark(#bf2430, #f2666f);
-  --danger-soft: light-dark(#fdecee, #2f1517);
-  --danger-text: light-dark(#bd2330, #ff8d94);
-  --warning: light-dark(#c77c02, #e3a33a);
-  --warning-soft: light-dark(#fdf4e1, #2b2112);
-  --warning-text: light-dark(#8f5600, #f2c069);
-  --info: light-dark(#2f6fdf, #5b93f5);
-  --info-soft: light-dark(#ebf2fe, #142238);
-  --info-text: light-dark(#1f5ac2, #93b9ff);
+  --success: light-dark(#1f7a5c, #4fb892);
+  --success-soft: light-dark(#dcefe6, #17382f);
+  --success-text: light-dark(#14614a, #84d3b4);
+  --danger: light-dark(#a02f1a, #c4523b);
+  --danger-hover: light-dark(#862513, #d1604a);
+  --danger-soft: light-dark(#fbe6e0, #43241f);
+  --danger-text: light-dark(#a02f1a, #ffb4a2);
+  --warning: light-dark(#b86a00, #ff9932);
+  --warning-soft: light-dark(#ffeccd, #43351b);
+  --warning-text: light-dark(#8f4a00, #ffbd7a);
+  --info: light-dark(#114c5a, #8ccad2);
+  --info-soft: light-dark(#e0ece7, #1e3643);
+  --info-text: light-dark(#114c5a, #8ccad2);
+
+  /* ── Progress. Saffron and gold appear only where something was earned:
+     a lit bead, the sun, a kept streak. ── */
+  --sun: #ff9932;
+  --gold: #ffc801;
+  --text-on-sun: #172b36;
+  --earned: light-dark(#8f4a00, #ffbd7a);
+  --moment: light-dark(#ffe9bd, #4a3a16);
+  --trip: light-dark(#cfe3da, #2c5148);
+  --duty: light-dark(#ffd9ad, #6b4519);
+  --streak: #ff9932;
+  --streak-unlit: light-dark(#7f979c, #6b878f);
 
   /* ── Per-view identity hues (sidebar icon tiles, small accents) ── */
-  --hue-today: #e0a100;
-  --hue-tasks: #5b5bd6;
-  --hue-bydate: #1f9d55;
-  --hue-insights: #2f6fdf;
-  --hue-projects: #64748b;
-  --hue-goals: #e8650f;
-  --hue-events: #8b5cf6;
-  --hue-lifeevents: #d4920a;
-  --hue-calls: #0e9f9a;
-  --hue-affirmations: #dd3f8c;
-  --hue-vacation: #0ea5e9;
-  --hue-oncall: #e5484d;
-  --hue-journal: #9a5b34;
+  --hue-today: var(--accent);
+  --hue-tasks: var(--accent);
+  --hue-insights: var(--accent);
+  --hue-projects: var(--accent);
+  --hue-goals: var(--accent);
+  --hue-events: var(--accent);
+  --hue-lifeevents: var(--accent);
+  --hue-calls: var(--accent);
+  --hue-affirmations: var(--accent);
+  --hue-vacation: light-dark(#3f7078, #7fa6a8);
+  --hue-oncall: light-dark(#c2571a, #ff9932);
+  --hue-journal: var(--accent);
 
   /* ── Journal paper (the Journal view's page only) ── */
   --paper: light-dark(#fbf8f0, #25221d);
@@ -83,8 +94,8 @@
   --ink-stamp: light-dark(#b5343a, #f07d7d);
 
   /* ── Elevation ── */
-  --shadow-color: light-dark(rgba(16, 16, 28, 0.08), rgba(0, 0, 0, 0.45));
-  --shadow-color-soft: light-dark(rgba(16, 16, 28, 0.04), rgba(0, 0, 0, 0.3));
+  --shadow-color: light-dark(rgba(23, 43, 54, 0.12), rgba(0, 0, 0, 0.45));
+  --shadow-color-soft: light-dark(rgba(23, 43, 54, 0.05), rgba(0, 0, 0, 0.3));
   --shadow-xs: 0 1px 2px var(--shadow-color-soft);
   --shadow-sm: 0 1px 3px var(--shadow-color), 0 1px 2px var(--shadow-color-soft);
   --shadow-md: 0 6px 16px var(--shadow-color), 0 2px 4px var(--shadow-color-soft);
@@ -94,26 +105,27 @@
 
   /* ── Shape ── */
   --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
   --radius-full: 999px;
 
   /* ── Type ── */
-  /* Handwritten UI face, loaded from Google Fonts in index.html. It has a
-     single 400 weight; with font-synthesis: none below, the 500–700 weights
-     render at 400 rather than as faux bold. */
-  --font-sans: "Patrick Hand", "Segoe Print", "Bradley Hand", cursive;
+  /* Print for lists and numbers; handwriting (--font-hand) for titles, the
+     Journal and quotes. Both load from Google Fonts in index.html. Patrick
+     Hand has a single 400 weight, never faux-bolded (font-synthesis). */
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-hand: "Patrick Hand", "Segoe Print", "Bradley Hand", cursive;
   --font-mono:
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  --text-xs: 12px;
-  --text-sm: 13px;
-  --text-base: 14px;
-  --text-md: 15px;
+  --text-xs: 13px;
+  --text-sm: 14px;
+  --text-base: 15px;
+  --text-md: 16px;
   --text-lg: 17px;
-  --text-xl: 20px;
-  --text-2xl: 26px;
+  --text-xl: 19px;
+  --text-2xl: 28px;
 
   /* ── Motion ── */
   --ease: cubic-bezier(0.2, 0, 0, 1);
@@ -121,8 +133,8 @@
   --duration: 180ms;
 
   /* ── Layout ── */
-  --sidebar-width: 248px;
-  --content-max: 880px;
+  --sidebar-width: 208px;
+  --content-max: 1100px;
 
   /* Legacy aliases — a few stylesheets still read these names */
   --accent-bg: var(--accent-soft);

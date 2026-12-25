@@ -15,6 +15,8 @@ interface EcdCalendarProps {
    */
   rangeFrom?: string;
   rangeTo?: string;
+  /** "date" mode only: the first day that can be picked, YYYY-MM-DD. */
+  min?: string;
 }
 
 const MONTH_NAMES = [
@@ -90,10 +92,20 @@ export default function EcdCalendar({
   onChange,
   rangeFrom,
   rangeTo,
+  min,
 }: EcdCalendarProps) {
   const init = parseInitial(mode, value);
   const [viewMonth, setViewMonth] = useState(init.month);
   const [viewYear, setViewYear] = useState(init.year);
+
+  // Show the month of a date set from outside (the other calendar, quick add).
+  // A day picked here is already in view, so this changes nothing then.
+  const [shownValue, setShownValue] = useState(value);
+  if (mode === "date" && value !== shownValue) {
+    setShownValue(value);
+    setViewMonth(init.month);
+    setViewYear(init.year);
+  }
 
   const totalDays = daysInMonth(viewMonth, viewYear);
   const startOffset = startDayOfWeek(viewMonth, viewYear);
@@ -198,6 +210,7 @@ export default function EcdCalendar({
               ]
                 .filter(Boolean)
                 .join(" ")}
+              disabled={mode === "date" && !!min && keyOf(c.day) < min}
               onClick={() => handleSelect(c.day)}
             >
               {c.day}

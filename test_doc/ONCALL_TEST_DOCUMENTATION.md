@@ -18,19 +18,13 @@ These tests verify that users can open the On-call view, add shifts with the qui
 
 ## Test Categories
 
-### 1. Navigation and empty state (2 tests)
+### 1. Navigation and empty state (1 test)
 
 #### Test: "shows the empty message with no shifts"
 
 - **Description**: With no shifts stored, the view explains what on-call is for
 - **Steps**: Open the On-call view with an empty `OnCalls` collection
 - **Expected Output**: "No upcoming on-call shifts — add one!" is visible
-
-#### Test: "the toggle is exclusive with the other panels"
-
-- **Description**: On-call behaves like every other panel toggle
-- **Steps**: Open On-call, then click the Vacation toggle
-- **Expected Output**: The on-call panel is hidden and the vacation panel is shown
 
 ### 2. Adding shifts (4 tests)
 
@@ -180,9 +174,9 @@ A shift may span days — one continuous shift with an `endDate` (Fri 6 PM → M
 
 ## Summary
 
-These 23 tests verify that:
+These 22 tests verify that:
 
-1. ✅ The On-call view toggles like every other panel and shows a helpful empty state
+1. ✅ On-call, on the Time away page, shows a helpful empty state
 2. ✅ The quick-add shorthand creates a **primary** shift by default and a **secondary** one with `s`; times read on the 12-hour clock, a new shift defaults to 10 AM–10 PM, and Start/End take "9:30 pm"-style input
 3. ✅ Overnight shifts are one record, marked "+1", ending the next morning
 4. ✅ The agenda spells out the off-call gaps ("Not on call from … to …", with the span), opens with "Not on call now" when free, keeps back-to-back cover unbroken, hides the night between shifts on consecutive dates, and has no week paging

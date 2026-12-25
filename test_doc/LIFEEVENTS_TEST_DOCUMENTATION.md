@@ -10,15 +10,15 @@ This document describes the end-to-end (E2E) tests for the Life Events functiona
 
 ## Purpose
 
-These tests verify that users can create, edit, reorder, complete and delete life events from the Life Events panel; that the annual date pickers behave (including the Feb/short-month clamp); and that the cron round-trip works — a due event lands in the todo under "Events", completing the todo task marks the event done, and the next cron run cleans the todo without deleting the event.
+These tests verify that users can create, edit, complete and delete life events from the Life Events panel; that the annual date pickers behave (including the Feb/short-month clamp); and that the cron round-trip works — a due event lands in the todo under "Events", completing the todo task marks the event done, and the next cron run cleans the todo without deleting the event.
 
 ---
 
 ## Test Categories
 
-### 1. Life Events - Panel (2 tests)
+### 1. Life Events - Panel (1 test)
 
-These tests verify the Life Events view toggle and empty state.
+These tests verify the empty state.
 
 #### Test: "should show empty state when no life events exist"
 
@@ -26,17 +26,9 @@ These tests verify the Life Events view toggle and empty state.
 - **Steps**: Open the Life Events view with an empty database
 - **Expected Output**: The text "No life events yet — add one!" is displayed to guide the user
 
-#### Test: "should toggle life events button pressed state"
-
-- **Description**: Verifies the Life Events toolbar button toggles the view on and off
-- **Steps**: Click the Life Events toggle button, then click it again
-- **Expected Output**:
-  - After the first click `aria-pressed` is "true", the button gets the active style, and the panel is visible
-  - After the second click `aria-pressed` is "false" and the panel is hidden
-
 ### 2. Life Events - CRUD (7 tests)
 
-These tests verify creating, editing, reordering, completing and deleting life events in the panel.
+These tests verify creating, editing, completing and deleting life events in the panel.
 
 #### Test: "should create a life event via UI"
 
@@ -68,17 +60,17 @@ These tests verify creating, editing, reordering, completing and deleting life e
 - **Steps**: Create an event via API, click its delete button, confirm
 - **Expected Output**: The panel returns to the empty state and `GET /lifeevents` is empty
 
-#### Test: "should reorder life events by their grip"
+#### Test: "should list dates soonest first, whatever order they were added in"
 
-- **Description**: Life events carry a contiguous 0-based priority like projects; a row's grip-vertical handle moves it (the arrows are gone)
-- **Steps**: Create "First", "Second" and "Third" via API; check there are no "Move life event …" buttons and Third has a "Reorder life event Third" grip; drag Third onto First; move First down one with the keyboard on its grip
-- **Expected Output**: Third, First, Second after the drag; Third, Second, First after the keyboard move; `GET /lifeevents` returns that order
+- **Description**: The next date always leads; there is no manual order
+- **Steps**: Create events 40 days, 1 day and 0 days from now, in that order; open People
+- **Expected Output**: Rows read Today's, Tomorrow's, Later; the middle one says "Tomorrow"; only today's row has a tick box
 
-#### Test: "should toggle done from the panel (no linked task)"
+#### Test: "should tick and untick the date on its day"
 
-- **Description**: The done checkbox works even when no todo task is linked (out of season)
-- **Steps**: Create an event via API, click its checkbox, then click it again
-- **Expected Output**: The name gains the strikethrough done style, then loses it
+- **Description**: On the day itself an event can be ticked without a linked todo task
+- **Steps**: Create an event dated today; tick it, then untick it
+- **Expected Output**: The name gains the strikethrough style, then loses it
 
 ### 3. Life Events - Cron & todo sync (3 tests)
 
@@ -109,9 +101,9 @@ These tests verify the cron round-trip and the todo-side sync. They hit the real
 
 ## Summary
 
-| Category                      | Tests  |
-| ----------------------------- | ------ |
-| Life Events - Panel           | 2      |
-| Life Events - CRUD            | 7      |
-| Life Events - Cron & todo sync | 3     |
-| **Total**                     | **12** |
+| Category                       | Tests  |
+| ------------------------------ | ------ |
+| Life Events - Panel            | 1      |
+| Life Events - CRUD             | 7      |
+| Life Events - Cron & todo sync | 3      |
+| **Total**                      | **11** |

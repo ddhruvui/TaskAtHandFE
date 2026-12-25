@@ -5,15 +5,28 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
 
 ## Features
 
-- **Look & feel** — a calm, content-first design system (see
-  [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): a grouped **sidebar** (Today, Tasks, By date,
-  Journal, Insights · Plan: Projects, Goals, Events · Life: Life events, Calls,
-  Affirmations · Time off: Vacation, On-call) with open/due counts and live
-  on-call / vacation dots; every view opens with a page title and one-line
-  description. Below 900px the sidebar turns into a sticky top bar with a
-  sideways-scrolling nav, and dialogs open as bottom sheets. **Light / dark /
-  system theme** from the button next to the brand (remembered per browser).
-  Task rows are one line — a round checkbox, the date chip **left of the
+- **Look & feel** — a calm design system (see
+  [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)) under one **sunrise**: every page is
+  headed by a sky with a bead per task due today and a sun that climbs with
+  each tick. Away from Today a **Next** bar lets you tick the next task from
+  where you are. On a phone the menu is a bottom bar with the five main pages
+  and **More**. **Light / dark / system theme** (remembered per browser).
+- **Where everything lives** (`src/pages.ts`):
+
+  | Page | Views |
+  | --- | --- |
+  | **Today** | What is due, what is done, what is coming up |
+  | **Tasks** | To do · Projects · Lists (events) |
+  | **Goals** | Goals · Dream Board (photos, affirmations, dreams) · Counter |
+  | **Insights** | Patterns · All time · Coach |
+  | **Journal** | The day's page and End of the day |
+  | **People** | Life events and calls, soonest first |
+  | **Time away** | On-call and vacations on one calendar |
+  | **Reminders** | When the phone reminds you |
+
+- **Nothing earned is lost** — each kept habit day is a bead, 108 to a round. A
+  missed day, or **Start fresh**, never takes one away
+- **Task rows** are one line — a round checkbox, the date chip **left of the
   name** (chips share a width so names line up), then the streak — with a
   second line only when the task has notes. The chip shows green **Today**
   and red **Overdue** flags (in words, not just colour) and a blue **↻**
@@ -29,15 +42,22 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   info or sorting — just each task's grip, checkbox and name, in the todo's
   own order (header order, then task order). Dragging a row's grip moves it
   among **its own header's** tasks (saved as that header's task order). Ticking a task marks it done
-  (with the same project / life-event sync as the Tasks page) and drops it
-  from the list. A goal habit's row also shows its 🔥 streak and, while a
-  missed day can still be covered, a **Missed yesterday** tag; ticking it asks
-  **Did you do yesterday's too?** — **Yes, I did both** keeps the streak,
+  at once (put back if the save fails; same project / life-event sync as the
+  Tasks page): the row stays checked for a moment, then moves to **Done
+  today**, where a click undoes it (work finished early or without a date
+  counts too). **Add something** adds a task for today. With goal habits there
+  is a **Habits this week** strip, Monday to Sunday (a made-up day counts as kept;
+  vacation days are left out). A goal habit's row shows its
+  streak, an unlit flame until it is ticked, with the next target ("3 days to
+  7"; milestones at 3, 7, 14, 21, 30, 66 and 108). While a missed day can still
+  be covered the row says **Do it twice today to save this streak**; ticking it
+  asks **Did you do yesterday's too?** — **Yes, I did both** keeps the streak,
   **No, just today** only ticks it (the miss can only be covered until
-  midnight); its sidebar item counts what is left. Undated and future
-  tasks stay on the Tasks page only. The page opens with a standing quote
-  ("If you want to be a lawn mower, be the best lawn mower") and, once the
-  history has been wiped with `POST /restart`, a **Restarted from <date>**
+  midnight). When everything is ticked the list becomes **Day complete** with
+  what each streak grew to. Its sidebar item counts what is left, then shows an
+  orange check. Undated and future
+  tasks stay on the Tasks page only. The page carries a standing quote
+  ("If you want to be a lawn mower, be the best lawn mower") and, after a fresh start, a **Restarted from <date>**
   line (date in bold) with a day count and a rotating line of encouragement
   — one per day of the fresh start
 - **Headers & Tasks** — create, rename, reorder (drag the grip), and delete headers; add tasks
@@ -78,26 +98,23 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   button at the right of that view's page header (hover or a screen reader
   gives the full name, e.g. "Add header", "Add project"); an empty header's
   "No tasks yet — add one!" row also adds a task
-- **View modes** (sidebar items below Today and Tasks; clicking the open one returns to Tasks):
-  - **By Date** — undone tasks grouped by calendar date under Today, Overdue
-    and Upcoming labels (today first, then past dates, then future dates,
-    with dividers between the sections); each task is tagged with its header
-  - **Journal** — one paper page per day for habits, achievements and notes (see below)
-  - **Insights** — habit stats and the AI coach (see below)
-  - **Events** — manage reusable task bundles (see below)
-  - **Life Events** — annual dates the cron adds to the todo (see below)
-  - **Goals** — habit backlogs built one step at a time (see below)
-  - **Projects** — long term projects built step by step (see below)
-  - **Affirmations** — short lines to read daily (see below)
-  - **Calls** — people to call biweekly or monthly (see below)
-  - **Vacation** — days off, where missed work isn't procrastination (see below)
-  - **On-call** — your on-call shifts, kept separate from tasks (see below)
-
-  The panel toggles (everything except By Date) are mutually exclusive:
-  clicking one opens that panel and deactivates whichever was open, and
-  clicking the active one returns to the todo list. By Date is a todo-list
-  filter, stays active while a panel is open, and applies again when the
-  panel closes.
+- **View by** — a dropdown at the top of Tasks. **Headers** (the default) shows
+  your lists; **Date** shows undone tasks grouped by calendar date under Today,
+  Overdue and Upcoming labels (today first, then past dates, then future dates,
+  with dividers between the sections), each tagged with its header. The choice
+  stays while you visit other pages
+- **Dream Board** — photos of what the goals are for, each with a caption and an
+  optional goal, uploaded straight to **ImageKit** and loaded straight from it;
+  at full size, the arrows or a swipe on a touch screen turn to the next one;
+  affirmations, one of which opens Today; and dreams to try one day, which can
+  become a project
+- **Counter** — for habits counted with another program. Type in the day's
+  **total**, the **10-minute average**, or both; neither is required. Only the
+  10-minute numbers go into your overall average, and a day without one is left
+  out, not counted as zero. Saving a count ticks the habit and writes it beside
+  that habit in the Journal
+- **Reminders** — morning, afternoon and evening times for the phone app, each
+  saying what you would gain
 - **Events view** — reusable task bundles (e.g. "Burger Night" with its
   shopping list), shown as an accordion list in your own order (drag a card's
   grip to move it): each heading has the grip, a select-all checkbox for the
@@ -125,9 +142,9 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   under an "Events" header (reused case-insensitively, created otherwise) and
   links it. Toggling done on either side flips the other; when the nightly
   cron deletes the completed todo task it marks the event done and keeps it —
-  a life event is never deleted by the cron and fires again next year. Rows
-  are reordered by dragging their grip (a contiguous priority like projects)
-  and show an "in todo" badge while this year's task is in the todo
+  a life event is never deleted by the cron and fires again next year. They are
+  listed by the next date, soonest first, with an "in todo" badge while this
+  year's task is in the todo; the tick box appears on the day itself
 - **Goals view** — long-term aims (e.g. "Improve Health") broken into small
   steps/habits ("Wake up at 6", "Have 1 fruit a day"), listed in the order
   you want to build them. Steps render as todo task rows and are added the
@@ -147,8 +164,9 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   scheduled days only and an untouched Tuesday can't break a Mon/Wed/Fri
   habit. **The habit's task in the todo shows the same badge** (in the todo
   list and in By Date), so the streak is visible where the habit is actually
-  ticked off, not only in the Goals view. Only the nightly run moves the
-  number — ticking a habit off today shows up tomorrow. **Missed a day?** While
+  ticked off, not only in the Goals view. The nightly run
+  scores a day after it ends; until then the clients add today's tick
+  themselves, so the number grows the moment the habit is ticked. **Missed a day?** While
   the habit's latest day is a miss, its todo card shows **Make up <day>**: do
   an extra session, confirm the dialog, and the streak keeps going
   (`POST /tasks/:id/makeup`). Only the latest missed day can be covered —
@@ -228,7 +246,9 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   alone. **Everything else arrives as a summary**: overnight the backend adds
   the day's Insights write-up to Achieved Today, grouped by project, below
   your own lines — it never changes them or repeats what they say. A page left
-  open is re-read when you come back to the window, so those lines show up
+  open is re-read when you come back to the window, so those lines show up.
+  **End of the day**: one line on what made it work, and tomorrow's first task
+  with a time
 - **Affirmations view** — a flat list of short lines the user reads daily
   (e.g. "Thank you blessing"), sorted by creation time. Add, edit, and delete
   (with confirmation) — nothing to do with headers or tasks
@@ -307,16 +327,17 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
     tasks (procrastination signal)
   - Coach: the latest AI report (summary, habits on track/slipping, task
     insights, procrastination flags, calls to make, suggestions) with a
-    "Generate now" button — the "Calls to make" section appears only for
+    "Write a new report" button — the "Calls to make" section appears only for
     reports generated after the Calls feature. The backend generates a report
-    on its own **once per day**; "Generate now" is not limited by that, except
+    on its own **once per day**; "Write a new report" is not limited by that, except
     while on vacation, when reports are paused and the button is disabled
-  - **Restart** (page header, top right): wipes the history behind the whole
-    view — the task archive, its monthly summaries, the coach reports and the
-    cached stats (`POST /restart`) — so streaks, rates and reports start over
-    from zero. It asks first ("Restart and wipe your history?"), because the
-    wipe can't be undone; tasks, goals, projects and the journal are
-    untouched, and Today then shows the "Restarted from <date>" line
+  - **Patterns**: which weekday slips most, and **one small change** to try — a
+    lighter version of a habit for its hardest day, shown on Today
+  - **All time**: month by month totals that never go back to zero, why things
+    were postponed, and the tasks moved most often, with **Decide** to do,
+    shrink, date or drop one
+  - **Start fresh** (Patterns): begins every current streak again from today
+    after asking. Beads, best streaks, counts, totals and reports all stay
   - Journal: what you got done **today**, grouped by project/header — each
     group an underlined "Name:" heading with its lines below, like a page of
     the journal. It lists the one-time tasks ticked done today (habits left
@@ -335,7 +356,8 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
 
 ```
 src/
-├── App.tsx                    # Main app: shell (sidebar nav, page header, banners), header/task views
+├── App.tsx                    # Main app: shell (sky, menu, banners), header/task views
+├── pages.ts                   # The map: every page, its tabs and where each feature lives
 ├── index.css                  # Design tokens (light-dark() colour pairs, type, radius, shadow, motion)
 ├── styles/ui.css              # Shared primitives: buttons, fields, chips, segmented, section card, modal, page header
 ├── hooks/useTheme.ts          # Light / dark / system colour-theme preference
@@ -355,10 +377,18 @@ src/
 │   ├── calls.ts               # /calls CRUD (people to call biweekly/monthly)
 │   ├── vacations.ts           # /vacations CRUD + /status + the re-date task list
 │   ├── oncall.ts              # /oncall CRUD (on-call shifts; never affects tasks)
-│   ├── restart.ts             # /restart — latest history wipe, and the wipe itself
+│   ├── counts.ts              # /counts — day totals and ten-minute averages
+│   ├── photos.ts              # /photos + the direct upload to ImageKit
+│   ├── dreams.ts / reminders.ts # /dreams, /reminders
+│   ├── restart.ts             # /restart — begin current streaks again (deletes nothing)
 │   └── insights.ts            # /insights/stats, /insights/latest, /insights/generate
 ├── components/
-│   ├── TodayList/             # Today view: flat checkbox + name list of tasks due today/overdue
+│   ├── TodayList/             # Today view: task rows, Done today, Day complete, habit week, coming up
+│   ├── Sky/  Moment/  Mala/   # The sunrise over every page, celebrations, 108 beads
+│   ├── CounterPanel/  CountForm/  HabitDetailModal/     # Counter; a count or detail when a habit is ticked
+│   ├── DreamBoard/  RemindersPanel/  NameModal/         # Dream Board, Reminders
+│   ├── AwayCalendar/  MonthCalendar/                    # Trips and on-call on one calendar
+│   ├── JournalEvening/                                  # End of the day, under the Journal page
 │   ├── TaskCard/  HeaderModal/  AddTaskModal/  ConfirmModal/  EditNotesModal/
 │   ├── RichNotesField/        # Task notes editor: contenteditable + Bold / Underline toolbar
 │   ├── FormattedText/         # Renders **bold** / __underline__ markup as elements (notes on cards)
@@ -382,7 +412,13 @@ src/
 │   ├── VacationPanel/  VacationModal/                   # Vacation view
 │   └── OnCallPanel/  OnCallModal/                       # On-call view (agenda with off-call gaps)
 ├── utils/ecd.ts               # ECD due-today/date-key helpers
-├── utils/today.ts             # todayTasks — which tasks the Today view lists
+├── utils/today.ts             # todayTasks / doneTodayTasks — which tasks the Today view lists
+├── utils/progress.ts          # Live streaks and beads, milestones, habit week
+├── utils/sunrise.ts           # The sky: beads, sun, words, moments, 108-bead rounds
+├── utils/counts.ts            # The Counter's two numbers and their Journal line
+├── utils/planner.ts           # Dates in words, calendars, coming up, piles of work
+├── utils/patterns.ts          # Weekday misses, one small change, smaller days
+├── utils/lists.ts             # Lists (events) and packing helpers
 ├── utils/reorder.ts           # Drag-to-reorder arithmetic: group bounds, drop index, row shifts
 ├── utils/dragSelect.ts        # Press-and-drag selection arithmetic (paintRange, toggleAll)
 ├── utils/restart.ts           # Today's "Restarted from …" line: date label, day count, encouragement
@@ -436,6 +472,6 @@ Full endpoint documentation: [API_REFERENCE.md](API_REFERENCE.md). Data model
 and cron behavior: [todo_app_structure.md](todo_app_structure.md).
 
 Note: the Insights view requires the backend to be deployed with the
-`/archive` and `/insights` endpoints and an `ANTHROPIC_API_KEY` configured
+`/archive` and `/insights` endpoints and an `GEMINI_API_KEY` configured
 (for report generation). Stats and habit cards work without the key; only
-"Generate now" needs it.
+"Write a new report" needs it.

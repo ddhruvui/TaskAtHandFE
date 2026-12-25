@@ -24,6 +24,7 @@ import {
   getProjects,
   runCron,
   toggleTaskDone,
+  openView,
   waitForPageLoad,
   dateKey,
   selectTextIn,
@@ -31,7 +32,7 @@ import {
 } from "./helpers";
 
 async function openProjectsView(page: Page) {
-  await page.locator(".projects-toggle-btn").click();
+  await openView(page, "projects");
   await expect(page.locator(".projects-panel")).toBeVisible();
   await expect(page.getByText("Loading projects…")).not.toBeVisible();
 }
@@ -82,18 +83,6 @@ test.describe("Projects - Panel", () => {
     await expect(page.getByText("No projects yet — add one!")).toBeVisible();
   });
 
-  test("should toggle projects button pressed state", async ({ page }) => {
-    const btn = page.locator(".projects-toggle-btn");
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "true");
-    await expect(btn).toHaveClass(/projects-toggle-btn--active/);
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".projects-panel")).not.toBeVisible();
-  });
 });
 
 test.describe("Projects - Collapse", () => {
@@ -266,7 +255,7 @@ test.describe("Projects - Tasks", () => {
     expect(projects[0].tasks[0].todoTaskId).toBe(tasks[0]._id);
 
     // And it shows in the main todo view under the project header
-    await page.locator(".projects-toggle-btn").click();
+    await openView(page, "todo");
     const todoSection = page.locator(".readme-section", {
       hasText: "Automated Stock Market",
     });
@@ -417,7 +406,7 @@ test.describe("Projects - Tasks", () => {
     expect(tasks[0].notes).toBe("");
 
     // Back on the todo the task has no note; its edit dialog names the project
-    await page.locator(".projects-toggle-btn").click();
+    await openView(page, "todo");
     const todoTask = getTask(page, "get data from EODHD");
     await expect(todoTask.locator(".task-card__notes-text")).toHaveCount(0);
     await todoTask.getByTitle("Edit notes").click();
@@ -1290,5 +1279,72 @@ test.describe("Projects - Cron completion", () => {
       /projects-panel__task-row--done/,
     );
     await expect(page.getByText("1/2 done")).toBeVisible();
+  });
+});
+
+test.describe("Projects - Finishing one", () => {
+  test("should mark the moment, then keep the project on the shelf in Goals", async ({
+    page,
+  }) => {
+    await createProject("Kitchen shelves", [
+      { name: "Measure", done: true },
+      { name: "Hang them" },
+    ]);
+    await openProjectsView(page);
+    await page.getByRole("button", { name: "Toggle task Hang them" }).click();
+
+    const moment = page.locator(".moment");
+    await expect(moment).toContainText("Kitchen shelves is finished");
+    await moment.getByRole("button", { name: "Put it on the shelf" }).click();
+
+    await expect(page.locator(".app-view--goals")).toBeVisible();
+    await expect(page.locator(".goals-panel")).toContainText("Kitchen shelves");
+    await openView(page, "projects");
+    await expect(page.locator(".projects-panel")).not.toContainText(
+      "Kitchen shelves",
+    );
+  });
+
+  test("should fold a long finished project down to its place on the shelf", async ({
+    page,
+  }) => {
+    await createProject(
+      "Kitchen organizer",
+      [1, 2, 3, 4, 5].map((n) => ({ name: `Step ${n}`, done: true })),
+    );
+    await openProjectsView(page);
+    const card = page.locator(".projects-panel .readme-section");
+    await expect(card.getByText("Step 1")).toHaveCount(0);
+    await card.getByRole("button", { name: "Show all 5 steps" }).click();
+    await expect(card.getByText("Step 1")).toBeVisible();
+    await card.getByRole("button", { name: "Hide the steps" }).click();
+    await card.getByRole("button", { name: "Put it on the shelf" }).click();
+    await openView(page, "goals");
+    await expect(page.locator(".goals-panel")).toContainText("Kitchen organizer");
+  });
+
+  test("should offer to spread out steps that all land on one day", async ({
+    page,
+  }) => {
+    const project = await createProject("Photo Selector");
+    const header = await createHeader("Photo Selector", project._id);
+    for (let i = 1; i <= 5; i++) {
+      await createTask({
+        name: `Step ${i}`,
+        headerId: header._id,
+        ecd: { type: "date", value: dateKey(10) },
+      });
+    }
+    await page.reload();
+    await waitForPageLoad(page);
+
+    const alert = page.locator(".plan-alert");
+    await expect(alert).toContainText("5 steps of Photo Selector all land on");
+    await alert.getByRole("button", { name: "Spread them out" }).click();
+    await expect(alert).toHaveCount(0);
+    const dates = (await getTasks(header._id)).map(
+      (t: { ecd: { value: string } }) => t.ecd.value,
+    );
+    expect(dates).toEqual([6, 7, 8, 9, 10].map((n) => dateKey(n)));
   });
 });

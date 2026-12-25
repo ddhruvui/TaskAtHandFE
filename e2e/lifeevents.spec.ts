@@ -9,13 +9,12 @@ import {
   createLifeEvent,
   getLifeEvents,
   runCron,
+  openView,
   waitForPageLoad,
   getHeaders,
   getTasks,
   toggleTaskDone,
   deleteTaskViaUI,
-  dragRowOnto,
-  moveRowWithKeyboard,
 } from "./helpers";
 
 /** Today's "D/M" in UTC — the calendar the backend cron matches against. */
@@ -25,7 +24,7 @@ function utcTodayDayMonth(): string {
 }
 
 async function openLifeEventsView(page: Page) {
-  await page.locator(".lifeevents-toggle-btn").click();
+  await openView(page, "people");
   await expect(page.locator(".lifeevents-panel")).toBeVisible();
   await expect(page.getByText("Loading life events…")).not.toBeVisible();
 }
@@ -52,18 +51,6 @@ test.describe("Life Events - Panel", () => {
     await expect(page.getByText("No life events yet — add one!")).toBeVisible();
   });
 
-  test("should toggle life events button pressed state", async ({ page }) => {
-    const btn = page.locator(".lifeevents-toggle-btn");
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "true");
-    await expect(btn).toHaveClass(/lifeevents-toggle-btn--active/);
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".lifeevents-panel")).not.toBeVisible();
-  });
 });
 
 test.describe("Life Events - CRUD", () => {
@@ -75,12 +62,12 @@ test.describe("Life Events - CRUD", () => {
       .getByPlaceholder("Life event… (e.g. Wife's birthday)")
       .fill("Wife's birthday");
     await page.getByLabel("Month").selectOption("3");
-    await page.getByLabel("Day").selectOption("7");
+    await page.getByRole("combobox", { name: /^Day/ }).selectOption("7");
     await page.getByRole("button", { name: "Add", exact: true }).click();
 
     const row = eventRow(page, "Wife's birthday");
     await expect(row).toBeVisible();
-    await expect(row.locator(".lifeevents-panel__date")).toHaveText("↻ 7 Mar");
+    await expect(row.locator(".lifeevents-panel__date")).toContainText("March 7");
 
     const stored = await getLifeEvents();
     expect(stored).toHaveLength(1);
@@ -115,14 +102,12 @@ test.describe("Life Events - CRUD", () => {
       .getByPlaceholder("Life event… (e.g. Wife's birthday)")
       .fill("Anniversary");
     await page.getByLabel("Month").selectOption("11");
-    await page.getByLabel("Day").selectOption("20");
+    await page.getByRole("combobox", { name: /^Day/ }).selectOption("20");
     await page.getByRole("button", { name: "Save" }).click();
 
     const row = eventRow(page, "Anniversary");
     await expect(row).toBeVisible();
-    await expect(row.locator(".lifeevents-panel__date")).toHaveText(
-      "↻ 20 Nov",
-    );
+    await expect(row.locator(".lifeevents-panel__date")).toContainText("November 20");
   });
 
   test("should clamp the day when switching to a shorter month", async ({
@@ -135,14 +120,14 @@ test.describe("Life Events - CRUD", () => {
       .getByPlaceholder("Life event… (e.g. Wife's birthday)")
       .fill("Month-end ritual");
     await page.getByLabel("Month").selectOption("1");
-    await page.getByLabel("Day").selectOption("31");
+    await page.getByRole("combobox", { name: /^Day/ }).selectOption("31");
     await page.getByLabel("Month").selectOption("2");
-    await expect(page.getByLabel("Day")).toHaveValue("29");
+    await expect(page.getByRole("combobox", { name: /^Day/ })).toHaveValue("29");
     await page.getByRole("button", { name: "Add", exact: true }).click();
 
     await expect(
       eventRow(page, "Month-end ritual").locator(".lifeevents-panel__date"),
-    ).toHaveText("↻ 29 Feb");
+    ).toContainText(/February 2[89]/); // the 28th in a year without a 29th
   });
 
   test("should delete a life event via UI", async ({ page }) => {
@@ -160,44 +145,40 @@ test.describe("Life Events - CRUD", () => {
     expect(await getLifeEvents()).toHaveLength(0);
   });
 
-  test("should reorder life events by their grip", async ({ page }) => {
-    await createLifeEvent("First", "1/1");
-    await createLifeEvent("Second", "2/2");
-    await createLifeEvent("Third", "3/3");
+  test("should list dates soonest first, whatever order they were added in", async ({
+    page,
+  }) => {
+    const inDays = (n: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + n);
+      return `${d.getDate()}/${d.getMonth() + 1}`;
+    };
+    await createLifeEvent("Later", inDays(40));
+    await createLifeEvent("Tomorrow's", inDays(1));
+    await createLifeEvent("Today's", inDays(0));
     await page.reload();
     await waitForPageLoad(page);
     await openLifeEventsView(page);
 
+    await expect(page.locator(".lifeevents-panel__name")).toHaveText([
+      "Today's",
+      "Tomorrow's",
+      "Later",
+    ]);
     await expect(
-      page.getByRole("button", { name: /^Move life event / }),
-    ).toHaveCount(0);
-    await expect(
-      eventRow(page, "Third").getByRole("button", {
-        name: "Reorder life event Third",
-      }),
-    ).toBeVisible();
-
-    // One drag moves Third two places up
-    await dragRowOnto(page, eventRow(page, "Third"), eventRow(page, "First"));
-    const names = page.locator(".lifeevents-panel__name");
-    await expect(names).toHaveText(["Third", "First", "Second"]);
-
-    // …and the keyboard on a grip moves one down
-    await moveRowWithKeyboard(page, eventRow(page, "First"), 1);
-    await expect(names).toHaveText(["Third", "Second", "First"]);
-
-    // Priorities persisted contiguously
-    await expect
-      .poll(async () =>
-        (await getLifeEvents()).map((e: { name: string }) => e.name),
-      )
-      .toEqual(["Third", "Second", "First"]);
+      eventRow(page, "Tomorrow's").locator(".lifeevents-panel__date"),
+    ).toContainText("Tomorrow");
+    // Only the day itself has something to tick
+    await expect(eventRow(page, "Today's").getByRole("button")).toHaveCount(3);
+    await expect(eventRow(page, "Later").getByRole("button")).toHaveCount(2);
   });
 
-  test("should toggle done from the panel (no linked task)", async ({
-    page,
-  }) => {
-    await createLifeEvent("Wife's birthday", "7/3");
+  test("should tick and untick the date on its day", async ({ page }) => {
+    const now = new Date();
+    await createLifeEvent(
+      "Wife's birthday",
+      `${now.getDate()}/${now.getMonth() + 1}`,
+    );
     await page.reload();
     await waitForPageLoad(page);
     await openLifeEventsView(page);
@@ -247,7 +228,7 @@ test.describe("Life Events - Cron & todo sync", () => {
     await expect(row.locator(".lifeevents-panel__intodo")).toBeVisible();
 
     // Completing the todo task marks the life event done (client sync)
-    await page.locator(".lifeevents-toggle-btn").click(); // back to todo view
+    await openView(page, "todo"); // back to todo view
     await toggleTaskDone(page, "Wife's birthday");
     // The life-event sync runs after the todo refresh — wait for it to land
     await expect

@@ -7,11 +7,13 @@ import {
   cleanDatabase,
   createHeader,
   createTask,
+  openView,
   waitForPageLoad,
   getTask,
   dateKey,
   getSection,
   getSectionToggle,
+  viewTasksBy,
 } from "./helpers";
 import { formatDateKey } from "../src/utils/ecd";
 
@@ -26,16 +28,35 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("View Modes - By Date", () => {
-  test("should toggle by date button pressed state", async ({ page }) => {
-    const btn = page.locator(".bydate-toggle-btn");
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
+  test("should group by headers by default and by date from the dropdown", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    await createTask({
+      name: "Today task",
+      headerId: header._id,
+      ecd: { type: "date", value: dateKey(0) },
+    });
+    await page.reload();
+    await waitForPageLoad(page);
 
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "true");
-    await expect(btn).toHaveClass(/bydate-toggle-btn--active/);
+    const viewBy = page.getByLabel("View by");
+    await expect(viewBy).toHaveValue("headers");
+    await expect(viewBy.locator("option")).toHaveText(["Headers", "Date"]);
+    await expect(getSection(page, "Work")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Add header" }),
+    ).toBeVisible();
 
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
+    await viewTasksBy(page, "date");
+    await expect(page.locator(".bydate-section-label")).toHaveText(["Today"]);
+    await expect(getSection(page, "Work")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add header" })).toHaveCount(
+      0,
+    );
+
+    await viewTasksBy(page, "headers");
+    await expect(getSection(page, "Work")).toBeVisible();
   });
 
   test("should order groups as today first, then past, then future", async ({
@@ -65,7 +86,7 @@ test.describe("View Modes - By Date", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
 
     const groupLabels = page.locator(".readme-heading__text");
     await expect(groupLabels).toHaveText([
@@ -103,7 +124,7 @@ test.describe("View Modes - By Date", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
 
     // Three populated sections → two dividers between them
     await expect(page.locator(".bydate-divider")).toHaveCount(2);
@@ -121,7 +142,7 @@ test.describe("View Modes - By Date", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
 
     await expect(getTask(page, "Future task")).toBeVisible();
     await expect(page.locator(".bydate-divider")).toHaveCount(0);
@@ -140,7 +161,7 @@ test.describe("View Modes - By Date", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
 
     const groupLabels = page.locator(".readme-heading__text");
     await expect(groupLabels).toHaveText([
@@ -168,7 +189,7 @@ test.describe("View Modes - By Date", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
 
     await expect(getTask(page, "Open task")).toBeVisible();
     await expect(getTask(page, "Done task")).not.toBeVisible();
@@ -191,7 +212,7 @@ test.describe("View Modes - By Date", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
 
     const todayGroup = page.locator(".readme-section", {
       hasText: formatDateKey(dateKey(0)),
@@ -218,7 +239,7 @@ test.describe("View Modes - By Date", () => {
 
     await page.reload();
     await waitForPageLoad(page);
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
 
     const toggle = getSectionToggle(page, formatDateKey(dateKey(0)));
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -228,7 +249,9 @@ test.describe("View Modes - By Date", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(getTask(page, "Today task")).toBeHidden();
     await expect(
-      getSection(page, formatDateKey(dateKey(0))).locator(".readme-section__preview"),
+      getSection(page, formatDateKey(dateKey(0))).locator(
+        ".readme-section__preview",
+      ),
     ).toHaveText("Today task");
     await expect(getTask(page, "Future task")).toBeVisible();
 
@@ -239,7 +262,7 @@ test.describe("View Modes - By Date", () => {
   test("should show empty state when there are no dated tasks", async ({
     page,
   }) => {
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
 
     await expect(page.getByText("No dated tasks to show.")).toBeVisible();
   });
@@ -256,7 +279,7 @@ test.describe("View Modes - By Date", () => {
 
     await page.reload();
     await waitForPageLoad(page);
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
 
     const label = formatDateKey(dateKey(0));
     const toggle = getSectionToggle(page, label);
@@ -271,55 +294,22 @@ test.describe("View Modes - By Date", () => {
 });
 
 test.describe("View Modes - Panel switching", () => {
-  test("should open the clicked panel and deactivate the previous one", async ({
+  test("should keep the chosen view while visiting other pages", async ({
     page,
   }) => {
-    const eventsBtn = page.locator(".events-toggle-btn");
-    const lifeEventsBtn = page.locator(".lifeevents-toggle-btn");
+    await viewTasksBy(page, "date");
 
-    await eventsBtn.click();
-    await expect(page.locator(".events-panel")).toBeVisible();
-
-    // Events renders before Life Events, so without exclusivity the Events
-    // panel would keep showing even though Life Events reads as active.
-    await lifeEventsBtn.click();
+    await openView(page, "people");
     await expect(page.locator(".lifeevents-panel")).toBeVisible();
-    await expect(page.locator(".events-panel")).not.toBeVisible();
-    await expect(lifeEventsBtn).toHaveAttribute("aria-pressed", "true");
-    await expect(lifeEventsBtn).toHaveClass(/lifeevents-toggle-btn--active/);
-    await expect(eventsBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByLabel("View by")).toHaveCount(0);
 
-    // The active class must come with real styling — the Life Events toggle
-    // once had no --active CSS rule, so it never visually highlighted.
-    const background = (btn: typeof lifeEventsBtn) =>
-      btn.evaluate((el) => getComputedStyle(el).backgroundColor);
-    // Polled: the nav items fade their background (a short CSS
-    // transition), so a single read right after the click can catch both
-    // mid-fade.
-    await expect
-      .poll(
-        async () =>
-          (await background(lifeEventsBtn)) !== (await background(eventsBtn)),
-      )
-      .toBe(true);
-  });
+    await openView(page, "todo");
+    await expect(page.locator(".lifeevents-panel")).toHaveCount(0);
+    await expect(page.getByLabel("View by")).toHaveValue("date");
 
-  test("should keep by date mode active across panel toggling", async ({
-    page,
-  }) => {
-    const byDateBtn = page.locator(".bydate-toggle-btn");
-    const lifeEventsBtn = page.locator(".lifeevents-toggle-btn");
-
-    await byDateBtn.click();
-    await expect(byDateBtn).toHaveAttribute("aria-pressed", "true");
-
-    await lifeEventsBtn.click();
-    await expect(page.locator(".lifeevents-panel")).toBeVisible();
-    await expect(byDateBtn).toHaveAttribute("aria-pressed", "true");
-
-    await lifeEventsBtn.click();
-    await expect(page.locator(".lifeevents-panel")).not.toBeVisible();
-    await expect(byDateBtn).toHaveAttribute("aria-pressed", "true");
+    await openView(page, "today");
+    await openView(page, "todo");
+    await expect(page.getByLabel("View by")).toHaveValue("date");
     await expect(page.getByText("No dated tasks to show.")).toBeVisible();
   });
 });

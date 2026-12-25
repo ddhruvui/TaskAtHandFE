@@ -34,7 +34,9 @@ interface StepDaysModalProps {
    *  changing the schedule of one already under progress. */
   mode: "start" | "edit";
   busy?: boolean;
-  onConfirm: (days: DayOfWeek[]) => void;
+  /** What the habit follows now, e.g. "after breakfast" */
+  initialCue?: string;
+  onConfirm: (days: DayOfWeek[], cue: string) => void;
   onCancel: () => void;
 }
 
@@ -50,11 +52,13 @@ export default function StepDaysModal({
   stepName,
   initialDays,
   mode,
+  initialCue = "",
   busy = false,
   onConfirm,
   onCancel,
 }: StepDaysModalProps) {
   const [days, setDays] = useState<DayOfWeek[]>(initialDays);
+  const [cue, setCue] = useState(initialCue);
 
   // Always emitted in week order so it matches what the backend stores and
   // what the todo card renders.
@@ -118,6 +122,20 @@ export default function StepDaysModal({
         </p>
       </div>
 
+      <label className="field">
+        <span className="field__label">What does it follow? (optional)</span>
+        <input
+          className="input"
+          placeholder="after breakfast"
+          maxLength={80}
+          value={cue}
+          onChange={(e) => setCue(e.target.value)}
+        />
+        <span className="field__hint">
+          A habit tied to something you already do is easier to keep.
+        </span>
+      </label>
+
       <div className="ui-modal__actions add-modal__actions">
         <button
           className="btn btn--secondary add-modal__btn add-modal__btn--cancel"
@@ -127,7 +145,7 @@ export default function StepDaysModal({
         </button>
         <button
           className="btn btn--primary add-modal__btn add-modal__btn--confirm"
-          onClick={() => onConfirm(selected)}
+          onClick={() => onConfirm(selected, cue.trim())}
           disabled={busy || selected.length === 0}
         >
           {mode === "start" ? "Start step" : "Save days"}

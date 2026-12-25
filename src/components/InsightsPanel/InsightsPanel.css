@@ -19,12 +19,6 @@
   align-items: center;
 }
 
-/* "Restart" is wider than other panels' single "+", so the header gives it
-   more room. */
-.app-view--insights > .page-header {
-  padding-right: 112px;
-}
-
 .insights-section__period {
   padding-right: 8px;
   font-size: var(--text-xs);
@@ -55,22 +49,50 @@
 
 /* ── Habit tiles ── */
 .insights-habit-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 12px;
-  padding: 16px;
+  display: block;
 }
 
+/* One habit a line: its name, its last days as a strand, how it went */
 .insights-habit-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 14px 14px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) auto;
+  gap: 4px 20px;
+  align-items: center;
+  padding: 14px 18px;
+}
+
+.insights-habit-card + .insights-habit-card {
+  border-top: 1px solid var(--border);
+}
+
+.insights-habit-card__rate {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  justify-content: flex-end;
+}
+
+.insights-habit-card__dots {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+
+@media (max-width: 640px) {
+  .insights-habit-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .insights-habit-card__rate {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .insights-habit-card__dots {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
 }
 
 .insights-habit-card__title {
@@ -87,14 +109,6 @@
   line-height: 1.35;
   color: var(--text);
   overflow-wrap: anywhere;
-}
-
-.insights-habit-card__header {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-xs);
-  color: var(--text-subtle);
 }
 
 .insights-habit-card__rate {
@@ -117,22 +131,6 @@
   font-size: var(--text-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-}
-
-/* Completion rate as a thin bar */
-.insights-habit-card__meter {
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--border);
-  overflow: hidden;
-}
-
-.insights-habit-card__meter > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--success);
 }
 
 /* Recent scheduled days: filled = done, ring = missed, dashed = vacation */
@@ -167,15 +165,12 @@
 }
 
 .insights-habit-card__foot {
-  margin-top: auto;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-  font-size: var(--text-xs);
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  grid-column: 1;
+  font-size: var(--text-sm);
   color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .insights-habit-card__lifetime strong {
@@ -451,4 +446,175 @@
   .insights-journal__body {
     padding: 14px 14px 16px;
   }
+}
+
+/* ── Patterns ── */
+.insights-lead {
+  color: var(--text-muted);
+}
+
+.insights-try {
+  padding: 20px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--moment);
+}
+
+.insights-try__title {
+  margin-bottom: 4px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.insights-try__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.insights-try__form .field {
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+
+.insights-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: end;
+  gap: 6px;
+  min-height: 160px;
+  margin: 0;
+  padding: 16px;
+  list-style: none;
+  text-align: center;
+}
+
+.insights-week li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.insights-week b {
+  font-weight: 600;
+}
+
+.insights-week i {
+  width: 100%;
+  max-width: 44px;
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent-text);
+}
+
+.insights-week span {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.insights-fresh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+}
+
+.insights-fresh p {
+  flex: 1 1 320px;
+  max-width: 62ch;
+  color: var(--text-muted);
+}
+
+/* ── All time ── */
+.insights-months {
+  overflow-x: auto;
+}
+
+.insights-months table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.insights-months th,
+.insights-months td {
+  padding: 13px 18px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.insights-months th:first-child {
+  text-align: left;
+}
+
+.insights-months thead th {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.insights-months tbody tr {
+  border-top: 1px solid var(--border);
+}
+
+.insights-months tbody th {
+  font-weight: 600;
+}
+
+.insights-reasons {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 18px;
+  list-style: none;
+}
+
+.insights-reasons li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(60px, 1fr) 28px;
+  align-items: center;
+  gap: 12px;
+}
+
+.insights-reasons i {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-sunken);
+}
+
+.insights-reasons u {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent-text);
+}
+
+.insights-reasons b {
+  text-align: right;
+  font-weight: 600;
+}
+
+/* ── Every report, kept ── */
+.insights-kept {
+  padding: 0 18px;
+}
+
+.insights-kept + .insights-kept {
+  border-top: 1px solid var(--border);
+}
+
+.insights-kept summary {
+  padding: 15px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.insights-kept p,
+.insights-kept ul {
+  max-width: 70ch;
+  margin: 0 0 14px;
 }

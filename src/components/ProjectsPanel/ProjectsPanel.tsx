@@ -26,7 +26,14 @@ import "./ProjectsPanel.css";
 interface ProjectsPanelProps {
   /** Called after the todo was touched (task added/removed/edited), so it can reload. */
   onTasksChanged: () => void;
+  /** Called with the saved project after one of its steps was ticked. */
+  onProjectTicked: (project: Project) => void;
+  /** Every step is done and the user puts it on the shelf in Goals. */
+  onShelve: (project: Project) => void;
 }
+
+/** A longer project opens on its next step only; the rest is a click away. */
+const SHORT_PROJECT = 4;
 
 /**
  * The group a project task moves within. The server sorts a project's tasks
@@ -54,8 +61,14 @@ function formatTaskDate(date: string): string {
     : `${label}/${String(y % 100).padStart(2, "0")}`;
 }
 
-export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
+export default function ProjectsPanel({
+  onTasksChanged,
+  onProjectTicked,
+  onShelve,
+}: ProjectsPanelProps) {
   const [projects, setProjects] = useState<Project[]>([]);
+  // Longer projects showing every step, by id
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   // Collapsed sections by id — all open until the user folds one
   const sections = useCollapsedSections();
   const [loading, setLoading] = useState(true);
@@ -88,7 +101,8 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
   const loadProjects = useCallback(async () => {
     try {
       const all = await projectsApi.getAll();
-      setProjects(all);
+      // Finished projects live on the shelf in Goals
+      setProjects(all.filter((p) => !p.finishedAt));
       setLoading(false);
     } catch (err) {
       setError((err as Error).message);
@@ -206,8 +220,9 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
   /* ── Task CRUD ── */
 
   const replaceTasks = async (project: Project, tasks: ProjectTask[]) => {
-    await projectsApi.update(project._id, { tasks });
+    const saved = await projectsApi.update(project._id, { tasks });
     await loadProjects();
+    return saved;
   };
 
   const handleSaveTask = async (draft: {
@@ -331,12 +346,13 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
         );
         todoTouched = true;
       }
-      await replaceTasks(
+      const saved = await replaceTasks(
         project,
         project.tasks.map((t, i) =>
           i === taskIndex ? { ...t, done, todoTaskId } : t,
         ),
       );
+      if (done) onProjectTicked(saved);
       setError(null);
       if (todoTouched) onTasksChanged();
     } catch (err) {
@@ -470,6 +486,15 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
       >
       {(project, _idx, sectionReorder) => {
         const doneCount = project.tasks.filter((t) => t.done).length;
+        const finished =
+          project.tasks.length > 0 && doneCount === project.tasks.length;
+        const foldable = project.tasks.length > SHORT_PROJECT;
+        const showAll = !foldable || expanded.has(project._id);
+        // Undone steps sort first, so the first row is the next step. A long
+        // finished project folds to its "Put it on the shelf" alone.
+        const shownTasks = showAll
+          ? project.tasks
+          : project.tasks.slice(0, finished ? 0 : 1);
         return (
           <section
             key={project._id}
@@ -548,6 +573,16 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
               </p>
             )}
 
+            {project.tasks.length > 0 && (
+              <div className="projects-panel__track" aria-hidden="true">
+                <span
+                  style={{
+                    width: `${(doneCount / project.tasks.length) * 100}%`,
+                  }}
+                />
+              </div>
+            )}
+
             {/* Tasks reorder by their grip, never across the done/undone
                 barrier (same as the todo) nor the dated/undated one the
                 server enforces among undone tasks */}
@@ -555,7 +590,7 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
               className="readme-tasks"
               id={`project-body-${project._id}`}
               hidden={!sections.isOpen(project._id)}
-              items={project.tasks}
+              items={shownTasks}
               getId={(task) => task.name}
               groupOf={moveGroup}
               getLabel={(task) => task.name}
@@ -681,6 +716,39 @@ export default function ProjectsPanel({ onTasksChanged }: ProjectsPanelProps) {
                 );
               }}
             </ReorderableList>
+
+            {sections.isOpen(project._id) && foldable && (
+              <button
+                type="button"
+                className="btn btn--ghost projects-panel__fold"
+                aria-expanded={showAll}
+                onClick={() =>
+                  setExpanded((prev) => {
+                    const next = new Set(prev);
+                    if (!next.delete(project._id)) next.add(project._id);
+                    return next;
+                  })
+                }
+              >
+                {showAll
+                  ? finished
+                    ? "Hide the steps"
+                    : "Show only the next step"
+                  : `Show all ${project.tasks.length} steps`}
+              </button>
+            )}
+            {finished && (
+              <div className="list-row projects-panel__finished">
+                <span className="list-row__text">Every step is done.</span>
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => onShelve(project)}
+                >
+                  Put it on the shelf
+                </button>
+              </div>
+            )}
           </section>
         );
       }}

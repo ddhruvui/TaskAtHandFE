@@ -44,6 +44,8 @@ interface OnCallModalProps {
    * note on the following day, ready for a new date.
    */
   copyOf?: OnCallShift;
+  /** A failed save, shown here because the dialog stays open over the page. */
+  error?: string;
   onConfirm: (draft: OnCallDraft) => void;
   onCancel: () => void;
 }
@@ -84,6 +86,7 @@ function describeQuick(p: QuickShift): string {
 export default function OnCallModal({
   shift,
   copyOf,
+  error,
   onConfirm,
   onCancel,
 }: OnCallModalProps) {
@@ -342,9 +345,9 @@ export default function OnCallModal({
         </div>
       </div>
 
-      {formError && (
+      {(formError ?? error) && (
         <p className="ui-modal__error oncall-modal__error" role="alert">
-          {formError}
+          {formError ?? error}
         </p>
       )}
 

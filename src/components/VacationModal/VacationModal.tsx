@@ -6,6 +6,8 @@ import "./VacationModal.css";
 
 interface VacationModalProps {
   vacation?: Vacation; // If provided, we're editing; otherwise booking
+  /** A failed save, shown here because the dialog stays open over the page. */
+  error?: string;
   onConfirm: (draft: {
     startDate: string;
     endDate: string;
@@ -33,6 +35,7 @@ function todayKey(): string {
  */
 export default function VacationModal({
   vacation,
+  error,
   onConfirm,
   onCancel,
 }: VacationModalProps) {
@@ -120,7 +123,12 @@ export default function VacationModal({
           <span className="field__label vacation-modal__date-label">
             Last day
           </span>
-          <EcdCalendar mode="date" value={endDate} onChange={setEndDate} />
+          <EcdCalendar
+            mode="date"
+            value={endDate}
+            onChange={setEndDate}
+            min={startDate}
+          />
         </div>
       </div>
 
@@ -132,8 +140,10 @@ export default function VacationModal({
           : "The last day can't be before the first day."}
       </p>
 
-      {formError && (
-        <p className="ui-modal__error vacation-modal__error">{formError}</p>
+      {(formError ?? error) && (
+        <p className="ui-modal__error vacation-modal__error" role="alert">
+          {formError ?? error}
+        </p>
       )}
 
       <div className="ui-modal__actions vacation-modal__actions">

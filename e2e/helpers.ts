@@ -217,20 +217,6 @@ export async function runCron() {
   return res.json();
 }
 
-/**
- * POST /restart — wipes the history (TaskArchive, ArchiveSummary, Insights,
- * InsightStats) on the e2e backend and returns the stored restart. Run the
- * backend against test data (`USE_TEST_DB=true`): this is irreversible.
- */
-export async function restartHistory(): Promise<{ date: string }> {
-  const res = await fetch(`${API_BASE}/restart`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ confirm: true }),
-  });
-  return res.json();
-}
-
 /** "2026-12-11" → "Dec 11, 2026", the Today view's restart date label. */
 export function restartDateLabel(key: string): string {
   const [y, m, d] = key.split("-").map(Number);
@@ -473,7 +459,10 @@ export async function expectRepeats(
       ? schedule.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
       : schedule.source;
   await expect(chip).toHaveText(/^(Today\s*)?↻$/);
-  await expect(chip).toHaveAttribute("title", new RegExp(`Repeats ${pattern}$`));
+  await expect(chip).toHaveAttribute(
+    "title",
+    new RegExp(`Repeats ${pattern}$`),
+  );
 }
 
 /**
@@ -507,6 +496,91 @@ export async function waitForPageLoad(
     await page.locator(".tasks-nav-btn").click();
     await expect(page.locator(".page-header__title")).toHaveText("Tasks");
   }
+}
+
+/** Counts: a day's total (`minutes: null`) or a ten-minute average. */
+export async function getCounts() {
+  return fetch(`${API_BASE}/counts`).then((r) => r.json());
+}
+
+export async function createCount(body: {
+  habitName: string;
+  date: string;
+  count: number;
+  minutes: number | null;
+}) {
+  const res = await fetch(`${API_BASE}/counts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return res.json();
+}
+
+export async function cleanCounts() {
+  for (const count of await getCounts()) {
+    await fetch(`${API_BASE}/counts/${count._id}`, { method: "DELETE" });
+  }
+}
+
+/** Today's page title: "Thursday, December 24". */
+export const todayTitle = () =>
+  new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+
+/** Every view, and the page (menu item) it lives on. */
+const VIEW_PAGES = {
+  today: "today",
+  todo: "tasks",
+  projects: "tasks",
+  lists: "tasks",
+  goals: "goals",
+  dreams: "goals",
+  counter: "goals",
+  patterns: "insights",
+  alltime: "insights",
+  coach: "insights",
+  journal: "journal",
+  people: "people",
+  away: "away",
+  reminders: "reminders",
+} as const;
+
+/** Open a view: its page from the menu, then its tab when the page has tabs. */
+export async function openView(page: Page, view: keyof typeof VIEW_PAGES) {
+  const item = page.locator(`.${VIEW_PAGES[view]}-nav-btn`);
+  // On a phone the quieter pages sit behind "More"
+  if (!(await item.isVisible())) await page.locator(".app-nav__more-btn").click();
+  await item.click();
+  const tab = page.locator(`.${view}-tab-btn`);
+  if ((await tab.count()) > 0) await tab.click();
+  await expect(page.locator(`.app-view--${view}`)).toBeVisible();
+}
+
+/** Regroup the Tasks page with its "View by" dropdown. */
+export async function viewTasksBy(page: Page, view: "headers" | "date") {
+  await page.getByLabel("View by").selectOption(view);
+}
+
+/**
+ * Wait until a task's tick is saved. The card shows a tick at once and saves
+ * behind it, so anything that reads the database next (the nightly run, a
+ * reload) must wait for the save rather than for the card.
+ */
+export async function expectSavedDone(taskName: string, done = true) {
+  await expect
+    .poll(async () => {
+      const headers = await fetch(`${API_BASE}/headers`).then((r) => r.json());
+      const lists = await Promise.all(
+        headers.map((h: { _id: string }) => getTasks(h._id)),
+      );
+      return lists.flat().find((t: { name: string }) => t.name === taskName)
+        ?.done;
+    })
+    .toBe(done);
 }
 
 /**

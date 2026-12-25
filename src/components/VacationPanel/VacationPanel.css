@@ -282,3 +282,16 @@
     flex-wrap: wrap;
   }
 }
+
+.vacation-panel__plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.vacation-panel__packed {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

@@ -45,6 +45,7 @@ describe("fetchOneStepStreaks", () => {
       current: 0,
       longest: 4,
       makeUp: { dueDate: "2026-11-30", restores: 5 },
+      results: [],
     });
   });
 

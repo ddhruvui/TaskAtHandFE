@@ -37,6 +37,12 @@ export interface AddTaskInitial {
 
 interface AddTaskModalProps {
   headerName: string;
+  /** Opened away from a header (Today): the headers to choose from */
+  choice?: {
+    headers: { _id: string; name: string }[];
+    value: string;
+    onChange: (headerId: string) => void;
+  };
   /** Prefill (Copy task); the dialog still creates a brand-new task. */
   initial?: AddTaskInitial;
   onConfirm: (task: { name: string; notes: string; ecd: ECD | null }) => void;
@@ -68,6 +74,7 @@ function initialEcdState(ecd: ECD | null | undefined) {
 
 export default function AddTaskModal({
   headerName,
+  choice,
   initial,
   onConfirm,
   onCancel,
@@ -122,9 +129,11 @@ export default function AddTaskModal({
     >
       <h3 id="add-modal-title" className="ui-modal__title add-modal__title">
         Add task{" "}
-        <span className="ui-modal__subtitle add-modal__title-folder">
-          — {headerName}
-        </span>
+        {!choice && (
+          <span className="ui-modal__subtitle add-modal__title-folder">
+            — {headerName}
+          </span>
+        )}
       </h3>
       {formError && (
         <p className="add-modal__ecd-hint add-modal__error" role="alert">
@@ -144,6 +153,23 @@ export default function AddTaskModal({
           if (e.key === "Enter") handleAdd();
         }}
       />
+
+      {choice && (
+        <label className="field">
+          <span className="field__label">Under</span>
+          <select
+            className="input"
+            value={choice.value}
+            onChange={(e) => choice.onChange(e.target.value)}
+          >
+            {choice.headers.map((h) => (
+              <option key={h._id} value={h._id}>
+                {h.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {/* ECD section */}
       <div className="add-modal__ecd">

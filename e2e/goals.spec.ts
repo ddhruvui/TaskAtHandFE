@@ -15,6 +15,7 @@ import {
   createTask,
   deleteTaskViaUI,
   deleteHeaderViaUI,
+  openView,
   waitForPageLoad,
   getHeaders,
   getTask,
@@ -24,12 +25,14 @@ import {
   runCron,
   expectRepeats,
   getArchiveEvents,
+  viewTasksBy,
+  expectSavedDone,
 } from "./helpers";
 
 const ONE_STEP_HEADER = "One Step At A Time";
 
 async function openGoalsView(page: Page) {
-  await page.locator(".goals-toggle-btn").click();
+  await openView(page, "goals");
   await expect(page.locator(".goals-panel")).toBeVisible();
   await expect(page.getByText("Loading goals…")).not.toBeVisible();
 }
@@ -113,18 +116,6 @@ test.describe("Goals - Panel", () => {
     await expect(page.getByText("No goals yet — add one!")).toBeVisible();
   });
 
-  test("should toggle goals button pressed state", async ({ page }) => {
-    const btn = page.locator(".goals-toggle-btn");
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "true");
-    await expect(btn).toHaveClass(/goals-toggle-btn--active/);
-
-    await btn.click();
-    await expect(btn).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator(".goals-panel")).not.toBeVisible();
-  });
 });
 
 test.describe("Goals - Collapse", () => {
@@ -206,12 +197,10 @@ test.describe("Goals - Create", () => {
       NOT_STARTED,
       NOT_STARTED,
     ]);
-    await expect(
-      section.locator(".task-card__checkbox--checked"),
-    ).toHaveCount(0);
-    await expect(
-      section.getByRole("button", { name: "Start" }),
-    ).toHaveCount(2);
+    await expect(section.locator(".task-card__checkbox--checked")).toHaveCount(
+      0,
+    );
+    await expect(section.getByRole("button", { name: "Start" })).toHaveCount(2);
     await expect(page.getByText("No goals yet — add one!")).not.toBeVisible();
   });
 
@@ -312,9 +301,25 @@ test.describe("Goals - Create", () => {
     await page
       .getByPlaceholder("Step name… (e.g. Wake up at 6)")
       .fill("Walk 20 min");
-    await page.getByPlaceholder("Step name… (e.g. Wake up at 6)").press("Enter");
+    await page
+      .getByPlaceholder("Step name… (e.g. Wake up at 6)")
+      .press("Enter");
 
     await expect(stepStatus(page, "Walk 20 min")).toHaveText(NOT_STARTED);
+  });
+
+  test("should say why a step with a taken name isn't added", async ({
+    page,
+  }) => {
+    await createGoal("Health", [{ name: "Walk" }]);
+    await openGoalsView(page);
+    await page.getByRole("button", { name: "Add step to Health" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByPlaceholder(/Step name/).fill("walk");
+    await dialog.getByRole("button", { name: "Add step" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("can't share a name");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.locator(".goals-panel__step-row")).toHaveCount(1);
   });
 
   test("should not add a step when the name is blank", async ({ page }) => {
@@ -403,7 +408,11 @@ test.describe("Goals - Ordering", () => {
     ]);
 
     // One drag moves Learn Spanish two places up…
-    await dragRowOnto(page, getSection(page, "Learn Spanish"), getSection(page, "Improve Health"));
+    await dragRowOnto(
+      page,
+      getSection(page, "Learn Spanish"),
+      getSection(page, "Improve Health"),
+    );
     await expect(goalNames).toHaveText([
       "Learn Spanish",
       "Improve Health",
@@ -431,7 +440,9 @@ test.describe("Goals - Ordering", () => {
         page.getByRole("button", { name: `Reorder goal ${name}` }),
       ).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: /^Move goal / })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Move goal / })).toHaveCount(
+      0,
+    );
   });
 
   test("should keep the new goal order after a reload", async ({ page }) => {
@@ -439,7 +450,11 @@ test.describe("Goals - Ordering", () => {
     await createGoal("Better Finances", []);
     await openGoalsView(page);
 
-    await dragRowOnto(page, getSection(page, "Better Finances"), getSection(page, "Improve Health"));
+    await dragRowOnto(
+      page,
+      getSection(page, "Better Finances"),
+      getSection(page, "Improve Health"),
+    );
     const goalNames = page.locator(".goals-panel .readme-heading__text");
     await expect(goalNames).toHaveText(["Better Finances", "Improve Health"]);
 
@@ -465,7 +480,11 @@ test.describe("Goals - Ordering", () => {
     ]);
 
     // One drag moves a step two places up
-    await dragRowOnto(page, stepRow(page, "Walk 20 min"), stepRow(page, "Wake up at 6"));
+    await dragRowOnto(
+      page,
+      stepRow(page, "Walk 20 min"),
+      stepRow(page, "Wake up at 6"),
+    );
     await expect(steps).toHaveText([
       "Walk 20 min",
       "Wake up at 6",
@@ -502,10 +521,14 @@ test.describe("Goals - Ordering", () => {
 
     for (const name of ["Wake up at 6", "Have 1 fruit a day"]) {
       await expect(
-        stepRow(page, name).getByRole("button", { name: `Reorder step ${name}` }),
+        stepRow(page, name).getByRole("button", {
+          name: `Reorder step ${name}`,
+        }),
       ).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: /^Move step / })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Move step / })).toHaveCount(
+      0,
+    );
   });
 
   test("should sort under-progress steps above the pending backlog", async ({
@@ -569,7 +592,11 @@ test.describe("Goals - Ordering", () => {
     // Neither row may cross the boundary between the started block and the
     // pending backlog below it — a drag stops at the line…
     const steps = page.locator(".goals-panel__step-name");
-    await dragRowOnto(page, stepRow(page, "Have 1 fruit a day"), stepRow(page, "Wake up at 6"));
+    await dragRowOnto(
+      page,
+      stepRow(page, "Have 1 fruit a day"),
+      stepRow(page, "Wake up at 6"),
+    );
     await page.waitForTimeout(500);
     await expect(steps).toHaveText(["Wake up at 6", "Have 1 fruit a day"]);
 
@@ -608,9 +635,7 @@ test.describe("Goals - Delete step", () => {
       .getByRole("button", { name: "Delete step Have 1 fruit a day" })
       .click();
     await expect(
-      page.getByText(
-        'Delete step "Have 1 fruit a day" from "Improve Health"?',
-      ),
+      page.getByText('Delete step "Have 1 fruit a day" from "Improve Health"?'),
     ).toBeVisible();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
 
@@ -656,7 +681,7 @@ test.describe("Goals - Delete step", () => {
     await expect(page.getByText("No steps yet — add one!")).toBeVisible();
 
     // ...and the todo no longer carries the orphaned habit
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     await expect(async () => {
       const names = await getTaskNamesInHeader(page, ONE_STEP_HEADER);
       expect(names).toEqual([]);
@@ -728,7 +753,7 @@ test.describe("Goals - One Step At A Time", () => {
     // Switch back to the todo view and verify the task landed. Starting a
     // step triggers a background refetch of the todo; wait for it to land
     // rather than reading the header once and racing the reload.
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     await expect(async () => {
       const names = await getTaskNamesInHeader(page, ONE_STEP_HEADER);
       expect(names).toEqual(["Wake up at 6"]);
@@ -769,7 +794,7 @@ test.describe("Goals - One Step At A Time", () => {
     );
     expect(oneStepHeaders).toHaveLength(1);
 
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     // Starting a step triggers a background refetch of the todo; wait for it to
     // land rather than reading the header once and racing the reload.
     await expect(async () => {
@@ -791,7 +816,7 @@ test.describe("Goals - One Step At A Time", () => {
     await expect(page.getByText("1/2 under progress")).toBeVisible();
 
     // Delete the daily task from the todo view like any other task
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     await deleteTaskViaUI(page, "Wake up at 6");
 
     // Back in the goals view the step has moved back to paused/pending
@@ -818,7 +843,7 @@ test.describe("Goals - One Step At A Time", () => {
     await expect(page.getByText("2/2 under progress")).toBeVisible();
 
     // Delete the whole header (and its daily tasks) from the todo view
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     await deleteHeaderViaUI(page, ONE_STEP_HEADER);
 
     // Every step is back to paused/pending
@@ -863,7 +888,7 @@ test.describe("Goals - One Step At A Time", () => {
     // Pausing lowers the under-progress count
     await expect(page.getByText("0/1 under progress")).toBeVisible();
 
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     const names = await getTaskNamesInHeader(page, ONE_STEP_HEADER);
     expect(names).toEqual([]);
   });
@@ -882,14 +907,16 @@ test.describe("Goals - One Step At A Time", () => {
       .getByRole("button", { name: "Pause" })
       .click();
 
-    await expect(page.getByText(/paused — moved back to the backlog/)).toBeVisible();
+    await expect(
+      page.getByText(/paused — moved back to the backlog/),
+    ).toBeVisible();
     await expect(
       stepRow(page, "Wake up at 6").getByRole("button", { name: "Start" }),
     ).toBeVisible();
     // Pausing lowers the under-progress count
     await expect(page.getByText("0/1 under progress")).toBeVisible();
 
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     const names = await getTaskNamesInHeader(page, ONE_STEP_HEADER);
     expect(names).toEqual([]);
   });
@@ -938,7 +965,7 @@ test.describe("Goals - Habit days", () => {
     await openGoalsView(page);
     await startStep(page, "Gym", ["Sat", "Sun"]);
 
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     // Week order is Sunday-first, matching what the backend stores
     await expectRepeats(getTask(page, "Gym"), "Sun, Sat");
   });
@@ -951,9 +978,7 @@ test.describe("Goals - Habit days", () => {
       .getByRole("button", { name: "Start step Gym" })
       .click();
     await expect(
-      daysModal(page).getByText(
-        "Due every Sun, Mon, Tue, Wed, Thu, Fri, Sat",
-      ),
+      daysModal(page).getByText("Due every Sun, Mon, Tue, Wed, Thu, Fri, Sat"),
     ).toBeVisible();
     for (const day of ALL_DAYS) {
       await expect(
@@ -1099,7 +1124,7 @@ test.describe("Goals - Habit streak", () => {
    * Streaks come from the nightly archive, which only records a result for a
    * task on the days its ECD covers — so these run the cron once to produce
    * yesterday's outcome. Step names are unique per test because the archive
-   * is not wiped between tests and habits are matched by name.
+   * is kept between tests and habits are matched by name.
    */
   test("should show a zero streak for a habit missed yesterday", async ({
     page,
@@ -1116,7 +1141,7 @@ test.describe("Goals - Habit streak", () => {
 
     await expect(
       stepRow(page, "Streak miss habit").locator(".goals-panel__step-streak"),
-    ).toHaveText("🔥 0");
+    ).toHaveCount(0);
   });
 
   test("should count a day the habit was completed", async ({ page }) => {
@@ -1127,12 +1152,13 @@ test.describe("Goals - Habit streak", () => {
     // Tick it off in the todo, then let the nightly run score the day. The
     // cron reads the task straight from the DB, so wait for the done write to
     // land before triggering it rather than racing the refetch.
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     await expect(getTask(page, "Streak hit habit")).toBeVisible();
     await toggleTaskDone(page, "Streak hit habit");
     await expect(getTask(page, "Streak hit habit")).toHaveClass(
       /task-card--done/,
     );
+    await expectSavedDone("Streak hit habit");
     await runCron();
 
     await page.reload();
@@ -1163,12 +1189,13 @@ test.describe("Goals - Habit streak", () => {
     await startStep(page, "Streak todo habit");
 
     // Tick it off in the todo, then let the nightly run score the day
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     await expect(getTask(page, "Streak todo habit")).toBeVisible();
     await toggleTaskDone(page, "Streak todo habit");
     await expect(getTask(page, "Streak todo habit")).toHaveClass(
       /task-card--done/,
     );
+    await expectSavedDone("Streak todo habit");
     await runCron();
 
     await page.reload();
@@ -1193,23 +1220,19 @@ test.describe("Goals - Habit streak", () => {
     await openGoalsView(page);
     await startStep(page, "Streak bydate habit");
 
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     await expect(getTask(page, "Streak bydate habit")).toBeVisible();
     await toggleTaskDone(page, "Streak bydate habit");
     await expect(getTask(page, "Streak bydate habit")).toHaveClass(
       /task-card--done/,
     );
+    await expectSavedDone("Streak bydate habit");
     await runCron();
 
     await page.reload();
     await waitForPageLoad(page);
-    // Done tasks are dropped from By Date, so untick it first — the streak is
-    // the archive's, not today's checkbox
-    await toggleTaskDone(page, "Streak bydate habit");
-    await expect(getTask(page, "Streak bydate habit")).not.toHaveClass(
-      /task-card--done/,
-    );
-    await page.locator(".bydate-toggle-btn").click();
+    // The nightly run unticks the habit for its new day, so By Date lists it
+    await viewTasksBy(page, "date");
 
     await expect(
       getTask(page, "Streak bydate habit").locator(".task-card__streak"),
@@ -1229,7 +1252,7 @@ test.describe("Goals - Habit streak", () => {
     await waitForPageLoad(page);
 
     const card = getTask(page, "Makeup habit");
-    await expect(card.locator(".task-card__streak")).toHaveText("🔥 0");
+    await expect(card.locator(".task-card__streak")).toHaveCount(0);
     const makeUp = card.locator(".task-card__makeup");
     await expect(makeUp).toHaveText(/^Make up \w{3}$/);
 
@@ -1270,7 +1293,7 @@ test.describe("Goals - Habit streak", () => {
       .click();
 
     await expect(page.locator(".makeup-modal")).toHaveCount(0);
-    await expect(card.locator(".task-card__streak")).toHaveText("🔥 0");
+    await expect(card.locator(".task-card__streak")).toHaveCount(0);
     await expect(card.locator(".task-card__makeup")).toBeVisible();
   });
 
@@ -1294,6 +1317,10 @@ test.describe("Goals - Habit streak", () => {
     return { name, header, task };
   }
 
+  /** The streaks load after the tasks: tick once the row knows of the miss. */
+  const missShown = (page: Page) =>
+    expect(page.locator(".task-card__makeup")).toBeVisible();
+
   const makeUpsFor = async (taskId: string) =>
     (await getArchiveEvents("habit_makeup")).filter(
       (e: { taskId: string }) => e.taskId === taskId,
@@ -1307,7 +1334,8 @@ test.describe("Goals - Habit streak", () => {
     await waitForPageLoad(page);
 
     const card = getTask(page, name);
-    await expect(card.locator(".task-card__streak")).toHaveText("🔥 0");
+    await missShown(page);
+    await expect(card.locator(".task-card__streak")).toHaveCount(0);
     await toggleTaskDone(page, name);
     const dialog = page.locator(".makeup-modal");
     await expect(dialog.locator("#makeup-modal-title")).toHaveText(
@@ -1317,7 +1345,8 @@ test.describe("Goals - Habit streak", () => {
 
     await expect(dialog).toHaveCount(0);
     await expect(card).toHaveClass(/task-card--done/);
-    await expect(card.locator(".task-card__streak")).toHaveText("🔥 1");
+    // The covered day plus today's own tick
+    await expect(card.locator(".task-card__streak")).toHaveText("🔥 2");
     await expect(card.locator(".task-card__makeup")).toHaveCount(0);
     const [stored] = await getTasks(header._id);
     expect(stored.done).toBe(true);
@@ -1332,6 +1361,7 @@ test.describe("Goals - Habit streak", () => {
     await waitForPageLoad(page);
 
     const card = getTask(page, name);
+    await missShown(page);
     await toggleTaskDone(page, name);
     await page
       .locator(".makeup-modal")
@@ -1351,6 +1381,7 @@ test.describe("Goals - Habit streak", () => {
     await waitForPageLoad(page);
 
     const card = getTask(page, name);
+    await missShown(page);
     await toggleTaskDone(page, name);
     await expect(page.locator(".makeup-modal")).toBeVisible();
     await page.keyboard.press("Escape");
@@ -1364,8 +1395,9 @@ test.describe("Goals - Habit streak", () => {
     const { name, task } = await missedHabitTask("Bydate makeup habit");
     await page.reload();
     await waitForPageLoad(page);
-    await page.locator(".bydate-toggle-btn").click();
+    await viewTasksBy(page, "date");
 
+    await missShown(page);
     await toggleTaskDone(page, name);
     await page
       .locator(".makeup-modal")
@@ -1374,9 +1406,7 @@ test.describe("Goals - Habit streak", () => {
 
     await expect(page.locator(".makeup-modal")).toHaveCount(0);
     // The make-up is sent after the tick settles: poll rather than race it
-    await expect
-      .poll(async () => (await makeUpsFor(task._id)).length)
-      .toBe(1);
+    await expect.poll(async () => (await makeUpsFor(task._id)).length).toBe(1);
   });
 
   test("should not offer a make-up when the habit was done", async ({
@@ -1386,12 +1416,13 @@ test.describe("Goals - Habit streak", () => {
     await openGoalsView(page);
     await startStep(page, "Makeup done habit");
 
-    await page.locator(".goals-toggle-btn").click();
+    await openView(page, "todo");
     await expect(getTask(page, "Makeup done habit")).toBeVisible();
     await toggleTaskDone(page, "Makeup done habit");
     await expect(getTask(page, "Makeup done habit")).toHaveClass(
       /task-card--done/,
     );
+    await expectSavedDone("Makeup done habit");
     await runCron();
     await page.reload();
     await waitForPageLoad(page);

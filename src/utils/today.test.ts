@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { todayTasks } from "./today";
+import { doneDateKey, doneTodayTasks, todayTasks, firstTaskChoices } from "./today";
 import type { Task } from "../types";
 
 // Fixed system time: Wednesday, June 17, 2026 at noon local time.
@@ -89,5 +89,67 @@ describe("todayTasks", () => {
         { tasks: [task("B1 older", { type: "date", value: "2026-01-01" })] },
       ]),
     ).toEqual(["A1 today", "A2 older", "B1 older"]);
+  });
+});
+
+describe("doneTodayTasks", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(FAKE_NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // Local wall-clock times, so the suite holds in any timezone
+  const doneAt = (t: Task, day: number, hour: number): Task => ({
+    ...t,
+    done: true,
+    doneAt: new Date(2026, 5, day, hour).toISOString(),
+  });
+  const names = (tasks: Task[]) =>
+    doneTodayTasks([{ tasks }], TODAY).map((t) => t.name);
+
+  it("lists what was due and ticked today, oldest tick first", () => {
+    expect(
+      names([
+        doneAt(task("late", { type: "date", value: "2026-06-17" }), 17, 23),
+        doneAt(task("early", { type: "day_of_week", value: ["Wed"] }), 17, 0),
+        doneAt(task("overdue", { type: "date", value: "2026-06-01" }), 17, 9),
+      ]),
+    ).toEqual(["early", "overdue", "late"]);
+  });
+
+  it("counts work finished early or without a date, but no other day's", () => {
+    expect(
+      names([
+        task("open", { type: "date", value: "2026-06-17" }),
+        doneAt(task("yesterday", { type: "date", value: "2026-06-16" }), 16, 23),
+        doneAt(task("tomorrow's", { type: "date", value: "2026-06-18" }), 17, 9),
+        doneAt(task("undated", null), 17, 9),
+      ]),
+    ).toEqual(["tomorrow's", "undated"]);
+  });
+
+  it("reads a missing doneAt as not done today", () => {
+    expect(doneDateKey(task("legacy", null, true))).toBeNull();
+  });
+});
+
+describe("firstTaskChoices", () => {
+  it("offers what is due tomorrow, each name once, up to the limit", () => {
+    const headers = [
+      {
+        tasks: [
+          task("Dhun", { type: "day_of_week", value: ["Thu"] }),
+          task("later", { type: "date", value: "2026-06-19" }),
+          task("tomorrow", { type: "date", value: "2026-06-18" }),
+        ],
+      },
+      { tasks: [task("Dhun", { type: "date", value: "2026-06-18" })] },
+    ];
+    expect(firstTaskChoices(headers, "2026-06-18")).toEqual(["Dhun", "tomorrow"]);
+    expect(firstTaskChoices(headers, "2026-06-18", 1)).toEqual(["Dhun"]);
   });
 });
