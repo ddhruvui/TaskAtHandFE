@@ -88,12 +88,8 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   unmark it; with nothing selected the next words typed take the style. Notes
   are stored as the Journal's `**bold**` / `__underline__` markers (never HTML),
   so Shleeji shows and edits the same formatting, and the task row shows them
-  styled. Deleting an **undone**
-  task asks for a reason (required) which is archived and fed to the AI coach
-  as an abandonment signal; deleting a done task doesn't ask. **Postponing** a
-  dated task (editing it to a later date) offers an optional reason field — a
-  reason-less postpone is treated as procrastination, a valid reason as a
-  legitimate deferral by the AI coach
+  styled. Deleting a task or changing its date is ordinary planning: neither
+  asks why, and neither ever counts in Insights or the AI coach's report
 - **Adding things** — every view's add action is an icon-only accent **"+"**
   button at the right of that view's page header (hover or a screen reader
   gives the full name, e.g. "Add header", "Add project"); an empty header's
@@ -268,9 +264,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   (forgot to book it, came home early) or deleted. Rows show the length, whether
   the trip is past/upcoming/on now, and expand to a **re-date list**: the undone
   one-time dated tasks that fall inside the window, each with "Pick a new date"
-  defaulting to the first day back. Those moves are sent with `vacationMove`, so
-  they're never counted as postponement — needed because a trip booked in
-  advance is re-dated before it starts. Repeating tasks aren't listed: they can't
+  defaulting to the first day back. Repeating tasks aren't listed: they can't
   be moved without changing their schedule, so the backend excuses those days
   instead. **An active vacation shows a banner in every view** (except the Vacation view itself, which has its own fuller one) (booking time off
   and forgetting is the failure mode this feature actually has); booking,
@@ -280,8 +274,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   the cron runs unchanged, and anything ticked off while away still counts. What
   changes is how the archive is read — a missed day on vacation is *paused*, not
   missed (out of completion rates and per-weekday miss counts), slippage has the
-  days away subtracted from it, postpones and deletions are labelled rather than
-  flagged, and a call period is only excused when a trip swallowed ≥80% of it.
+  days away subtracted from it, and a call period is only excused when a trip swallowed ≥80% of it.
   **Streaks restart on return rather than spanning the break.** While away, the
   Insights numbers freeze at the day before departure and coach reports are
   skipped entirely; the first report back opens with a restart plan
@@ -324,8 +317,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
     A card also names how many vacation days were excluded
   - Task stats: one-time tasks completed, how many landed on or before their
     planned date (finishing early or on the day counts as on time), the average
-    slip past the planned date when some ran late, and the most-rescheduled
-    tasks (procrastination signal)
+    slip past the planned date when some ran late
   - Coach: the latest AI report (summary, habits on track/slipping, task
     insights, procrastination flags, calls to make, suggestions) with a
     "Write a new report" button — the "Calls to make" section appears only for
@@ -334,9 +326,8 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
     while on vacation, when reports are paused and the button is disabled
   - **Patterns**: which weekday slips most, and **one small change** to try — a
     lighter version of a habit for its hardest day, shown on Today
-  - **All time**: month by month totals that never go back to zero, why things
-    were postponed, and the tasks moved most often, with **Decide** to do,
-    shrink, date or drop one
+  - **All time**: month by month totals that never go back to zero, plus
+    repeating tasks and calls
   - **Start fresh** (Patterns): begins every current streak again from today
     after asking. Beads, best streaks, counts, totals and reports all stay
   - Journal: what you got done **today**, grouped by project/header — each

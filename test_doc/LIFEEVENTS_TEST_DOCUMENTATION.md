@@ -94,7 +94,7 @@ These tests verify the cron round-trip and the todo-side sync. They hit the real
 #### Test: "deleting the linked todo task unlinks the life event but keeps it"
 
 - **Description**: Deleting the todo task is not completing it — the event survives, unlinked and not done
-- **Steps**: Create a life event dated today; run the cron; delete the created todo task via the UI (with a reason); open the panel
+- **Steps**: Create a life event dated today; run the cron; delete the created todo task via the UI; open the panel
 - **Expected Output**: The event row is still listed without the "in todo" badge; the API shows `todoTaskId: null` and `done: false`
 
 ---

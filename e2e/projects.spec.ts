@@ -790,8 +790,8 @@ test.describe("Projects - Tasks", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    // Delete the todo task from the todo view (undone → needs a reason)
-    await deleteTaskViaUI(page, "get data from EODHD", "changed plans");
+    // Delete the todo task from the todo view
+    await deleteTaskViaUI(page, "get data from EODHD");
     await expect(
       page.locator(".task-card", { hasText: "get data from EODHD" }),
     ).not.toBeVisible();
@@ -865,7 +865,7 @@ test.describe("Projects - Todo edit & order sync", () => {
   test("should update the project task date when the linked todo task's date is edited", async ({
     page,
   }) => {
-    // Needs an earlier day in the same month to avoid the postpone flow
+    // Needs an earlier day in the same month, so no paging the calendar
     test.skip(new Date().getDate() === 1, "no earlier day this month");
 
     const header = await createHeader("Automated Stock Market");

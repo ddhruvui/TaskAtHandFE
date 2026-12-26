@@ -45,10 +45,8 @@ Validates frontend wrapper methods for the Tasks collection:
 | update calls PUT `/tasks/:id` with partial body | Task update payload is passed as expected |
 | update adds the local journalDate when marking a task done | `done: true` gains `journalDate` (local day, pinned clock at 23:30) so the backend captures it on the right journal page |
 | update leaves done: false and an explicit journalDate alone | No date added to un-ticks; a caller's own `journalDate` is kept |
-| remove calls DELETE `/tasks/:id` without a body when no reason is given | Delete request maps to correct endpoint/method with no body |
-| remove sends the reason in the body when deleting an undone task | `remove(id, reason)` serializes `{ reason }` as the DELETE body |
+| remove calls DELETE `/tasks/:id` without a body | Delete request maps to correct endpoint/method with no body |
 | makeUp calls POST `/tasks/:id/makeup` with no body | The habit make-up wrapper hits the right endpoint and returns the stored event (`restores`) |
-| passes vacationMove through on update | The Vacation panel's re-date flow sends `{ ecd, vacationMove: true }`, which is what stops a planned move being read as procrastination |
 
 ### `src/api/events.test.ts`
 
@@ -205,7 +203,6 @@ Validates the ECD utility functions with a fixed fake system time (40 tests):
 | --- | --- |
 | `todayDateKey` | local YYYY-MM-DD key; stays on the local calendar day late at night (no UTC rollover) |
 | `isTaskDueToday` | null ECD, date match/mismatch, day_of_week in/out, day_of_month in/out, day_of_year match/mismatch |
-| `isPushedLater` | date pushed later (a postpone) → true; earlier/unchanged, null on either side, and non-date types → false |
 | `getEcdDateKey` | date pass-through, D/M/YYYY → YYYY-MM-DD zero-padding, weekly/monthly due-today vs null, null ECD |
 | `addDaysToDateKey` | shifts a YYYY-MM-DD key by N days: same month, zero offset, month/year rollover, negative offset into a leap day |
 | `formatDateKey` | YYYY-MM-DD → "Fri, Jun 26, 2026" heading format |

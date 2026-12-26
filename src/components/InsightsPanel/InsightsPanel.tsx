@@ -31,18 +31,13 @@ interface InsightsPanelProps {
   goals: Goal[];
   /** A smaller day was set on (or taken off) a goal's habit */
   onGoalsChanged: () => void | Promise<void>;
-  /** Settle a task that keeps being moved */
-  onDecide: (task: AllTime["mostMoved"][number]) => void;
-  /** Whether a task is still open, so a settled one leaves the list */
-  isOpenTask: (taskId: string) => boolean;
   onRestarted?: () => void;
 }
 
 /**
  * Insights, in three views: Patterns (how each habit went, where the week
  * slips, one small change to try, a fresh start), All time (totals that never
- * go back to zero, why things move, what keeps moving) and Coach (today in
- * words and every AI report).
+ * go back to zero) and Coach (today in words and every AI report).
  *
  * "Start fresh" (`POST /restart`) begins the current streaks again and deletes
  * nothing. `onRestarted` lets App refresh Today's line and the streak badges.
@@ -51,8 +46,6 @@ export function InsightsPanel({
   view,
   goals,
   onGoalsChanged,
-  onDecide,
-  isOpenTask,
   onRestarted,
 }: InsightsPanelProps) {
   const [stats, setStats] = useState<InsightStats | null>(null);
@@ -191,11 +184,6 @@ export function InsightsPanel({
   const mostMisses = Math.max(1, ...week.map((d) => d.misses));
   const change = smallChange(habits, goals);
   const smaller = smallerDays(goals);
-  const moved = (allTime?.mostMoved ?? []).filter((t) => isOpenTask(t.taskId));
-  const mostReasons = Math.max(
-    1,
-    ...(allTime?.reasons ?? []).map((x) => x.count),
-  );
 
   return (
     <div className="insights-panel">
@@ -542,53 +530,6 @@ export function InsightsPanel({
       </section>
 
           <div className="columns">
-            <section className="block" aria-label="Moved most often">
-              <div className="block__head">
-                <h2 className="block__title">Moved most often</h2>
-              </div>
-              <div className="card">
-                {moved.map((t) => (
-                  <div key={t.taskId} className="list-row">
-                    <span className="list-row__text">
-                      <span className="list-row__name">{t.taskName}</span>
-                      <span className="list-row__detail">
-                        Moved {plural(t.times, "time")}
-                        {t.reason ? `, mostly “${t.reason}”` : ""}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      aria-label={`Decide about ${t.taskName}`}
-                      onClick={() => onDecide(t)}
-                    >
-                      Decide
-                    </button>
-                  </div>
-                ))}
-                {moved.length === 0 && (
-                  <p className="empty-message">Nothing keeps moving.</p>
-                )}
-              </div>
-            </section>
-            {allTime && allTime.reasons.length > 0 && (
-              <section className="block" aria-label="Why things get postponed">
-                <div className="block__head">
-                  <h2 className="block__title">Why things get postponed</h2>
-                </div>
-                <ul className="card insights-reasons">
-                  {allTime.reasons.map((x) => (
-                    <li key={x.reason}>
-                      <span>{x.reason}</span>
-                      <i>
-                        <u style={{ width: `${(x.count / mostReasons) * 100}%` }} />
-                      </i>
-                      <b>{x.count}</b>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
             {allTime && allTime.repeating.length > 0 && (
               <section className="block" aria-label="Repeating tasks">
                 <div className="block__head">

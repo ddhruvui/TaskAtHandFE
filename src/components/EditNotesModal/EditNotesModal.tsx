@@ -3,7 +3,6 @@ import type { EditPayload, TaskOrigin } from "../TaskCard/TaskCard.types";
 import type { ECD } from "../../types";
 import {
   buildEcdFromInputs,
-  isPushedLater,
   todayDateKey,
 } from "../../utils/ecd";
 import { EcdCalendar } from "../DatePicker";
@@ -147,18 +146,7 @@ export default function EditNotesModal({
   );
   const [domVal, setDomVal] = useState<number[]>(initial.domVal);
   const [yearVal, setYearVal] = useState(initial.yearVal);
-  const [reason, setReason] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
-  // A postpone: the currently-selected date pushes the original one-time date
-  // later. Detected live so the optional reason field can appear inline.
-  const { ecd: previewEcd } = buildEcdFromInputs({
-    mode,
-    dateVal,
-    dowVal: [...dowVal],
-    domVal: [...domVal],
-    yearVal,
-  });
-  const isPostpone = isPushedLater(ecd, previewEcd);
 
   // Read-only schedule line for a goal-managed habit. The full week reads as
   // "Every day"; anything narrower lists the days the goal started it on.
@@ -194,15 +182,10 @@ export default function EditNotesModal({
     }
     setFormError(null);
 
-    // Attach the reason only for an actual postpone with a non-blank reason;
-    // the backend treats a reason-less postpone as procrastination.
-    const trimmedReason = reason.trim();
-    const includeReason = isPushedLater(ecd, newEcd) && trimmedReason !== "";
     onConfirm({
       name: trimmedName,
       notes: draft,
       ecd: newEcd,
-      ...(includeReason ? { reason: trimmedReason } : {}),
     });
   }
 
@@ -386,30 +369,6 @@ export default function EditNotesModal({
           </>
         )}
       </div>
-
-      {/* ── Postpone reason (only when pushing a one-time date later) ── */}
-      {isPostpone && (
-        <div className="field edit-modal__postpone">
-          <label
-            className="field__label edit-modal__ecd-label"
-            htmlFor="edit-modal-reason"
-          >
-            Why postpone? (optional)
-          </label>
-          <textarea
-            id="edit-modal-reason"
-            className="textarea edit-modal__reason-input"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. blocked on a dependency, sick, real emergency…"
-            rows={2}
-          />
-          <p className="edit-modal__ecd-hint">
-            No reason is logged as procrastination; a valid one counts as a
-            legitimate deferral.
-          </p>
-        </div>
-      )}
 
       <RichNotesField
         label="Notes"

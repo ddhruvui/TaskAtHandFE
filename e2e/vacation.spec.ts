@@ -2,9 +2,7 @@
  * E2E tests for the Vacation view — booked time off, where a missed day is not
  * procrastination.
  *
- * Both dates are inclusive, ranges may not overlap, and the panel's re-date
- * flow sends `vacationMove: true` so a trip booked in advance is never read as
- * a postpone.
+ * Both dates are inclusive and ranges may not overlap.
  */
 
 import { test, expect, type Page } from "@playwright/test";
@@ -15,7 +13,6 @@ import {
   getVacations,
   createHeader,
   createTask,
-  getRescheduleEvents,
   getTasks,
   openView,
   waitForPageLoad,
@@ -236,7 +233,7 @@ test.describe("Vacation view", () => {
       await expect(page.locator(".vacation-panel__task-row")).toHaveCount(0);
     });
 
-    test("re-dates a task and flags the move as a vacationMove", async ({
+    test("re-dates a task to the first day back", async ({
       page,
     }) => {
       const header = await createHeader("Work");
@@ -254,24 +251,14 @@ test.describe("Vacation view", () => {
         .click();
 
       await expect(page.locator(".vacation-modal")).toBeVisible();
-      await expect(
-        page.getByText(/won't be counted as procrastination/),
-      ).toBeVisible();
       await page.getByRole("button", { name: "Move task" }).click();
 
       // The task leaves the list because it no longer falls inside the window.
       await expect(page.locator(".vacation-panel__task-row")).toHaveCount(0);
 
-      // It defaults to the first day back, and the archive records WHY it moved.
+      // It defaults to the first day back.
       const tasks = await getTasks(header._id);
       expect(tasks[0].ecd.value).toBe(dateKey(10));
-
-      const events = await getRescheduleEvents();
-      const move = events.find(
-        (e: { taskName: string }) => e.taskName === "Ship report",
-      );
-      expect(move.pushedLater).toBe(true);
-      expect(move.vacationMove).toBe(true);
     });
 
     test("collapses the task list when toggled again", async ({ page }) => {

@@ -6,8 +6,6 @@ export interface EditPayload {
   name: string;
   notes: string;
   ecd: ECD | null;
-  /** Optional postpone reason, set only when the ecd change pushes a date later. */
-  reason?: string;
 }
 
 /** Which other view owns a todo task, and (for a project) its name. */

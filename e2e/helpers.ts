@@ -73,7 +73,7 @@ export async function createTask(params: {
 }
 
 /**
- * Fetch raw TaskArchive events, optionally filtered by type (e.g. "task_deleted").
+ * Fetch raw TaskArchive events, optionally filtered by type (e.g. "habit_makeup").
  */
 export async function getArchiveEvents(type?: string) {
   const url = type ? `${API_BASE}/archive?type=${type}` : `${API_BASE}/archive`;
@@ -283,15 +283,6 @@ export async function createVacation(
  */
 export async function getVacations() {
   return fetch(`${API_BASE}/vacations`).then((r) => r.json());
-}
-
-/**
- * Archive events of a type, via API — used to assert the vacationMove flag.
- */
-export async function getRescheduleEvents() {
-  return fetch(`${API_BASE}/archive?type=task_rescheduled`).then((r) =>
-    r.json(),
-  );
 }
 
 /**
@@ -624,22 +615,11 @@ export async function deleteHeaderViaUI(page: Page, headerName: string) {
     .waitFor({ state: "detached" });
 }
 
-/**
- * Delete a task via UI. Undone tasks require a deletion reason (the confirm
- * modal shows a required textarea), so fill it whenever the field is present.
- */
-export async function deleteTaskViaUI(
-  page: Page,
-  taskName: string,
-  reason = "e2e cleanup",
-) {
+/** Delete a task via UI: its bin, then Delete in the confirm dialog. */
+export async function deleteTaskViaUI(page: Page, taskName: string) {
   const task = page.locator(".task-card", { hasText: taskName });
   await task.getByTitle("Delete").click();
   await page.locator(".confirm-modal").waitFor({ state: "visible" });
-  const reasonInput = page.locator(".confirm-modal__reason-input");
-  if (await reasonInput.count()) {
-    await reasonInput.fill(reason);
-  }
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   // Wait for the task to be removed from the DOM
   await task.waitFor({ state: "detached" });

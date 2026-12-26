@@ -116,7 +116,7 @@ Some tests depend on the real system date (`dateKey(offset)`), so they can be da
 - **Steps**: Mouse down in the header name input, move to the top-left corner, release
 - **Expected Output**: The dialog is still open
 
-#### Test: "should start a reason-less delete confirmation on Cancel"
+#### Test: "should start a delete confirmation on Cancel"
 
 - **Description**: A destructive dialog focuses the safe choice
 - **Steps**: Click "Delete header" on a header

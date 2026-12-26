@@ -352,24 +352,12 @@ export interface InsightStats {
       onTime?: boolean | null;
     }[];
   };
-  reschedules: {
-    taskName: string;
-    headerName: string | null;
-    total: number;
-    pushedLater: number;
-    pushedLaterWithReason: number;
-    pushedLaterNoReason: number;
-    /** Moves made because of a booked vacation — never procrastination. */
-    vacationMoves?: number;
-    reasons: string[];
-  }[];
   byHeader: Record<
     string,
     {
       completed: number;
       missed: number;
       paused?: number;
-      reschedules: number;
     }
   >;
   calls: CallStat[];
@@ -457,15 +445,6 @@ export interface AllTime {
     onTime: number;
     late: number;
     callsMade: number;
-  }[];
-  reasons: { reason: string; count: number }[];
-  /** Open tasks put off more than once, most first */
-  mostMoved: {
-    taskId: string;
-    taskName: string;
-    headerId: string;
-    times: number;
-    reason: string | null;
   }[];
   repeating: { taskName: string; scheduled: number; completed: number }[];
   calls: { callName: string; scheduled: number; completed: number }[];

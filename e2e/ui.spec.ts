@@ -333,7 +333,7 @@ test.describe("UI - Dialogs", () => {
     await expect(input).toBeVisible();
   });
 
-  test("should start a reason-less delete confirmation on Cancel", async ({
+  test("should start a delete confirmation on Cancel", async ({
     page,
   }) => {
     await createHeader("Work");
