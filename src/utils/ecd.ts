@@ -50,18 +50,6 @@ export function isTaskDueToday(ecd: ECD | null): boolean {
 }
 
 /**
- * True when an ECD change moves a one-time date further into the future — the
- * "postpone" the backend flags as a procrastination signal. Mirrors the
- * backend's `isPushedLater` (Task.js): only `date` → `date` where the new value
- * is strictly later. YYYY-MM-DD strings compare lexicographically.
- */
-export function isPushedLater(fromEcd: ECD | null, toEcd: ECD | null): boolean {
-  if (!fromEcd || !toEcd) return false;
-  if (fromEcd.type !== "date" || toEcd.type !== "date") return false;
-  return toEcd.value > fromEcd.value;
-}
-
-/**
  * Resolves a task's ECD to a concrete calendar date key (YYYY-MM-DD) used to
  * group tasks in the By Date view. Fixed dates and yearly dates resolve to a
  * single day. Recurring weekly/monthly patterns have no single calendar date,

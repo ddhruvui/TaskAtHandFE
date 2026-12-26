@@ -98,7 +98,7 @@ describe("plan alerts", () => {
     expect(alert.moves.map((m) => m.date)).toEqual([
       "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07",
     ]);
-    expect(alert.vacationMove).toBe(false);
+    expect(alert.forTrip).toBe(false);
   });
 
   it("finishes before a trip the pile falls in, without blame", () => {
@@ -107,7 +107,7 @@ describe("plan alerts", () => {
     );
     expect(alert.text).toContain("during Pune");
     expect(alert.moves.at(-1)?.date).toBe("2027-01-05");
-    expect(alert.vacationMove).toBe(true);
+    expect(alert.forTrip).toBe(true);
   });
 
   it("leaves small groups and ordinary headers alone", () => {

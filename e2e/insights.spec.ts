@@ -38,7 +38,6 @@ const emptyStats = {
     avgSlippageDays: null,
     recent: [],
   },
-  reschedules: [],
   byHeader: {},
   calls: [],
 };
@@ -73,9 +72,6 @@ const richStats = {
     avgSlippageDays: 1.5,
     recent: [],
   },
-  reschedules: [
-    { taskName: "File taxes", headerName: "Admin", total: 3, pushedLater: 2 },
-  ],
   byHeader: {},
   calls: [],
 };
@@ -90,7 +86,7 @@ const sampleInsight = {
     habitsOnTrack: ["Morning run is at 75%"],
     habitsSlipping: ["Evening reading has stalled"],
     taskInsights: ["One-time tasks slip by about 1.5 days"],
-    procrastinationFlags: ["File taxes has moved 3 times"],
+    procrastinationFlags: ["File taxes was finished 6 days late"],
     suggestions: ["Block a weekend morning for taxes"],
   },
 };
@@ -305,15 +301,9 @@ test.describe("Insights - Stats display", () => {
 });
 
 test.describe("Insights - All time", () => {
-  test("should show every month and let a task that keeps moving be decided", async ({
+  test("should add up every month, repeating task and call", async ({
     page,
   }) => {
-    const header = await createHeader("Admin");
-    const task = await createTask({
-      name: "File taxes",
-      headerId: header._id,
-      ecd: { type: "date", value: dateKey(5) },
-    });
     await mockInsights(page, { stats: richStats, latest: null });
     await page.route("**/insights/alltime", (route) =>
       route.fulfill({
@@ -321,12 +311,8 @@ test.describe("Insights - All time", () => {
           months: [
             { month: "2026-12", habitDays: 28, tasksFinished: 9, onTime: 6, late: 2, callsMade: 1 },
           ],
-          reasons: [{ reason: "No time", count: 4 }],
-          mostMoved: [
-            { taskId: task._id, taskName: "File taxes", headerId: header._id, times: 3, reason: "No time" },
-          ],
-          repeating: [],
-          calls: [],
+          repeating: [{ taskName: "Water plants", scheduled: 10, completed: 8 }],
+          calls: [{ callName: "Dad", scheduled: 3, completed: 2 }],
         },
       }),
     );
@@ -335,13 +321,8 @@ test.describe("Insights - All time", () => {
     await openInsightsView(page, "alltime");
 
     await expect(page.getByRole("row", { name: /December/ })).toContainText("6 of 8");
-    await expect(
-      page.getByRole("region", { name: "Moved most often" }),
-    ).toContainText("Moved 3 times, mostly “No time”");
-
-    await page.getByRole("button", { name: "Decide about File taxes" }).click();
-    await page.getByRole("button", { name: "Do it today" }).click();
-    await expect(page.locator(".today-list__name")).toHaveText(["File taxes"]);
+    await expect(page.getByText("Water plants")).toBeVisible();
+    await expect(page.getByText("Dad", { exact: true })).toBeVisible();
   });
 });
 

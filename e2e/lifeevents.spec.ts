@@ -290,8 +290,8 @@ test.describe("Life Events - Cron & todo sync", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    // Delete the task from the todo (undone → the helper fills the reason)
-    await deleteTaskViaUI(page, "Wife's birthday", "not this year");
+    // Delete the task from the todo
+    await deleteTaskViaUI(page, "Wife's birthday");
 
     await openLifeEventsView(page);
     const row = eventRow(page, "Wife's birthday");

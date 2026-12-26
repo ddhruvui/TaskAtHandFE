@@ -208,28 +208,16 @@ These tests verify editing task details.
   3. Select Mon
 - **Expected Output**: Task now shows the `↻` chip (tooltip "Repeats Mon") instead of a date
 
-#### Test: "should capture a reason when postponing a dated task"
+#### Test: "should move a dated task later without asking why or recording it"
 
-- **Description**: Pushing a dated task to a later date is a postpone; the edit modal reveals an optional reason field, and the reason is archived on the reschedule event for the AI coach
+- **Description**: Changing a date is ordinary planning and never affects Insights
 - **Steps**:
   1. Create a task with date ECD `2026-06-15` and open its edit modal
-  2. Confirm the reason field is hidden initially
-  3. Navigate the calendar forward to September 2026 and pick the 20th (a later date)
-  4. Confirm the reason field appears; type "blocked on the vendor's reply" and Save
+  2. Navigate the calendar forward to September 2026, pick the 20th and Save
 - **Expected Output**:
-  - Task shows `09/20`
-  - Backend logs a `task_rescheduled` event with `pushedLater: true` and `reason` matching the entered text
-
-#### Test: "should archive a reason-less postpone with reason=null"
-
-- **Description**: The postpone reason is optional; skipping it records the postpone as unexcused (procrastination)
-- **Steps**:
-  1. Create a task with date ECD `2026-06-15` and open its edit modal
-  2. Navigate the calendar forward to September 2026 and pick the 20th
-  3. Leave the (visible) reason field blank and Save
-- **Expected Output**:
-  - Task shows `09/20`
-  - Backend logs a `task_rescheduled` event with `pushedLater: true` and `reason: null`
+  - No postpone field appears
+  - Task shows `9/20`
+  - `GET /archive` has nothing about the task
 
 #### Test: "should clear ECD by selecting None"
 
@@ -399,38 +387,16 @@ These tests verify safe deletion of tasks.
 - **Steps**: Click delete button on a task
 - **Expected Output**: Confirmation popup asks 'Delete task "Write report"?'
 
-#### Test: "should require a reason when deleting an undone task"
+#### Test: "should delete an undone task in one tap, leaving no trace"
 
-- **Description**: Deleting an unfinished task captures **why**, so the AI insights can analyze abandoned tasks
-- **Steps**:
-  1. Create an undone task "Abandon me"
-  2. Click delete button
-  3. Observe the required reason field and disabled Delete button
-  4. Type a reason ("no longer needed") and confirm
-- **Expected Output**:
-  - Reason textarea is visible; Delete button is disabled until a reason is typed, then enabled
-  - Task disappears
-  - Backend logs a `task_deleted` archive event whose `reason` matches the entered text
-
-#### Test: "should delete a no-longer-required task without a reason or archive"
-
-- **Description**: "No longer required" is a valid delete — it needs no reason and is not archived
+- **Description**: Deleting a task never affects Insights, so nothing has to be explained
 - **Steps**:
   1. Create an undone task "Not needed"
-  2. Click delete button; Delete is disabled
-  3. Tick "No longer required" and confirm
+  2. Click its delete button, then Delete
 - **Expected Output**:
-  - The reason field disappears and Delete becomes enabled
+  - The dialog has no field or checkbox
   - Task disappears
-  - No `task_deleted` archive event is logged for it
-
-#### Test: "should not ask for a reason when deleting a done task"
-
-- **Description**: Completed tasks were accomplished, so no reason is requested
-- **Steps**:
-  1. Create a done task "Finished"
-  2. Click delete button
-- **Expected Output**: No reason field is shown; the Delete button is immediately enabled
+  - `GET /archive` has nothing about the task
 
 #### Test: "should cancel delete on cancel button"
 
@@ -749,10 +715,10 @@ These 78 tests comprehensively verify that:
 1. ✅ Tasks can be created with various ECD types (date, weekly, monthly, yearly, none)
 2. ✅ Tasks display correctly with all their information
 3. ✅ Tasks can be toggled between done and undone states
-4. ✅ Task information can be edited (name, notes, ECD), including done tasks; postponing a dated task offers an optional reason that is archived on the reschedule event (a reason-less postpone records `reason: null`)
+4. ✅ Task information can be edited (name, notes, ECD), including done tasks; moving a date never asks why and is never recorded
 5. ✅ Tasks can be reordered by dragging their grip-vertical handle (or with the keyboard on it), several places in one move saved with one request
 6. ✅ Done tasks can be reordered within the done section, and no move crosses the done/undone line
-7. ✅ Tasks can be safely deleted with confirmation, including done tasks; deleting an undone task requires a reason that is archived for AI insights, unless it is marked "No longer required" (a valid delete, not archived)
+7. ✅ Tasks can be safely deleted with confirmation, including done tasks; no reason is asked and nothing is recorded
 8. ✅ Tasks remain isolated within their respective headers
 9. ✅ The UI provides appropriate keyboard shortcuts and focus management
 10. ✅ Done and undone tasks maintain proper separation

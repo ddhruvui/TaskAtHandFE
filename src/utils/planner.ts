@@ -142,8 +142,8 @@ export interface PlanAlert {
   /** Said once the moves are saved */
   done: string;
   moves: TaskMove[];
-  /** The moves are for a trip, so they never count as postponing */
-  vacationMove: boolean;
+  /** The moves clear the way for a trip */
+  forTrip: boolean;
 }
 
 type HeaderWithTasks = Header & { tasks: Task[] };
@@ -202,7 +202,7 @@ export function planAlerts(
         button: "Spread them out",
         done: `Spread out, done by ${shortDate(end)}`,
         moves,
-        vacationMove: Boolean(trip),
+        forTrip: Boolean(trip),
       });
     }
   }
@@ -227,7 +227,7 @@ export function planAlerts(
     // Two shifts can touch the same day: say it once
     if (
       alerts.some((a) =>
-        a.moves.some((m) => m.taskId === clash[0].task._id && !a.vacationMove),
+        a.moves.some((m) => m.taskId === clash[0].task._id && !a.forTrip),
       )
     )
       continue;
@@ -241,7 +241,7 @@ export function planAlerts(
         headerId,
         date: before,
       })),
-      vacationMove: false,
+      forTrip: false,
     });
   }
   return alerts;

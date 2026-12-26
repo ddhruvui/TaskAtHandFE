@@ -146,22 +146,6 @@
   font-size: var(--text-sm);
 }
 
-/* ── Postpone reason: a tinted callout, since it changes how the
-   change is scored ── */
-.edit-modal__postpone {
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--warning-soft);
-}
-
-.edit-modal__postpone .field__label {
-  color: var(--warning-text);
-}
-
-.edit-modal__reason-input {
-  min-height: 60px;
-}
-
 /* ── Footer: timestamps left, actions right ── */
 .edit-modal__footer {
   display: flex;

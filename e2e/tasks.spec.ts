@@ -434,12 +434,12 @@ test.describe("Tasks - Update Edit", () => {
     await expectRepeats(task, "Mon");
   });
 
-  test("should capture a reason when postponing a dated task", async ({
+  test("should move a dated task later without asking why or recording it", async ({
     page,
   }) => {
     const header = await createHeader("Work");
     await createTask({
-      name: "Postpone me",
+      name: "Move me",
       headerId: header._id,
       ecd: { type: "date", value: "2026-06-15" },
     });
@@ -447,14 +447,8 @@ test.describe("Tasks - Update Edit", () => {
     await page.reload();
     await waitForPageLoad(page);
 
-    const task = getTask(page, "Postpone me");
+    const task = getTask(page, "Move me");
     await task.getByTitle("Edit notes").click();
-
-    // The reason field only appears once the selected date is pushed later.
-    const reasonInput = page.locator(".edit-modal__reason-input");
-    await expect(reasonInput).toBeHidden();
-
-    // Navigate the calendar forward and pick a later day — a postpone.
     for (let i = 0; i < 3; i++) {
       await page.getByLabel("Next month").click();
     }
@@ -462,60 +456,14 @@ test.describe("Tasks - Update Edit", () => {
       "September 2026",
     );
     await page.locator(".ecd-calendar__day", { hasText: /^20$/ }).click();
-
-    await expect(reasonInput).toBeVisible();
-    await reasonInput.fill("blocked on the vendor's reply");
+    await expect(page.getByText(/postpone/i)).toHaveCount(0);
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect(task.getByText("(9/20)")).toBeVisible();
-
-    // The reason rides along on the task_rescheduled event for the AI insights.
-    const events = await getArchiveEvents("task_rescheduled");
-    const rescheduled = events.find(
-      (e: { taskName: string }) => e.taskName === "Postpone me",
-    );
-    expect(rescheduled).toBeTruthy();
-    expect(rescheduled.pushedLater).toBe(true);
-    expect(rescheduled.reason).toBe("blocked on the vendor's reply");
-  });
-
-  test("should archive a reason-less postpone with reason=null", async ({
-    page,
-  }) => {
-    const header = await createHeader("Work");
-    await createTask({
-      name: "Silent postpone",
-      headerId: header._id,
-      ecd: { type: "date", value: "2026-06-15" },
-    });
-
-    await page.reload();
-    await waitForPageLoad(page);
-
-    const task = getTask(page, "Silent postpone");
-    await task.getByTitle("Edit notes").click();
-
-    // Push the date later but leave the (optional) reason blank.
-    for (let i = 0; i < 3; i++) {
-      await page.getByLabel("Next month").click();
-    }
-    await expect(page.locator(".ecd-calendar__month-label")).toHaveText(
-      "September 2026",
-    );
-    await page.locator(".ecd-calendar__day", { hasText: /^20$/ }).click();
-    await expect(page.locator(".edit-modal__reason-input")).toBeVisible();
-
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(task.getByText("(9/20)")).toBeVisible();
-
-    // No reason → the AI treats this postpone as procrastination.
-    const events = await getArchiveEvents("task_rescheduled");
-    const rescheduled = events.find(
-      (e: { taskName: string }) => e.taskName === "Silent postpone",
-    );
-    expect(rescheduled).toBeTruthy();
-    expect(rescheduled.pushedLater).toBe(true);
-    expect(rescheduled.reason).toBeNull();
+    const events = await getArchiveEvents();
+    expect(
+      events.filter((e: { taskName: string }) => e.taskName === "Move me"),
+    ).toEqual([]);
   });
 
   test("should clear ECD by selecting None", async ({ page }) => {
@@ -846,41 +794,7 @@ test.describe("Tasks - Delete", () => {
     await expect(page.getByText('Delete task "Write report"?')).toBeVisible();
   });
 
-  test("should require a reason when deleting an undone task", async ({
-    page,
-  }) => {
-    const header = await createHeader("Work");
-    await createTask({ name: "Abandon me", headerId: header._id });
-
-    await page.reload();
-    await waitForPageLoad(page);
-
-    const task = getTask(page, "Abandon me");
-    await task.getByTitle("Delete").click();
-
-    const reasonInput = page.locator(".confirm-modal__reason-input");
-    await expect(reasonInput).toBeVisible();
-
-    // Delete stays disabled until a reason is entered
-    const deleteBtn = page.getByRole("button", { name: "Delete", exact: true });
-    await expect(deleteBtn).toBeDisabled();
-
-    await reasonInput.fill("no longer needed");
-    await expect(deleteBtn).toBeEnabled();
-    await deleteBtn.click();
-
-    await expect(task).not.toBeVisible();
-
-    // The reason is archived as a task_deleted event for the AI insights
-    const events = await getArchiveEvents("task_deleted");
-    const deleted = events.find(
-      (e: { taskName: string }) => e.taskName === "Abandon me",
-    );
-    expect(deleted).toBeTruthy();
-    expect(deleted.reason).toBe("no longer needed");
-  });
-
-  test("should delete a no-longer-required task without a reason or archive", async ({
+  test("should delete an undone task in one tap, leaving no trace", async ({
     page,
   }) => {
     const header = await createHeader("Work");
@@ -892,41 +806,16 @@ test.describe("Tasks - Delete", () => {
     const task = getTask(page, "Not needed");
     await task.getByTitle("Delete").click();
 
-    const deleteBtn = page.getByRole("button", { name: "Delete", exact: true });
-    await expect(deleteBtn).toBeDisabled();
-
-    // Ticking "No longer required" hides the reason and enables Delete
-    await page.getByLabel(/No longer required/).check();
-    await expect(page.locator(".confirm-modal__reason-input")).toHaveCount(0);
-    await expect(deleteBtn).toBeEnabled();
-    await deleteBtn.click();
+    // Nothing to fill in or tick first
+    const dialog = page.locator(".confirm-modal");
+    await expect(dialog.locator("textarea, input")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
 
     await expect(task).not.toBeVisible();
-
-    // A valid delete is not archived
-    const events = await getArchiveEvents("task_deleted");
+    const events = await getArchiveEvents();
     expect(
-      events.find((e: { taskName: string }) => e.taskName === "Not needed"),
-    ).toBeUndefined();
-  });
-
-  test("should not ask for a reason when deleting a done task", async ({
-    page,
-  }) => {
-    const header = await createHeader("Work");
-    await createTask({ name: "Finished", headerId: header._id, done: true });
-
-    await page.reload();
-    await waitForPageLoad(page);
-
-    const task = getTask(page, "Finished");
-    await task.getByTitle("Delete").click();
-
-    await expect(page.locator(".confirm-modal__reason-input")).toHaveCount(0);
-    // Delete is immediately actionable for a done task
-    await expect(
-      page.getByRole("button", { name: "Delete", exact: true }),
-    ).toBeEnabled();
+      events.filter((e: { taskName: string }) => e.taskName === "Not needed"),
+    ).toEqual([]);
   });
 
   test("should cancel delete on cancel button", async ({ page }) => {

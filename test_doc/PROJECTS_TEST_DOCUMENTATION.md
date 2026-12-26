@@ -187,7 +187,7 @@ These tests verify project task CRUD, the done/undone and dated/undated barriers
 #### Test: "should unlink the project task when its todo task is deleted from the todo"
 
 - **Description**: Todo-side deletions flow back — the project task loses its link and date but stays undone
-- **Steps**: Create a linked project task via API; delete the todo task from the todo view (with a reason)
+- **Steps**: Create a linked project task via API; delete the todo task from the todo view
 - **Expected Output**: `GET /projects` shows the task with `date: null`, `done: false`, `todoTaskId: null`
 
 ### 5. Projects - Copy task (1 test)
@@ -207,7 +207,7 @@ These tests verify that todo-side edits and reorders flow back into the project,
 #### Test: "should update the project task date when the linked todo task's date is edited"
 
 - **Description**: Changing the todo task's date changes the project task's date
-- **Steps**: Create a linked project task dated today via API; in the todo view edit the task's date to the 1st of the current month (an earlier day, so no postpone-reason flow); save (skipped when today **is** the 1st)
+- **Steps**: Create a linked project task dated today via API; in the todo view edit the task's date to the 1st of the current month (an earlier day in the month already shown); save (skipped when today **is** the 1st)
 - **Expected Output**: The project task's `date` becomes the 1st of the month and `todoTaskId` is unchanged
 
 #### Test: "should clear the project task date when the todo task's date is removed"

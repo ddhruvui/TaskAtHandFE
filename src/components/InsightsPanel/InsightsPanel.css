@@ -243,34 +243,6 @@
   color: var(--text-subtle);
 }
 
-.insights-resched__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.insights-resched__row {
-  padding: 7px 0;
-  border-top: 1px solid var(--border);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.insights-resched__row:first-child {
-  border-top: 0;
-}
-
-.insights-resched__name {
-  font-weight: 500;
-  color: var(--text);
-}
-
-.insights-resched__meta {
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 /* ── Coach report ── */
 .insights-generate-btn {
   flex-shrink: 0;
@@ -562,39 +534,6 @@
 }
 
 .insights-months tbody th {
-  font-weight: 600;
-}
-
-.insights-reasons {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 18px;
-  list-style: none;
-}
-
-.insights-reasons li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(60px, 1fr) 28px;
-  align-items: center;
-  gap: 12px;
-}
-
-.insights-reasons i {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--surface-sunken);
-}
-
-.insights-reasons u {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--accent-text);
-}
-
-.insights-reasons b {
-  text-align: right;
   font-weight: 600;
 }
 

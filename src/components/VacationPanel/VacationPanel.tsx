@@ -86,9 +86,7 @@ interface VacationPanelProps {
  * The re-date list only ever offers **one-time dated tasks**, because they are
  * the only kind that can be moved — a recurring task cannot be pushed without
  * permanently rewriting its schedule, so the backend exempts those days
- * instead. Every move here is sent with `vacationMove: true`, which is what
- * stops a trip booked in advance being read as procrastination: the reschedule
- * happens before the vacation starts, so its timestamp alone proves nothing.
+ * instead.
  */
 export default function VacationPanel({
   onTasksChanged,
@@ -216,7 +214,6 @@ export default function VacationPanel({
       for (const task of inside) {
         await tasksApi.update(task._id, {
           ecd: { type: "date", value: dayAfter(vacation.endDate) },
-          vacationMove: true,
         });
       }
     });
@@ -276,11 +273,8 @@ export default function VacationPanel({
   const handleRedate = async () => {
     if (!redating || !openTasksFor) return;
     try {
-      // vacationMove is the whole point of this flow: without it the backend
-      // would read a planned move as an unexcused postpone.
       await tasksApi.update(redating.task._id, {
         ecd: { type: "date", value: redating.date },
-        vacationMove: true,
       });
       setTasks(await vacationsApi.getTasks(openTasksFor));
       setRedating(null);
@@ -652,17 +646,12 @@ export default function VacationPanel({
           overlayClassName="vacation-modal__overlay"
           labelledBy="vacation-redate-title"
         >
-          <div>
-            <h3
-              id="vacation-redate-title"
-              className="ui-modal__title vacation-modal__title"
-            >
-              Move "{redating.task.name}"
-            </h3>
-            <p className="ui-modal__description vacation-modal__hint">
-              This move won't be counted as procrastination — you're away.
-            </p>
-          </div>
+          <h3
+            id="vacation-redate-title"
+            className="ui-modal__title vacation-modal__title"
+          >
+            Move "{redating.task.name}"
+          </h3>
           <EcdCalendar
             mode="date"
             value={redating.date}

@@ -6,7 +6,7 @@ This document describes the end-to-end (E2E) tests for the Vacation functionalit
 
 Vacation is a **lens on the history, not a pause button**: the backend cron runs exactly as it always does and anything ticked off while away still counts. What changes is how the archive is read — a missed day on vacation is *paused* rather than missed, slippage has the days away subtracted from it, and habit streaks restart on return rather than spanning the break.
 
-The Vacation view also holds the **re-date list**: the undone one-time dated tasks that fall inside a window, each of which can be moved to a new date. Those moves carry a `vacationMove` flag so they are never counted as procrastination — the flag is required rather than inferred because a trip booked in advance is re-dated *before* it starts, so the reschedule's own timestamp proves nothing.
+The Vacation view also holds the **re-date list**: the undone one-time dated tasks that fall inside a window, each of which can be moved to a new date. Like any date change, a move is not recorded and never affects Insights.
 
 ## Test File Location
 
@@ -88,7 +88,7 @@ These tests verify the correct-it-afterwards cases.
 
 ### 4. The re-date list (5 tests)
 
-These tests verify which tasks are offered for re-dating, and that a move is recorded as a vacation move rather than a postponement.
+These tests verify which tasks are offered for re-dating, and that a move lands on the first day back.
 
 #### Test: "lists a one-time dated task that falls inside the vacation"
 
@@ -108,15 +108,13 @@ These tests verify which tasks are offered for re-dating, and that a move is rec
 - **Steps**: Create a dated task after the vacation ends, open the list
 - **Expected Output**: No task rows
 
-#### Test: "re-dates a task and flags the move as a vacationMove"
+#### Test: "re-dates a task to the first day back"
 
-- **Description**: The core of the feature — a planned move must never read as procrastination
+- **Description**: One tap clears a task out of the trip
 - **Steps**: Open the list, click "Pick a new date", confirm the default
 - **Expected Output**:
-  - The dialog states the move won't be counted as procrastination
   - The task leaves the list (it no longer falls inside the window)
   - The task's ECD is the **first day back** (the default)
-  - The archived `task_rescheduled` event has `pushedLater: true` **and** `vacationMove: true`
 
 #### Test: "collapses the task list when toggled again"
 
@@ -184,7 +182,7 @@ These 20 tests comprehensively verify that:
 3. ✅ Overlapping ranges are rejected by the backend and the error is surfaced, not swallowed
 4. ✅ Vacations are listed oldest first and can be corrected or deleted afterwards, with the deletion warning explaining what is lost
 5. ✅ The re-date list offers exactly the tasks that can be moved — undone one-time dated tasks inside the window — and explains why recurring tasks are absent
-6. ✅ A re-date defaults to the first day back and is archived with `vacationMove: true`, so a trip booked in advance is never read as procrastination
+6. ✅ A re-date defaults to the first day back
 7. ✅ An active vacation is visible from every view, names the day count, links to the panel, and is identified correctly in the list — and booking or deleting one updates the banner and sidebar dot without a reload
 
 The tests ensure the vacation flow works end to end against the real backend.

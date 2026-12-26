@@ -92,7 +92,7 @@ describe("tasksApi", () => {
     });
   });
 
-  it("remove calls DELETE /tasks/:id without a body when no reason is given", async () => {
+  it("remove calls DELETE /tasks/:id without a body", async () => {
     apiFetchMock.mockResolvedValue({ deleted: "t1" });
 
     await tasksApi.remove("t1");
@@ -111,50 +111,5 @@ describe("tasksApi", () => {
       method: "POST",
     });
     expect(result.restores).toBe(5);
-  });
-
-  it("remove sends the reason in the body when deleting an undone task", async () => {
-    apiFetchMock.mockResolvedValue({ deleted: "t1" });
-
-    await tasksApi.remove("t1", "no longer needed");
-
-    expect(apiFetchMock).toHaveBeenCalledWith("/tasks/t1", {
-      method: "DELETE",
-      body: JSON.stringify({ reason: "no longer needed" }),
-    });
-  });
-
-  it("remove sends noLongerRequired (and no reason) for a valid delete", async () => {
-    apiFetchMock.mockResolvedValue({ deleted: "t1" });
-
-    await tasksApi.remove("t1", undefined, true);
-
-    expect(apiFetchMock).toHaveBeenCalledWith("/tasks/t1", {
-      method: "DELETE",
-      body: JSON.stringify({ noLongerRequired: true }),
-    });
-  });
-});
-
-describe("tasksApi vacationMove", () => {
-  beforeEach(() => {
-    apiFetchMock.mockReset();
-  });
-
-  it("passes vacationMove through on update", async () => {
-    apiFetchMock.mockResolvedValue({});
-
-    await tasksApi.update("t1", {
-      ecd: { type: "date", value: "2026-09-16" },
-      vacationMove: true,
-    });
-
-    expect(apiFetchMock).toHaveBeenCalledWith("/tasks/t1", {
-      method: "PUT",
-      body: JSON.stringify({
-        ecd: { type: "date", value: "2026-09-16" },
-        vacationMove: true,
-      }),
-    });
   });
 });

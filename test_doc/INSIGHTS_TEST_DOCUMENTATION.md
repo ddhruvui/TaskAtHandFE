@@ -66,11 +66,11 @@ These tests verify the exact-stats sections render the mocked archive data.
 - **Steps**: Mock rich stats; open All time
 - **Expected Output**: 5 tasks completed, 3 on or before the planned date, average slip of 1.5 days
 
-#### Test: "should show every month and let a task that keeps moving be decided"
+#### Test: "should add up every month, repeating task and call"
 
-- **Description**: Month totals never disappear, and a task moved often gets a decision instead of another date
-- **Steps**: Mock `GET /insights/alltime`; open All time; click "Decide about File taxes"
-- **Expected Output**: December reads "6 of 8" on time; the task reads "Moved 3 times, mostly “No time”"; the dialog's choice is applied to the task
+- **Description**: Month totals never disappear, with repeating tasks and calls below them
+- **Steps**: Mock `GET /insights/alltime`; open All time
+- **Expected Output**: December reads "6 of 8" on time; "Water plants" and "Dad" are listed
 
 #### Test: "should offer a smaller version of the hardest weekday and show it on Today"
 

@@ -71,14 +71,6 @@ export interface UpdateTaskBody {
   ecd?: ECD | null; // Optional; null clears it
   done?: boolean; // Optional, triggers automatic priority reorder
   priority?: number; // Optional, manual reorder within header; 0-based
-  reason?: string; // Optional postpone reason; archived on the task_rescheduled
-  // event when the ecd change pushes a one-time date later. Ignored otherwise
-  // and never stored on the task. Absence/blank is treated as procrastination.
-  vacationMove?: boolean; // Set by the Vacation panel when it moves a task out
-  // of a booked trip. Archived on the task_rescheduled event and excluded from
-  // every procrastination signal. Required rather than inferred: a trip booked
-  // in advance is re-dated before it starts, so the event's own timestamp falls
-  // outside every vacation range. Never stored on the task.
   journalDate?: string; // "YYYY-MM-DD", the local day. When the update marks
   // a habit (repeating task or "One Step At A Time" goal habit) done, the
   // backend adds it to that day's journal page. Other tasks reach the journal
@@ -138,22 +130,8 @@ export const update = (id: string, body: UpdateTaskBody): Promise<Task> =>
 export const makeUp = (id: string): Promise<MakeUpResponse> =>
   apiFetch<MakeUpResponse>(`/tasks/${id}/makeup`, { method: "POST" });
 
-/**
- * DELETE /tasks/:id — deletes a task.
- * When deleting an *undone* task, pass `reason`: the backend archives it as a
- * `task_deleted` event so the AI insights can analyze why tasks are abandoned.
- * Pass `noLongerRequired` instead for a valid delete — nothing is archived.
- */
-export const remove = (
-  id: string,
-  reason?: string,
-  noLongerRequired?: boolean,
-): Promise<DeleteTaskResponse> =>
+/** DELETE /tasks/:id — deletes a task. Deleting never affects Insights. */
+export const remove = (id: string): Promise<DeleteTaskResponse> =>
   apiFetch<DeleteTaskResponse>(`/tasks/${id}`, {
     method: "DELETE",
-    ...(noLongerRequired
-      ? { body: JSON.stringify({ noLongerRequired: true }) }
-      : reason !== undefined
-        ? { body: JSON.stringify({ reason }) }
-        : {}),
   });

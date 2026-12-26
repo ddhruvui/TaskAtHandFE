@@ -24,8 +24,6 @@ import { OnCallPanel } from "./components/OnCallPanel";
 import { TodayAside, TodayList } from "./components/TodayList";
 import { Sky } from "./components/Sky";
 import { Moment } from "./components/Moment";
-import { DecideModal } from "./components/DecideModal";
-import { EditNotesModal } from "./components/EditNotesModal";
 import { HabitDetailModal } from "./components/HabitDetailModal";
 import { CountModal } from "./components/CountForm";
 import { MakeUpModal } from "./components/MakeUpModal";
@@ -36,7 +34,6 @@ import { RemindersPanel } from "./components/RemindersPanel";
 import { Icon } from "./components/Icon";
 import type {
   Affirmation,
-  AllTime,
   Count,
   Goal,
   Header,
@@ -214,7 +211,6 @@ function App() {
     headerId: string;
     id: string;
     name: string;
-    done?: boolean; // task only — undone tasks require a deletion reason
   } | null>(null);
   // The add-task dialog's header, plus the fields to prefill when it was
   // opened by a task's "Copy task" button.
@@ -228,11 +224,6 @@ function App() {
   const [nextMakeUp, setNextMakeUp] = useState<Task | null>(null);
   // The habit whose detail (or count) is being written
   const [detailTask, setDetailTask] = useState<Task | null>(null);
-  // A task that keeps moving, and the same one once it gets a real date
-  const [deciding, setDeciding] = useState<AllTime["mostMoved"][number] | null>(
-    null,
-  );
-  const [dating, setDating] = useState<Task | null>(null);
   const addTaskHeaderId = addTask?.headerId ?? null;
   const [headerModalState, setHeaderModalState] = useState<{
     mode: "add" | "edit";
@@ -621,7 +612,6 @@ function App() {
           name: payload.name,
           notes: payload.notes,
           ecd: payload.ecd,
-          ...(payload.reason ? { reason: payload.reason } : {}),
         });
         await reloadHeaderTasks(headerId);
         // A task linked from a long-term project mirrors its name, date and
@@ -650,10 +640,7 @@ function App() {
           ?.tasks.find((t) => t._id === move.taskId);
         if (!task) continue;
         const ecd = { type: "date" as const, value: move.date };
-        await tasksApi.update(move.taskId, {
-          ecd,
-          ...(alert.vacationMove ? { vacationMove: true } : {}),
-        });
+        await tasksApi.update(move.taskId, { ecd });
         await syncProjectTasksForTodoEdit(
           move.taskId,
           task.name,
@@ -810,18 +797,14 @@ function App() {
       headerId,
       id: taskId,
       name: task.name,
-      done: task.done,
     });
   };
 
-  const confirmDeleteTask = async (
-    reason?: string,
-    noLongerRequired?: boolean,
-  ) => {
+  const confirmDeleteTask = async () => {
     if (!deleteTarget || deleteTarget.type !== "task") return;
     try {
       const header = headers.find((h) => h._id === deleteTarget.headerId);
-      await tasksApi.remove(deleteTarget.id, reason, noLongerRequired);
+      await tasksApi.remove(deleteTarget.id);
       await reloadHeaderTasks(deleteTarget.headerId);
       // A daily habit task deleted from "One Step At A Time" pauses its step
       if (header && isOneStepHeaderName(header.name)) {
@@ -1006,10 +989,6 @@ function App() {
       initial: { name: "", notes: "", ecd: { type: "date", value: today } },
     });
   };
-
-  const decidedTask = deciding
-    ? headers.flatMap((h) => h.tasks).find((t) => t._id === deciding.taskId)
-    : undefined;
 
   const themeLabel =
     theme === "system" ? "System" : theme === "light" ? "Light" : "Dark";
@@ -1726,12 +1705,6 @@ function App() {
                 view={view as "patterns" | "alltime" | "coach"}
                 goals={goals}
                 onGoalsChanged={refreshContext}
-                onDecide={setDeciding}
-                isOpenTask={(id) =>
-                  headers.some((h) =>
-                    h.tasks.some((t) => t._id === id && !t.done),
-                  )
-                }
                 onRestarted={() => {
                   void refreshRestart();
                   void refreshStreaks();
@@ -1810,9 +1783,6 @@ function App() {
               ? `Delete header "${deleteTarget.name}" and all its tasks?`
               : `Delete task "${deleteTarget.name}"?`
           }
-          requireReason={
-            deleteTarget.type === "task" && deleteTarget.done === false
-          }
           onConfirm={
             deleteTarget.type === "header"
               ? handleDeleteHeader
@@ -1890,45 +1860,6 @@ function App() {
           />
         ))}
 
-      {deciding && decidedTask && (
-        <DecideModal
-          taskName={decidedTask.name}
-          times={deciding.times}
-          onToday={() => {
-            setDeciding(null);
-            void handleEditTask(decidedTask.headerId)(decidedTask._id, {
-              name: decidedTask.name,
-              notes: decidedTask.notes,
-              ecd: { type: "date", value: today },
-            }).then(() => openView("today"));
-          }}
-          onDate={() => {
-            setDeciding(null);
-            setDating(decidedTask);
-          }}
-          onLetGo={() => {
-            setDeciding(null);
-            handleDeleteTask(decidedTask.headerId)(decidedTask._id);
-          }}
-          onCancel={() => setDeciding(null)}
-        />
-      )}
-
-      {dating && (
-        <EditNotesModal
-          taskName={dating.name}
-          notes={dating.notes}
-          createdAt={dating.createdAt}
-          updatedAt={dating.updatedAt}
-          ecd={dating.ecd}
-          origin={originOf(dating.headerId)}
-          onConfirm={(payload) => {
-            void handleEditTask(dating.headerId)(dating._id, payload);
-            setDating(null);
-          }}
-          onCancel={() => setDating(null)}
-        />
-      )}
     </div>
   );
 }
