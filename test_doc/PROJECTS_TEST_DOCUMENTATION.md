@@ -163,7 +163,7 @@ These tests verify project task CRUD, the done/undone and dated/undated barriers
 #### Test: "should not let moves cross the dated/undated barrier"
 
 - **Description**: The dated/undated barrier is enforced like the done/undone one, so the panel never offers a swap the server would revert
-- **Steps**: Create a project with two dated undone tasks (linked to todo tasks) and two undated undone tasks; drag the second dated task onto the first; wait for the save; pick up the first undated task's grip with Space, press ↑, then Space
+- **Steps**: Create a project with two dated undone tasks (linked to todo tasks) and two undated undone tasks; drag the second dated task onto the first; press Space on the first undated task's grip until it reports `aria-pressed="true"` (grips ignore keys while the drag is still saving); press ↑, then Space
 - **Expected Output**: The two dated tasks swap; the keyboard move announces "Undated tasks stay between the dated and the done ones." and the undated task stays put
 
 #### Test: "should lift a task above the undated ones once it is given a date"

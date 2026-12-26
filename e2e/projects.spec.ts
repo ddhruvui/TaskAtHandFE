@@ -662,11 +662,18 @@ test.describe("Projects - Tasks", () => {
       /^write the README( \(\d+\/\d+(\/\d+)?\))?$/,
     ]);
 
-    // …but the first undated task can't move up into the dated zone (wait
-    // for the drag's save — project, then linked todo order — to finish)
-    await page.waitForLoadState("networkidle");
-    await taskRow(page, "deploy to cpu").locator(".grip-btn").focus();
-    await page.keyboard.press("Space");
+    // …but the first undated task can't move up into the dated zone. Grips
+    // ignore keys until the drag is fully saved (the project, then the linked
+    // todo order), which ends after the new order shows, so press Space until
+    // the row is picked up. "networkidle" can't tell: it returns at once if
+    // the page was already idle before the drag.
+    const grip = taskRow(page, "deploy to cpu").locator(".grip-btn");
+    await expect(async () => {
+      await grip.press("Space");
+      await expect(grip).toHaveAttribute("aria-pressed", "true", {
+        timeout: 500,
+      });
+    }).toPass({ timeout: 10_000 });
     await page.keyboard.press("ArrowUp");
     await expect(
       page.getByText("Undated tasks stay between the dated and the done ones."),
