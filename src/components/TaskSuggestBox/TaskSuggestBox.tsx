@@ -9,7 +9,7 @@ import "./TaskSuggestBox.css";
 const MAX_TEXT_LENGTH = 2000;
 
 interface TaskSuggestBoxProps {
-  /** The list the task goes in, sent as context */
+  /** The list or project the task goes in, sent as context */
   headerName: string;
   /** The form's name and notes as they are now, kept for Undo */
   current: TaskSuggestion;
@@ -18,7 +18,7 @@ interface TaskSuggestBoxProps {
 }
 
 /**
- * The AI box of the Add task dialog: describe what you want to get done, and
+ * The AI box of the Add task dialogs (todo and project): describe what you want to get done, and
  * the name and notes below are filled in. Nothing is saved here — the user
  * edits the fields and adds the task as usual, or takes the suggestion back.
  */

@@ -556,6 +556,16 @@ The AI box of the Add task dialog (`TaskSuggestBox`), with `apiFetch` mocked:
 | stops offering Undo once a filled field is edited | Undo can't discard an edit |
 | shows a failure in the box and leaves the form alone | `role="alert"`, the name kept, the button usable again |
 
+### `src/components/ProjectTaskModal/ProjectTaskModal.test.tsx`
+
+The same AI box in a project's Add task dialog, with `apiFetch` mocked:
+
+| Test | What it checks |
+| --- | --- |
+| fills a new project task, naming the project as its list | `headerName` is the project; nothing is added until Add task |
+| is offered on a copy | Shown when the dialog opens prefilled by Copy |
+| is not offered when editing a task | No box in the Edit task dialog |
+
 ---
 
 ## Notes
@@ -563,7 +573,7 @@ The AI box of the Add task dialog (`TaskSuggestBox`), with `apiFetch` mocked:
 - These tests are frontend unit tests and do not replace backend integration tests.
 - Cron/backend-only scenarios were intentionally removed from this frontend reference.
 - Test setup file: `src/test/setup.ts` (Testing Library + cleanup).
-- `Modal.test.tsx` and `AddTaskModal.test.tsx` (the AI box) are the component-level unit tests: dialog behaviour (Escape stacking, drag-safe overlay, focus restore) is easier to pin down in jsdom than in the browser. Visual/flow coverage of components stays in e2e (`e2e/ui.spec.ts` for the shell and design system).
+- `Modal.test.tsx`, `AddTaskModal.test.tsx` and `ProjectTaskModal.test.tsx` (the AI box) are the component-level unit tests: dialog behaviour (Escape stacking, drag-safe overlay, focus restore) is easier to pin down in jsdom than in the browser. Visual/flow coverage of components stays in e2e (`e2e/ui.spec.ts` for the shell and design system).
 
 ---
 
