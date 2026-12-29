@@ -309,8 +309,16 @@ _The ordering itself is enforced by the backend (`POST /headers { projectId }` a
 - **Steps**: Give a project's header five tasks dated ten days from now; click "Spread them out" on the `.plan-alert`
 - **Expected Output**: The alert goes away and the tasks are dated 6, 7, 8, 9 and 10 days from now
 
+### 10. Projects - AI suggestion (1 test)
+
+#### Test: "should fill a new project task from a description, and not offer it when editing"
+
+- **Description**: The AI box in a project's Add task dialog, with `POST /tasks/suggest` mocked (no test reaches Gemini)
+- **Steps**: Open Add task on "Garden"; describe the task; click "Suggest name and notes"; Add task; then open an existing task's Edit
+- **Expected Output**: The project's name is sent as the list; the task is stored with the suggested name and notes; the Edit dialog has no AI box
+
 ---
 
 ## Summary
 
-Total: **41 tests** across 9 categories, covering the empty state, finishing a project, spreading out a pile of steps, copying a task into a prefilled Add task dialog, collapsing a project to a preview of its open tasks (open by default; folds from its chevron or its name), project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel with their bold / underline formatting, and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.
+Total: **42 tests** across 10 categories, covering the AI box for a new task, the empty state, finishing a project, spreading out a pile of steps, copying a task into a prefilled Add task dialog, collapsing a project to a preview of its open tasks (open by default; folds from its chevron or its name), project CRUD and priority ordering, task CRUD with the done/undone and dated/undated barriers (including guarding a repeated-save against duplicate todo tasks), project task notes (shown in the panel with their bold / underline formatting, and mirrored both ways onto/from the linked todo task, no placeholder note on new links, and the legacy "Step towards …" placeholder mirroring back as empty), the two-way todo sync for dated tasks (done state, date, name and notes edits, and reordering), the server-owned project→todo header ordering (placement, idempotent create, project move, project delete), and the cron completion flow.

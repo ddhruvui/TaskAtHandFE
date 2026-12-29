@@ -818,6 +818,44 @@ test.describe("Projects - Tasks", () => {
   });
 });
 
+test.describe("Projects - AI suggestion", () => {
+  test("should fill a new project task from a description, and not offer it when editing", async ({
+    page,
+  }) => {
+    await createProject("Garden", [{ name: "Weed the beds" }]);
+    // The model is mocked: no test reaches Gemini
+    await page.route("**/tasks/suggest", (route) =>
+      route.fulfill({ json: { name: "Plant the bulbs", notes: "40 tulips\nBack bed" } }),
+    );
+    await page.reload();
+    await waitForPageLoad(page);
+    await openProjectsView(page);
+
+    await page.getByRole("button", { name: "Add task to Garden" }).click();
+    await page
+      .getByLabel("Tell AI what you want to get done")
+      .fill("bulbs, 40 tulips, back bed");
+    const suggested = page.waitForRequest("**/tasks/suggest");
+    await page.getByRole("button", { name: "Suggest name and notes" }).click();
+    expect((await suggested).postDataJSON()).toMatchObject({ headerName: "Garden" });
+    await expect(page.getByPlaceholder("Task name…")).toHaveValue("Plant the bulbs");
+    await page.getByRole("button", { name: "Add task", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    await expect
+      .poll(async () => (await getProjects())[0].tasks)
+      .toContainEqual(
+        expect.objectContaining({ name: "Plant the bulbs", notes: "40 tulips\nBack bed" }),
+      );
+
+    await taskRow(page, "Weed the beds")
+      .getByRole("button", { name: "Edit task Weed the beds" })
+      .click();
+    await expect(page.getByPlaceholder("Task name…")).toHaveValue("Weed the beds");
+    await expect(page.getByLabel("Tell AI what you want to get done")).toHaveCount(0);
+  });
+});
+
 test.describe("Projects - Copy task", () => {
   test("should copy a task into a prefilled Add task dialog and add it as a new task", async ({
     page,

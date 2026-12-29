@@ -3,6 +3,7 @@ import { todayDateKey } from "../../utils/ecd";
 import { EcdCalendar } from "../DatePicker";
 import { Modal } from "../Modal";
 import { RichNotesField } from "../RichNotesField";
+import { TaskSuggestBox } from "../TaskSuggestBox";
 import "./ProjectTaskModal.css";
 
 type DateMode = "none" | "date";
@@ -43,6 +44,8 @@ export default function ProjectTaskModal({
   const start = task ?? initial;
   const [name, setName] = useState(start?.name ?? "");
   const [notes, setNotes] = useState(start?.notes ?? "");
+  // The notes editor reads its value only on mount, so filling it remounts it
+  const [notesKey, setNotesKey] = useState(0);
   const [mode, setMode] = useState<DateMode>(start?.date ? "date" : "none");
   const [dateVal, setDateVal] = useState(start?.date ?? todayDateKey());
   const nameRef = useRef<HTMLInputElement>(null);
@@ -85,6 +88,18 @@ export default function ProjectTaskModal({
           — {projectName}
         </span>
       </h3>
+
+      {!task && (
+        <TaskSuggestBox
+          headerName={projectName}
+          current={{ name, notes }}
+          onFill={(values) => {
+            setName(values.name);
+            setNotes(values.notes);
+            setNotesKey((k) => k + 1);
+          }}
+        />
+      )}
 
       {/* Task name */}
       <input
@@ -133,6 +148,7 @@ export default function ProjectTaskModal({
 
       {/* Notes — mirrored onto the linked todo task */}
       <RichNotesField
+        key={notesKey}
         label="Notes"
         value={notes}
         onChange={setNotes}
