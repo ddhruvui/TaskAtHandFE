@@ -903,6 +903,52 @@ test.describe("Tasks - Delete", () => {
   });
 });
 
+test.describe("Tasks - AI suggestion", () => {
+  test("should fill the name and notes from a description, and create the task", async ({
+    page,
+  }) => {
+    const header = await createHeader("Work");
+    // The model is mocked: no test reaches Gemini
+    await page.route("**/tasks/suggest", (route) =>
+      route.fulfill({
+        json: { name: "Call the plumber", notes: "About the **tap**\nAsk the price" },
+      }),
+    );
+    await page.reload();
+    await waitForPageLoad(page);
+
+    await page
+      .locator(".readme-section", { hasText: "Work" })
+      .getByTitle("Add task")
+      .click();
+    // The name still takes the focus, for adding a task without the AI box
+    await expect(page.getByPlaceholder("Task name…")).toBeFocused();
+
+    await page
+      .getByLabel("Tell AI what you want to get done")
+      .fill("call plumber abt tap, ask price");
+    const suggested = page.waitForRequest("**/tasks/suggest");
+    await page.getByRole("button", { name: "Suggest name and notes" }).click();
+    expect((await suggested).postDataJSON()).toMatchObject({
+      text: "call plumber abt tap, ask price",
+      headerName: "Work",
+    });
+    await expect(page.getByPlaceholder("Task name…")).toHaveValue("Call the plumber");
+    await expect(page.locator(".add-modal__textarea b")).toHaveText("tap");
+
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(page.getByPlaceholder("Task name…")).toHaveValue("");
+    await expect(page.locator(".add-modal__textarea")).toHaveText("");
+
+    await page.getByRole("button", { name: "Suggest name and notes" }).click();
+    await expect(page.getByPlaceholder("Task name…")).toHaveValue("Call the plumber");
+    await page.getByRole("button", { name: "Add task", exact: true }).click();
+    await expect(getTask(page, "Call the plumber")).toBeVisible();
+    const [task] = await getTasks(header._id);
+    expect(task.notes).toBe("About the **tap**\nAsk the price");
+  });
+});
+
 test.describe("Tasks - Copy", () => {
   test("should open Add task prefilled from the copied task and create a new one", async ({
     page,

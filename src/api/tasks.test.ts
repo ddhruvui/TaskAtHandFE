@@ -42,6 +42,19 @@ describe("tasksApi", () => {
     });
   });
 
+  it("suggest calls POST /tasks/suggest with the description", async () => {
+    apiFetchMock.mockResolvedValue({ name: "Buy milk", notes: "" });
+
+    const body = { text: "buy milk", headerName: "Home", date: "2026-12-29" };
+    const result = await tasksApi.suggest(body);
+
+    expect(apiFetchMock).toHaveBeenCalledWith("/tasks/suggest", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    expect(result.name).toBe("Buy milk");
+  });
+
   it("update calls PUT /tasks/:id with partial body", async () => {
     apiFetchMock.mockResolvedValue({
       _id: "t1",

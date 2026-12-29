@@ -42,6 +42,7 @@ Validates frontend wrapper methods for the Tasks collection:
 | --- | --- |
 | getAll calls GET `/tasks?headerId=:id` | Query-string mapping is correct |
 | create calls POST `/tasks` with body | Task create payload is serialized and sent correctly |
+| suggest calls POST `/tasks/suggest` with the description | The AI wording request is mapped correctly |
 | update calls PUT `/tasks/:id` with partial body | Task update payload is passed as expected |
 | update adds the local journalDate when marking a task done | `done: true` gains `journalDate` (local day, pinned clock at 23:30) so the backend captures it on the right journal page |
 | update leaves done: false and an explicit journalDate alone | No date added to un-ticks; a caller's own `journalDate` is kept |
@@ -544,6 +545,17 @@ Validates the shared dialog shell every modal renders through:
 | locks page scroll while open and restores it on close | `body.style.overflow` hidden while open |
 | moves focus into the dialog and back to the opener on close | Dialog takes focus when no field claims it; opener refocused on unmount |
 
+### `src/components/AddTaskModal/AddTaskModal.test.tsx`
+
+The AI box of the Add task dialog (`TaskSuggestBox`), with `apiFetch` mocked:
+
+| Test | What it checks |
+| --- | --- |
+| fills the name and notes, and adds them like typed ones | Trimmed text, list and local day are sent; nothing is added until Add task |
+| Undo brings back what was typed, even while the model was thinking | The fields as they were when the answer came |
+| stops offering Undo once a filled field is edited | Undo can't discard an edit |
+| shows a failure in the box and leaves the form alone | `role="alert"`, the name kept, the button usable again |
+
 ---
 
 ## Notes
@@ -551,7 +563,7 @@ Validates the shared dialog shell every modal renders through:
 - These tests are frontend unit tests and do not replace backend integration tests.
 - Cron/backend-only scenarios were intentionally removed from this frontend reference.
 - Test setup file: `src/test/setup.ts` (Testing Library + cleanup).
-- `Modal.test.tsx` is the one component-level unit test: dialog behaviour (Escape stacking, drag-safe overlay, focus restore) is easier to pin down in jsdom than in the browser. Visual/flow coverage of components stays in e2e (`e2e/ui.spec.ts` for the shell and design system).
+- `Modal.test.tsx` and `AddTaskModal.test.tsx` (the AI box) are the component-level unit tests: dialog behaviour (Escape stacking, drag-safe overlay, focus restore) is easier to pin down in jsdom than in the browser. Visual/flow coverage of components stays in e2e (`e2e/ui.spec.ts` for the shell and design system).
 
 ---
 

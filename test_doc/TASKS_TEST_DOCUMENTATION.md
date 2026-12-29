@@ -642,6 +642,17 @@ These tests verify that a task owned by a goal or project is named as such at th
   - On "Plain task" the `.task-card__ecd` chip sits left of `.task-card__name` on the same line, and there is no `.task-card__meta` line
   - "Noted task" has one `.task-card__meta` line holding "Bring the charger"
 
+### 13. Tasks - AI suggestion (1 test)
+
+#### Test: "should fill the name and notes from a description, and create the task"
+
+- **Description**: The AI box of the Add task dialog, with `POST /tasks/suggest` mocked (no test reaches Gemini)
+- **Steps**: Open Add task under "Work"; describe the task; click "Suggest name and notes"; Undo; suggest again; Add task
+- **Expected Output**:
+  - The name field has the focus when the dialog opens
+  - The description and the header's name are sent
+  - The name and formatted notes fill in, Undo empties them, and the task is stored only after Add task
+
 ### 14. Tasks - Notes Formatting (4 tests)
 
 #### Test: "should bold and underline selected notes text when adding a task"
@@ -710,7 +721,7 @@ These tests verify that a task owned by a goal or project is named as such at th
 
 ## Summary
 
-These 78 tests comprehensively verify that:
+These 76 tests comprehensively verify that:
 
 1. ✅ Tasks can be created with various ECD types (date, weekly, monthly, yearly, none)
 2. ✅ Tasks display correctly with all their information
@@ -731,5 +742,6 @@ These 78 tests comprehensively verify that:
 17. ✅ A task can be copied: the add dialog opens prefilled with its name, notes and schedule and creates a new task (never for a goal-managed habit)
 16. ✅ Notes can be marked and unmarked bold / underlined (toolbar and ⌘B / ⌘U), are stored as `**…**` / `__…__` markup, render styled on the card and never as HTML
 17. ✅ Goal-managed daily habit tasks ("One Step At A Time") lock name and schedule edits while keeping notes editable, protecting the goal↔todo name link
+18. ✅ The AI box fills the name and notes from a description (model mocked), Undo clears them, and the task is created only on Add task
 
 The tests ensure a robust and user-friendly task management experience within the Task At Hand application, with comprehensive coverage of both active and completed task workflows.

@@ -78,6 +78,10 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   for By date groups, goals, projects and events (the name only; the count
   and the rest of the heading don't fold). Everything starts open on every
   visit.
+  **Let AI word it**: the box at the top of Add task takes a rough description
+  ("call plumber tmrw abt tap") and fills in the task's name and notes, with
+  "tomorrow" written as a date. Both stay editable, **Undo** brings back what was
+  there, and nothing is saved until Add task. It needs the backend's Gemini key.
   **Copy** (the button
   beside Delete) replicates a task: it opens the Add task dialog for the same
   header prefilled with its name, notes and due date/schedule, ready to tweak
@@ -382,6 +386,7 @@ src/
 │   ├── AwayCalendar/  MonthCalendar/                    # Trips and on-call on one calendar
 │   ├── JournalEvening/                                  # End of the day, under the Journal page
 │   ├── TaskCard/  HeaderModal/  AddTaskModal/  ConfirmModal/  EditNotesModal/
+│   ├── TaskSuggestBox/        # Add task's AI box: a description in, a name and notes out
 │   ├── RichNotesField/        # Task notes editor: contenteditable + Bold / Underline toolbar
 │   ├── FormattedText/         # Renders **bold** / __underline__ markup as elements (notes on cards)
 │   ├── MakeUpModal/           # Confirms a habit make-up (covering a missed day)
@@ -439,7 +444,8 @@ Playwright end-to-end tests live in `e2e/` (`e2e/ui.spec.ts` covers the app
 shell and design-system behaviour: navigation, theme, due flags, dialogs,
 phone layout); Vitest unit tests live alongside the code they test
 (`src/api/*.test.ts`, `src/utils/*.test.ts`, `src/hooks/useTheme.test.ts`,
-`src/components/Modal/Modal.test.tsx`). Both are documented in `test_doc/`
+`src/components/Modal/Modal.test.tsx`,
+`src/components/AddTaskModal/AddTaskModal.test.tsx`). Both are documented in `test_doc/`
 (`TEST_REFERENCE.md` and the `*_TEST_DOCUMENTATION.md` files).
 
 ```bash

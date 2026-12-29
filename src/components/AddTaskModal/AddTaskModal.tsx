@@ -4,6 +4,7 @@ import { buildEcdFromInputs, todayDateKey } from "../../utils/ecd";
 import { EcdCalendar } from "../DatePicker";
 import { Modal } from "../Modal";
 import { RichNotesField } from "../RichNotesField";
+import { TaskSuggestBox } from "../TaskSuggestBox";
 import "./AddTaskModal.css";
 
 type EcdMode = "date" | "week" | "month" | "year" | "none";
@@ -82,6 +83,8 @@ export default function AddTaskModal({
   const [start] = useState(() => initialEcdState(initial?.ecd));
   const [name, setName] = useState(initial?.name ?? "");
   const [notes, setNotes] = useState(initial?.notes ?? "");
+  // The notes editor reads its value only on mount, so filling it remounts it
+  const [notesKey, setNotesKey] = useState(0);
   const [mode, setMode] = useState<EcdMode>(start.mode);
   const [dateVal, setDateVal] = useState(start.dateVal);
   const [dowVal, setDowVal] = useState<(typeof DOW_LABELS)[number][]>(
@@ -140,6 +143,16 @@ export default function AddTaskModal({
           {formError}
         </p>
       )}
+
+      <TaskSuggestBox
+        headerName={headerName}
+        current={{ name, notes }}
+        onFill={(values) => {
+          setName(values.name);
+          setNotes(values.notes);
+          setNotesKey((k) => k + 1);
+        }}
+      />
 
       {/* Task name */}
       <input
@@ -260,6 +273,7 @@ export default function AddTaskModal({
 
       {/* Notes */}
       <RichNotesField
+        key={notesKey}
         value={notes}
         onChange={setNotes}
         placeholder="Notes (optional)…"

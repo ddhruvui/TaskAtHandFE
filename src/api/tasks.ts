@@ -7,6 +7,7 @@
  * Endpoints:
  *   GET    /tasks?headerId=:id  – get all tasks for a header
  *   POST   /tasks               – create new task
+ *   POST   /tasks/suggest       – AI name and notes from a rough description
  *   PUT    /tasks/:id           – update task
  *   DELETE /tasks/:id           – delete task
  *   POST   /tasks/:id/makeup    – make up a habit's latest missed day
@@ -78,6 +79,18 @@ export interface UpdateTaskBody {
   // every done: true.
 }
 
+export interface SuggestTaskBody {
+  text: string; // Required: what the user wants to get done, max 2000 characters
+  headerName?: string; // The list the task goes in, as context
+  date?: string; // "YYYY-MM-DD", the local day, so "tomorrow" becomes a date
+}
+
+/** A task name and notes to fill the Add task form with; nothing is stored. */
+export interface TaskSuggestion {
+  name: string;
+  notes: string; // Same markup as Task.notes, one point per line; may be ""
+}
+
 export interface DeleteTaskResponse {
   deleted: string; // Task ID
 }
@@ -105,6 +118,13 @@ export const getAll = (headerId: string): Promise<Task[]> =>
 /** POST /tasks — creates a new task, priority auto-assigned */
 export const create = (body: CreateTaskBody): Promise<Task> =>
   apiFetch<Task>("/tasks", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+/** POST /tasks/suggest — AI wording for a new task; creates nothing */
+export const suggest = (body: SuggestTaskBody): Promise<TaskSuggestion> =>
+  apiFetch<TaskSuggestion>("/tasks/suggest", {
     method: "POST",
     body: JSON.stringify(body),
   });
