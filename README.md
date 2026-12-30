@@ -112,8 +112,9 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   Escape or a click outside closes it. A goal's photos show on its card in Goals
   in the same grid. Also affirmations, one of which opens Today; and dreams to try one day, which can
   become a project
-- **Counter** — for habits counted with another program. Type in the day's
-  **total**, the **10-minute average**, or both; neither is required. Only the
+- **Counter** — for habits counted with another program. Type a
+  number to **add to the count**, the **10-minute average**, or both; neither is
+  required. Add as often as you like: every number is added to that day. Only the
   10-minute numbers go into your overall average, and a day without one is left
   out, not counted as zero. Totals show as malas of 108 and the count left over
   ("68 malas, 56 counts"); the average stays one whole number. Saving a count ticks the habit and writes it beside

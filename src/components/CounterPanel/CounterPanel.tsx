@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { Count } from "../../types";
-import * as countsApi from "../../api/counts";
 import {
   COUNT_MINUTES,
   averageLine,
@@ -23,7 +22,8 @@ interface CounterPanelProps {
   habits: string[];
   today: string;
   onSave: (entry: CountEntry) => Promise<boolean>;
-  onCountsChanged: (counts: Count[]) => void;
+  /** Rejects when it couldn't be deleted */
+  onDelete: (count: Count) => Promise<void>;
 }
 
 const n = (value: number) => value.toLocaleString("en-US");
@@ -46,7 +46,7 @@ export default function CounterPanel({
   habits,
   today,
   onSave,
-  onCountsChanged,
+  onDelete,
 }: CounterPanelProps) {
   const [deleting, setDeleting] = useState<Count | null>(null);
   const [all, setAll] = useState(false);
@@ -86,8 +86,7 @@ export default function CounterPanel({
   const handleDelete = async () => {
     if (!deleting) return;
     try {
-      await countsApi.remove(deleting._id);
-      onCountsChanged(counts.filter((c) => c._id !== deleting._id));
+      await onDelete(deleting);
       setError(null);
     } catch (err) {
       setError((err as Error).message);
@@ -207,7 +206,7 @@ export default function CounterPanel({
                   <span className="list-row__name">{countLabel(c)}</span>
                   <span className="list-row__detail">
                     {c.minutes === null
-                      ? "Total"
+                      ? "Added to count"
                       : `${c.minutes}-minute average`}
                     ,{" "}
                     {longDate(c.date)}

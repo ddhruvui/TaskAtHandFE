@@ -20,8 +20,9 @@ interface CountFormProps {
 }
 
 /**
- * The day's two numbers, both optional and kept apart: the total count, and the
- * ten-minute average. Only the second one feeds the overall average.
+ * The day's two numbers, both optional and kept apart: a number to add to the
+ * day's count, and the ten-minute average. Only the second one feeds the overall
+ * average.
  */
 export default function CountForm({
   habits,
@@ -105,7 +106,7 @@ export default function CountForm({
       )}
       <div className="field">
         <label className="field__label" htmlFor={`${id}-total`}>
-          Total that day
+          Add to count
         </label>
         <input
           id={`${id}-total`}
@@ -117,9 +118,9 @@ export default function CountForm({
           onChange={(e) => setTotal(e.target.value)}
         />
         <p className="field__hint">
-          {already
-            ? `Saved as ${already.count.toLocaleString("en-US")}. A new number replaces it.`
-            : "Everything you counted, however long it took."}
+          {already > 0
+            ? `${already.toLocaleString("en-US")} so far that day. This is added to it.`
+            : "Save as often as you like. Every number is added to that day."}
         </p>
       </div>
       <div className="field">

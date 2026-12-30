@@ -58,7 +58,7 @@ test("should keep the day's total out of the ten-minute average", async ({
   await openView(page, "counter");
   await expect(average(page)).toHaveText("About 780");
 
-  await page.getByLabel("Total that day").fill("2,400");
+  await page.getByLabel("Add to count").fill("2,400");
   await page.getByRole("textbox", { name: "10-minute average" }).fill("790");
   await page.getByRole("button", { name: "Save count" }).click();
 
@@ -74,22 +74,37 @@ test("should keep the day's total out of the ten-minute average", async ({
   );
 });
 
-test("should save a total alone and leave the average as it was", async ({
+test("should add every total saved in a day, and take a deleted one out", async ({
   page,
 }) => {
   await openView(page, "counter");
   // Never counted is unknown, not zero
   await expect(page.getByText("No totals yet.")).toBeVisible();
-  await page.getByLabel("Total that day").fill("3000");
+  await page.getByLabel("Add to count").fill("3000");
   await page.getByRole("button", { name: "Save count" }).click();
   await expect(totals(page).last()).toHaveText("27 malas84 counts");
   await expect(average(page)).toHaveText("About 780");
 
-  // A new total for the same day replaces it
-  await page.getByLabel("Total that day").fill("3100");
+  // More on the same day is added to it, never put in its place
+  await expect(page.getByText("3,000 so far that day.")).toBeVisible();
+  await page.getByLabel("Add to count").fill("100");
   await page.getByRole("button", { name: "Save count" }).click();
   await expect(totals(page).last()).toHaveText("28 malas76 counts");
-  expect(await getCounts()).toHaveLength(2);
+  await page.getByLabel("Add to count").fill("8");
+  await page.getByRole("button", { name: "Save count" }).click();
+  await expect(totals(page).last()).toHaveText("28 malas84 counts");
+  await expect(average(page)).toHaveText("About 780");
+  expect(await getCounts()).toHaveLength(4);
+  await openView(page, "journal");
+  await expect(page.locator(".journal-panel")).toContainText(`${HABIT} - 3,108 total`);
+
+  // Deleting a wrong one takes it out of the total and the Journal
+  await openView(page, "counter");
+  await page.getByRole("button", { name: /^Delete 8 counts from/ }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).last().click();
+  await expect(totals(page).last()).toHaveText("28 malas76 counts");
+  await openView(page, "journal");
+  await expect(page.locator(".journal-panel")).toContainText(`${HABIT} - 3,100 total`);
 });
 
 test("should refuse anything but whole numbers", async ({ page }) => {
