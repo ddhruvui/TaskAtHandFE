@@ -116,6 +116,19 @@ test.describe("Dream Board - Full size", () => {
     expect(writes).toEqual([]);
   });
 
+  test("should turn with the up and down arrow keys", async ({ page }) => {
+    await page.keyboard.press("ArrowDown");
+    await shown(page, "A quiet hut");
+    await page.keyboard.press("ArrowUp");
+    await shown(page, "The sea");
+    await page.keyboard.press("ArrowUp");
+    await shown(page, "The hills");
+    // In the goal list they are the list's own keys
+    await viewer(page).getByLabel("Goal it belongs to").focus();
+    await page.keyboard.press("ArrowDown");
+    await shown(page, "The hills");
+  });
+
   test("should show only the picture and its goal, and close on a click", async ({
     page,
   }) => {

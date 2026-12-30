@@ -14,6 +14,7 @@ The pictures come from mocked `/photos` routes; no test reaches ImageKit.
 | should stay on a tap, a scroll or a mouse drag | Short, mostly vertical and mouse drags change nothing |
 | should turn with the arrows | "Next picture" shows the next one |
 | should turn with the left and right arrow keys | Each key turns one picture, round the ends, also with the goal list focused; nothing is saved |
+| should turn with the up and down arrow keys | Up shows the picture before, down the next; with the goal list focused they don't turn |
 | should show only the picture and its goal, and close on a click | No text field and no button but the two arrows; a click on the picture closes it |
 
 ## Dream Board - Edit mode
