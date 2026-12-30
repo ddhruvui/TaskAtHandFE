@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import type { Goal, Photo } from "../../types";
 import { sized, type UpdatePhotoBody } from "../../api/photos";
 import { Icon } from "../Icon";
@@ -31,6 +31,19 @@ export default function PhotoViewer({
   const go = (step: number) =>
     onIndex((index + step + photos.length) % photos.length);
 
+  // ← and → turn too, wherever the focus is; the goal list keeps ↑ and ↓
+  useEffect(() => {
+    if (!many) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      go(e.key === "ArrowRight" ? 1 : -1);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
   // A swipe across the picture turns to the next one on a touch screen
   const touch = useRef<{ x: number; y: number } | null>(null);
   const onPointerUp = (e: ReactPointerEvent) => {
@@ -58,6 +71,7 @@ export default function PhotoViewer({
         onPointerCancel={() => (touch.current = null)}
       >
         <img
+          key={photo._id}
           src={sized(photo.url, 1600)}
           alt={photo.caption || "Dream"}
           title="Close"
