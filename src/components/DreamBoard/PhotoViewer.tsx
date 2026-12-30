@@ -4,6 +4,14 @@ import { sized, type UpdatePhotoBody } from "../../api/photos";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
 
+/** Which way each arrow key turns. */
+const TURNS: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowUp: -1,
+  ArrowRight: 1,
+  ArrowDown: 1,
+};
+
 interface PhotoViewerProps {
   photos: Photo[];
   index: number;
@@ -31,14 +39,16 @@ export default function PhotoViewer({
   const go = (step: number) =>
     onIndex((index + step + photos.length) % photos.length);
 
-  // ← and → turn too, wherever the focus is; the goal list keeps ↑ and ↓
+  // The arrow keys turn too; with the goal list focused, ↑ and ↓ are its own
   useEffect(() => {
     if (!many) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const step = TURNS[e.key];
+      if (!step || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const upOrDown = e.key === "ArrowUp" || e.key === "ArrowDown";
+      if (upOrDown && e.target instanceof HTMLSelectElement) return;
       e.preventDefault();
-      go(e.key === "ArrowRight" ? 1 : -1);
+      go(step);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

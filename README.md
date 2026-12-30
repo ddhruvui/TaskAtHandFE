@@ -108,7 +108,7 @@ REST API (base URL from `VITE_API_BASE_URL` in `.env`).
   **pencil** beside "+" starts and stops edit mode: each photo gets a grip at its
   top left to rearrange it (drag, or the keyboard) and a bin at its bottom right
   to delete it. At full size there is only the photo and its goal; the arrows,
-  the ← and → keys or a swipe on a touch screen turn to the next one, and a click on the photo,
+  the arrow keys (← ↑ back, → ↓ on) or a swipe on a touch screen turn to the next one, and a click on the photo,
   Escape or a click outside closes it. A goal's photos show on its card in Goals
   in the same grid. Also affirmations, one of which opens Today; and dreams to try one day, which can
   become a project
