@@ -7,8 +7,11 @@ import { plural } from "../../utils/sunrise";
 import { AffirmationsPanel } from "../AffirmationsPanel";
 import { AddButton } from "../AddButton";
 import { ConfirmModal } from "../ConfirmModal";
+import { GripButton } from "../GripButton";
 import { Icon } from "../Icon";
 import { NameModal } from "../NameModal";
+import { ReorderableList } from "../ReorderableList";
+import PhotoTile from "./PhotoTile";
 import PhotoViewer from "./PhotoViewer";
 import "./DreamBoard.css";
 
@@ -21,7 +24,8 @@ interface DreamBoardProps {
 /**
  * Dream Board: pictures of where the goals lead (stored on and served by
  * ImageKit, the same board as on the phone), the lines to read every day, and
- * things to try that can become a project.
+ * things to try that can become a project. The pencil starts and stops edit
+ * mode, where each picture has a grip to move it and a button to delete it.
  */
 export default function DreamBoard({ goals, onOpenProjects }: DreamBoardProps) {
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -30,6 +34,7 @@ export default function DreamBoard({ goals, onOpenProjects }: DreamBoardProps) {
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
+  const [editMode, setEditMode] = useState(false);
   const [deleting, setDeleting] = useState<
     { photo: Photo } | { dream: Dream } | null
   >(null);
@@ -81,11 +86,27 @@ export default function DreamBoard({ goals, onOpenProjects }: DreamBoardProps) {
   };
 
   const goalName = (id: string | null) => goals.find((g) => g._id === id)?.name;
+  const editing = editMode && photos.length > 0;
   const openIndex = photos.findIndex((p) => p._id === open);
+
+  const nameOf = (photo: Photo) =>
+    photo.caption || `picture ${photos.indexOf(photo) + 1}`;
 
   return (
     <div className="dream-board">
       <div className="page-actions">
+        {photos.length > 0 && (
+          <button
+            type="button"
+            className={`icon-btn dream-board__edit${editing ? " dream-board__edit--on" : ""}`}
+            aria-label="Edit pictures"
+            aria-pressed={editing}
+            title={editing ? "Done editing" : "Edit pictures"}
+            onClick={() => setEditMode(!editing)}
+          >
+            <Icon name="pencil" size={17} />
+          </button>
+        )}
         <AddButton
           ariaLabel="Add pictures"
           onClick={() => fileRef.current?.click()}
@@ -132,30 +153,52 @@ export default function DreamBoard({ goals, onOpenProjects }: DreamBoardProps) {
         </div>
       ) : (
         <>
-          <ul className="dream-board__tiles">
-            {photos.map((photo) => (
-              <li key={photo._id}>
-                <button
-                  type="button"
-                  className="dream-board__tile"
-                  onClick={() => setOpen(photo._id)}
-                  aria-label={`Open ${photo.caption || "picture"}`}
-                >
-                  <img
-                    src={photosApi.sized(photo.url, 500)}
-                    alt=""
-                    loading="lazy"
-                  />
-                  {(photo.caption || photo.goalId) && (
-                    <span className="dream-board__words">
-                      <span className="hand">{photo.caption}</span>
-                      <small>{goalName(photo.goalId)}</small>
-                    </span>
-                  )}
-                </button>
+          <ReorderableList
+            as="ul"
+            layout="grid"
+            className="dream-board__tiles"
+            items={photos}
+            getId={(photo) => photo._id}
+            getLabel={nameOf}
+            onMove={async (photo, to) => {
+              await change(() =>
+                photosApi.update(photo._id, { priority: photos[to].priority }),
+              );
+            }}
+          >
+            {(photo, _index, handle) => (
+              <li key={photo._id} {...handle.rowProps}>
+                {editing ? (
+                  <div className="dream-board__tile dream-board__tile--editing">
+                    <PhotoTile photo={photo} goalName={goalName(photo.goalId)} />
+                    <GripButton
+                      handle={handle}
+                      label={`Reorder ${nameOf(photo)}`}
+                      className="dream-board__grip"
+                    />
+                    <button
+                      type="button"
+                      className="dream-board__delete"
+                      aria-label={`Delete ${nameOf(photo)}`}
+                      title="Delete picture"
+                      onClick={() => setDeleting({ photo })}
+                    >
+                      <Icon name="trash" size={16} />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="dream-board__tile"
+                    onClick={() => setOpen(photo._id)}
+                    aria-label={`Open ${photo.caption || "picture"}`}
+                  >
+                    <PhotoTile photo={photo} goalName={goalName(photo.goalId)} />
+                  </button>
+                )}
               </li>
-            ))}
-          </ul>
+            )}
+          </ReorderableList>
           <button
             type="button"
             className="btn btn--secondary"
@@ -235,7 +278,6 @@ export default function DreamBoard({ goals, onOpenProjects }: DreamBoardProps) {
           onUpdate={async (photo, body) => {
             await change(() => photosApi.update(photo._id, body));
           }}
-          onDelete={(photo) => setDeleting({ photo })}
           onClose={() => setOpen(null)}
         />
       )}
@@ -261,18 +303,17 @@ export default function DreamBoard({ goals, onOpenProjects }: DreamBoardProps) {
         <ConfirmModal
           message={
             "photo" in deleting
-              ? "Take this picture off your board?"
+              ? "Delete this picture?"
               : `Delete the dream "${deleting.dream.name}"?`
           }
           note={
             "photo" in deleting
-              ? "The picture is deleted from the web and your phone's board. This can't be undone."
+              ? "It comes off the board here and on your phone. This can't be undone."
               : undefined
           }
           onConfirm={async () => {
             const target = deleting;
             setDeleting(null);
-            if ("photo" in target) setOpen(null);
             await change(() =>
               "photo" in target
                 ? photosApi.remove(target.photo._id)

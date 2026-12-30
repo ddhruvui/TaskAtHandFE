@@ -124,12 +124,14 @@
   line-height: 1.6;
 }
 
-/* The picture the goal leads to, from the Dream Board */
-.goals-panel__photo {
-  display: block;
-  width: 100%;
-  height: 190px;
-  object-fit: cover;
+/* The pictures the goal leads to, in the Dream Board's own grid */
+.goals-panel__photos {
+  margin: 0;
+  padding: 14px 18px 4px;
+}
+
+.goals-panel__photos .dream-board__tile {
+  cursor: default;
 }
 
 .goals-panel__week {

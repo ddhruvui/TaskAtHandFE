@@ -24,6 +24,7 @@ import { todayDateKey } from "../../utils/ecd";
 import { shortDate } from "../../utils/planner";
 import { habitWeek } from "../../utils/progress";
 import { plural } from "../../utils/sunrise";
+import { PhotoTile } from "../DreamBoard";
 import { Mala } from "../Mala";
 import {
   ONE_STEP_HEADER,
@@ -100,7 +101,7 @@ export default function GoalsPanel({
   // Collapsed sections by id — all open until the user folds one
   const sections = useCollapsedSections();
   const [streaks, setStreaks] = useState<StreakMap | null>(null);
-  // Context: a goal still works without its picture or the shelf
+  // Context: a goal still works without its pictures or the shelf
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [shelf, setShelf] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
@@ -557,7 +558,7 @@ export default function GoalsPanel({
         // Under-progress steps render above the pending backlog; all step
         // handlers index into this sorted list
         const steps = sortSteps(goal.steps);
-        const photo = photos.find((p) => p.goalId === goal._id);
+        const pictures = photos.filter((p) => p.goalId === goal._id);
         const week = weekLine(goal);
         const answer = goal.checkins?.find(
           (c) => c.month === todayDateKey().slice(0, 7),
@@ -633,13 +634,17 @@ export default function GoalsPanel({
               </p>
             )}
 
-            {sections.isOpen(goal._id) && photo && (
-              <img
-                className="goals-panel__photo"
-                src={photosApi.sized(photo.url, 1000)}
-                alt={photo.caption || `A picture for ${goal.name}`}
-                loading="lazy"
-              />
+            {sections.isOpen(goal._id) && pictures.length > 0 && (
+              <ul className="dream-board__tiles goals-panel__photos">
+                {pictures.map((photo) => (
+                  <li key={photo._id} className="dream-board__tile">
+                    <PhotoTile
+                      photo={photo}
+                      alt={photo.caption || `A picture for ${goal.name}`}
+                    />
+                  </li>
+                ))}
+              </ul>
             )}
             {sections.isOpen(goal._id) && week && (
               <p className="goals-panel__week">{week}</p>

@@ -45,6 +45,85 @@
   font-size: var(--text-xs);
 }
 
+/* ── Edit mode: a grip to move each picture, a bin to delete it ── */
+
+.icon-btn.dream-board__edit {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+}
+
+.icon-btn.dream-board__edit svg {
+  width: 17px;
+  height: 17px;
+}
+
+.icon-btn.dream-board__edit--on,
+.icon-btn.dream-board__edit--on:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.dream-board__tile--editing {
+  cursor: default;
+}
+
+/* Clear of the delete button */
+.dream-board__tile--editing .dream-board__words {
+  padding-right: 60px;
+}
+
+/* One line, so long words don't reach up to the grip */
+.dream-board__tile--editing .dream-board__words .hand {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On a dark disc, like the viewer's arrows: seen over any picture */
+.dream-board__tile .dream-board__grip,
+.dream-board__delete {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(15, 42, 52, 0.78);
+  color: #fff;
+}
+
+.dream-board__tile .dream-board__grip {
+  top: 8px;
+  left: 8px;
+}
+
+.dream-board__delete {
+  right: 8px;
+  bottom: 8px;
+  cursor: pointer;
+}
+
+.dream-board__tile .dream-board__grip:hover,
+.dream-board__tile .dream-board__grip:focus-visible,
+[data-reorder-lifted] .dream-board__tile .dream-board__grip {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.dream-board__delete:hover,
+.dream-board__delete:focus-visible {
+  background: var(--danger);
+}
+
+.dream-board__tiles > [data-reorder-lifted] {
+  border-radius: var(--radius-lg);
+}
+
 .dream-board__more {
   margin-top: 32px;
 }
@@ -67,7 +146,8 @@
 .photo-viewer__stage img {
   display: block;
   max-width: 100%;
-  max-height: 58vh;
+  max-height: 70vh;
+  cursor: zoom-out;
 }
 
 .photo-viewer__turn {
@@ -90,16 +170,6 @@
 
 .photo-viewer__turn--on {
   right: 10px;
-}
-
-.photo-viewer__fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 14px;
-}
-
-.photo-viewer__actions {
-  flex-wrap: wrap;
 }
 
 @media (max-width: 640px) {
