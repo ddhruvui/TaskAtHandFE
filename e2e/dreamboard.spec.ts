@@ -103,6 +103,19 @@ test.describe("Dream Board - Full size", () => {
     await shown(page, "A quiet hut");
   });
 
+  test("should turn with the left and right arrow keys", async ({ page }) => {
+    await page.keyboard.press("ArrowRight");
+    await shown(page, "A quiet hut");
+    await page.keyboard.press("ArrowLeft");
+    await shown(page, "The sea");
+    // Round to the last one, and from the goal list too, whose choice stays
+    const goal = viewer(page).getByLabel("Goal it belongs to");
+    await goal.focus();
+    await page.keyboard.press("ArrowLeft");
+    await shown(page, "The hills");
+    expect(writes).toEqual([]);
+  });
+
   test("should show only the picture and its goal, and close on a click", async ({
     page,
   }) => {

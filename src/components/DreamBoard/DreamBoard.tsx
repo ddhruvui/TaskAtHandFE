@@ -270,7 +270,6 @@ export default function DreamBoard({ goals, onOpenProjects }: DreamBoardProps) {
 
       {openIndex >= 0 && (
         <PhotoViewer
-          key={open}
           photos={photos}
           index={openIndex}
           goals={goals}

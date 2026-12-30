@@ -13,6 +13,7 @@ The pictures come from mocked `/photos` routes; no test reaches ImageKit.
 | should turn to another picture with a swipe | A touch drag left shows the next picture, right the one before |
 | should stay on a tap, a scroll or a mouse drag | Short, mostly vertical and mouse drags change nothing |
 | should turn with the arrows | "Next picture" shows the next one |
+| should turn with the left and right arrow keys | Each key turns one picture, round the ends, also with the goal list focused; nothing is saved |
 | should show only the picture and its goal, and close on a click | No text field and no button but the two arrows; a click on the picture closes it |
 
 ## Dream Board - Edit mode
