@@ -1,7 +1,8 @@
 /**
  * Counts, typed in from the program that does the counting. Two numbers that
  * never mix:
- *  - the day's total, however long it took (`minutes: null`)
+ *  - the day's total, however long it took (`minutes: null`): every number
+ *    saved is added to it, as an entry of its own
  *  - how many fitted in ten minutes (`minutes: 10`), the only one averaged
  * Both are optional. A day without a count is unknown, never zero, so it can't
  * pull the average down. Mirrored by Shleeji's `utils/counts.js`.
@@ -77,13 +78,15 @@ export interface CountEntry {
   inTen: number | null;
 }
 
-/** The habit's total on one day, or undefined when it wasn't written down. */
+/** Everything added to the habit's count on one day; 0 when nothing was. */
 export const totalOn = (
   counts: Count[],
   habitName: string,
   date: string,
-): Count | undefined =>
-  countsFor(counts, habitName, null).find((c) => c.date === date);
+): number =>
+  countsFor(counts, habitName, null)
+    .filter((c) => c.date === date)
+    .reduce((sum, c) => sum + c.count, 0);
 
 const number = (n: number) => n.toLocaleString("en-US");
 
@@ -115,7 +118,7 @@ export function countText(
   const total = totalOn(counts, habitName, date);
   const tens = countsFor(counts, habitName).filter((c) => c.date === date);
   return [
-    total && `${number(total.count)} total`,
+    total > 0 && `${number(total)} total`,
     tens.length > 0 &&
       `${tens.map((c) => number(c.count)).join(" and ")} in ${COUNT_MINUTES} min`,
   ]
@@ -139,4 +142,14 @@ export function withCountText(
     return !part.split(",").every((n) => saved.includes(Number(n.trim())));
   });
   return [...kept, text].filter(Boolean).join(" · ");
+}
+
+/**
+ * The same line after one of the day's counts was deleted. A line this page
+ * never wrote counts on stays as the user left it.
+ */
+export function afterCountDeleted(detail: string, text: string): string {
+  return withCountText(detail, "", []) === detail
+    ? detail
+    : withCountText(detail, text, []);
 }

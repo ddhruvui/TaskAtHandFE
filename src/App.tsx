@@ -98,10 +98,10 @@ import { comingUp, planAlerts, type PlanAlert } from "./utils/planner";
 import { goalOfHabit, habitPurpose, smallerOn } from "./utils/patterns";
 import {
   COUNT_MINUTES,
+  afterCountDeleted,
   countText,
   countsFor,
   isCountable,
-  totalOn,
   withCountText,
   type CountEntry,
 } from "./utils/counts";
@@ -666,12 +666,11 @@ function App() {
     detail: (current: string) => string,
   ) => {
     const current = await journalApi.get(date);
+    const before = detailFor(current.habits, habitName);
+    const after = detail(before);
+    if (after === before) return;
     const saved = await journalApi.save(date, {
-      habits: withHabitDetail(
-        current.habits,
-        habitName,
-        detail(detailFor(current.habits, habitName)),
-      ),
+      habits: withHabitDetail(current.habits, habitName, after),
       base: { habits: current.habits },
     });
     if (date === todayDateKey()) setTodayPage(saved);
@@ -689,24 +688,16 @@ function App() {
   };
 
   /**
-   * Save a day's counts: one total and one ten-minute average per day (a
-   * new one replaces it). They show beside the habit in the Journal,
-   * and counting today's habit ticks it too.
+   * Save a day's counts. A total is always added to the day, as its own entry,
+   * so nothing saved earlier (here or on the phone) is ever overwritten; the
+   * ten-minute average is one per day, and a new one replaces it. They show
+   * beside the habit in the Journal, and counting today's habit ticks it too.
+   * Resolves to whether the numbers were saved.
    */
   const saveCounts = async (entry: CountEntry): Promise<boolean> => {
     const { habitName, date, total, inTen } = entry;
+    let added = false;
     try {
-      if (total !== null) {
-        const before = totalOn(counts, habitName, date);
-        if (before) await countsApi.update(before._id, { count: total });
-        else
-          await countsApi.create({
-            date,
-            habitName,
-            count: total,
-            minutes: null,
-          });
-      }
       if (inTen !== null) {
         const before = countsFor(counts, habitName).find(
           (c) => c.date === date && c.source === "app",
@@ -719,6 +710,17 @@ function App() {
             count: inTen,
             minutes: COUNT_MINUTES,
           });
+      }
+      // Last, so a save that failed before it can be repeated without adding twice
+      if (total !== null) {
+        const made = await countsApi.create({
+          date,
+          habitName,
+          count: total,
+          minutes: null,
+        });
+        added = true;
+        setCounts((prev) => [...prev, made]);
       }
       const all = await countsApi.getAll();
       setCounts(all);
@@ -747,8 +749,31 @@ function App() {
       setActionError(null);
       return true;
     } catch (err) {
+      const { message } = err as Error;
+      if (!added) {
+        setActionError(message);
+        return false;
+      }
+      // The number is in: the form must clear, or saving again adds it twice
+      setDetailTask(null);
+      setActionError(`your count was added, but not everything else: ${message}`);
+      return true;
+    }
+  };
+
+  /** Delete one count, and take it out of that day's Journal line. */
+  const deleteCount = async (count: Count) => {
+    await countsApi.remove(count._id);
+    const left = counts.filter((c) => c._id !== count._id);
+    setCounts(left);
+    const { date, habitName } = count;
+    try {
+      await writeHabitDetail(date, habitName, (detail) =>
+        afterCountDeleted(detail, countText(left, habitName, date)),
+      );
+      setActionError(null);
+    } catch (err) {
       setActionError((err as Error).message);
-      return false;
     }
   };
 
@@ -1696,7 +1721,7 @@ function App() {
                   .filter((name) => isCountable(name, counts))}
                 today={today}
                 onSave={saveCounts}
-                onCountsChanged={setCounts}
+                onDelete={deleteCount}
               />
             )}
 

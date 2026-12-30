@@ -372,7 +372,7 @@ The sky on every page: beads, sun, words and moments (9 tests):
 
 ### `src/utils/counts.test.ts`
 
-The Counter's two numbers (8 tests):
+The Counter's two numbers (10 tests):
 
 | Test | What it checks |
 | --- | --- |
@@ -384,6 +384,8 @@ The Counter's two numbers (8 tests):
 | is full malas and the count left over, without a zero part | 7,400 → "68 malas, 56 counts" |
 | names both numbers, so they can't be mixed up | "2,400 total · 790 in 10 min" |
 | replaces its own earlier text and keeps what the user wrote | The Journal line is only added to |
+| adds up everything saved that day, and only that day | 2,400 + 600 + 100 → 3,100 |
+| corrects the Journal line when one is deleted, and only a line it wrote | "808, 786" typed by hand stays |
 
 ### `src/utils/planner.test.ts`
 
